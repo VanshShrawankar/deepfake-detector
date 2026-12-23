@@ -1,0 +1,67 @@
+# --- Datasets: audio is never committed ---
+# Only these sub-folders are ignored; data/*.py is source code and stays tracked.
+/data/raw/
+/data/dummy/
+*.wav
+*.flac
+*.mp3
+*.ogg
+*.opus
+*.m4a
+*.aac
+*.wma
+*.aif
+*.aiff
+*.webm
+
+# --- Model weights and caches: never committed ---
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.bin
+*.onnx
+*.h5
+*.joblib
+*.pkl
+*.mlmodel
+*.mlpackage/
+.cache/
+huggingface/
+hf_cache/
+
+# --- Generated outputs ---
+/runs/
+/results/
+/explanation.png
+
+# --- Archives and large binaries ---
+*.zip
+*.tar
+*.tar.*
+*.tgz
+*.gz
+*.bz2
+*.7z
+*.npy
+*.npz
+*.parquet
+*.arrow
+
+# --- Python ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# --- Local settings and secrets ---
+.env
+.env.*
+.gradio/
+.claude/settings.local.json
+.DS_Store
+.vscode/
+.idea/

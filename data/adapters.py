@@ -1,0 +1,172 @@
+"""Dataset adapters: map each corpus to one list of ``Utterance`` records.
+
+To add a corpus, subclass ``DatasetAdapter``, implement ``_load`` and decorate it
+with ``@register_adapter("name")``; it can then be named in a config.
+"""
+
+from __future__ import annotations
+
+import csv
+from abc import ABC, abstractmethod
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import numpy as np
+
+from utils.config import resolve_path
+
+REAL, FAKE = 0, 1
+LABEL_NAMES = {REAL: "REAL", FAKE: "FAKE"}
+
+
+class DatasetNotFoundError(FileNotFoundError):
+    """The corpus is not on disk (as opposed to being malformed)."""
+
+
+@dataclass(frozen=True)
+class Utterance:
+    path: Path
+    label: int  # REAL or FAKE
+    metadata: dict = field(default_factory=dict)  # utt_id, speaker, attack, dataset
+
+
+ADAPTERS: dict[str, type["DatasetAdapter"]] = {}
+
+
+def register_adapter(name: str):
+    def decorator(cls):
+        ADAPTERS[name] = cls
+        return cls
+    return decorator
+
+
+class DatasetAdapter(ABC):
+    splits: tuple[str, ...] = ("all",)
+
+    def __init__(self, name: str, root: str | Path, **options):
+        self.name = name
+        self.root = resolve_path(root)
+        self.options = options
+
+    def load(self, split: str) -> list[Utterance]:
+        if split not in self.splits:
+            raise ValueError(f"{self.name} has splits {self.splits}, not {split!r}")
+        self._require(self.root)
+        utterances = self._load(split)
+        if not utterances:
+            raise ValueError(f"No utterances found for {self.name}/{split} in {self.root}")
+        return utterances
+
+    def _require(self, path: Path) -> Path:
+        if not path.exists():
+            raise DatasetNotFoundError(
+                f"{self.name}: {path} does not exist. "
+                "See scripts/download_instructions.md, or run scripts/make_dummy_data.py "
+                "and use a configs/dummy_*.yaml config.")
+        return path
+
+    def _utterance(self, path: Path, label: int, utt_id: str, speaker: str, attack: str):
+        return Utterance(path, label, {
+            "utt_id": utt_id, "speaker": speaker, "attack": attack, "dataset": self.name})
+
+    @abstractmethod
+    def _load(self, split: str) -> list[Utterance]: ...
+
+
+@register_adapter("asvspoof2019_la")
+class ASVspoof2019LA(DatasetAdapter):
+    """ASVspoof 2019 Logical Access, using the official CM protocol files."""
+
+    splits = ("train", "dev", "eval")
+    _protocol_suffix = {"train": "trn", "dev": "trl", "eval": "trl"}
+
+    def _load(self, split: str) -> list[Utterance]:
+        protocol = self._require(
+            self.root / "ASVspoof2019_LA_cm_protocols"
+            / f"ASVspoof2019.LA.cm.{split}.{self._protocol_suffix[split]}.txt")
+        audio_dir = self._require(self.root / f"ASVspoof2019_LA_{split}" / "flac")
+        # The corpus is FLAC; the dummy copy is WAV.
+        ext = ".flac" if next(audio_dir.glob("*.flac"), None) else ".wav"
+        utterances = []
+        for line in protocol.read_text().splitlines():
+            if not line.strip():
+                continue
+            speaker, utt_id, _, attack, key = line.split()
+            if key not in ("bonafide", "spoof"):
+                raise ValueError(f"Unexpected label {key!r} in {protocol}")
+            utterances.append(self._utterance(
+                audio_dir / f"{utt_id}{ext}", REAL if key == "bonafide" else FAKE,
+                utt_id, speaker, attack))
+        return utterances
+
+    def asv_scores_path(self, split: str) -> Path | None:
+        """Official speaker-verification scores used by min t-DCF, if present."""
+        path = (self.root / "ASVspoof2019_LA_asv_scores"
+                / f"ASVspoof2019.LA.asv.{split}.gi.trl.scores.txt")
+        return path if path.exists() else None
+
+
+@register_adapter("in_the_wild")
+class InTheWild(DatasetAdapter):
+    """In-the-Wild (Mueller et al., 2022): public figures, real and deepfaked."""
+
+    _labels = {"bona-fide": REAL, "bonafide": REAL, "spoof": FAKE}
+
+    def _load(self, split: str) -> list[Utterance]:
+        with open(self._require(self.root / "meta.csv"), newline="") as f:
+            return [
+                self._utterance(self.root / row["file"], self._labels[row["label"].strip().lower()],
+                                Path(row["file"]).stem, row["speaker"], "unknown")
+                for row in csv.DictReader(f)]
+
+
+@register_adapter("wavefake")
+class WaveFake(DatasetAdapter):
+    """WaveFake (Frank & Schoenherr, 2021).
+
+    WaveFake ships only vocoded audio, so real clips come from the corpus it was
+    built on (LJSpeech for the ``ljspeech_*`` folders) through ``real_root``.
+    """
+
+    def _load(self, split: str) -> list[Utterance]:
+        real_root = self._require(resolve_path(self.options["real_root"]))
+        folders = sorted({folder for pattern in self.options.get("include", ["*"])
+                          for folder in self.root.glob(pattern) if folder.is_dir()})
+        utterances = [self._utterance(p, REAL, p.stem, "source", "-")
+                      for p in sorted(real_root.glob("*.wav"))]
+        n_real = len(utterances)
+        for folder in folders:
+            utterances += [
+                self._utterance(p, FAKE, f"{folder.name}/{p.stem}", "source", folder.name)
+                for p in sorted(folder.rglob("*.wav"))]
+        if n_real == 0 or len(utterances) == n_real:
+            raise ValueError(f"wavefake needs both real clips ({real_root}) and "
+                             f"vocoded clips ({self.root}); one of them is empty")
+        return utterances
+
+
+def build_adapter(data_cfg: dict, dataset: str) -> DatasetAdapter:
+    if dataset not in data_cfg["datasets"]:
+        raise KeyError(f"Unknown dataset {dataset!r}; configured: {list(data_cfg['datasets'])}")
+    options = dict(data_cfg["datasets"][dataset])
+    return ADAPTERS[options.pop("adapter")](name=dataset, **options)
+
+
+def stratified_subset(items: list[Utterance], max_items: int | None, seed: int) -> list[Utterance]:
+    """Fixed random subset that keeps the class ratio and at least one clip per class."""
+    if max_items is None or max_items >= len(items):
+        return items
+    rng = np.random.default_rng(seed)
+    labels = np.array([u.label for u in items])
+    chosen: list[int] = []
+    for label in np.unique(labels):
+        idx = np.flatnonzero(labels == label)
+        n = max(1, round(max_items * len(idx) / len(items)))
+        chosen += rng.choice(idx, size=n, replace=False).tolist()
+    return [items[i] for i in sorted(chosen)]
+
+
+def load_utterances(cfg: dict, source: dict) -> list[Utterance]:
+    """Resolve a config entry such as ``{dataset, split, max_items}``."""
+    items = build_adapter(cfg["data"], source["dataset"]).load(source["split"])
+    return stratified_subset(items, source.get("max_items"), cfg["seed"])

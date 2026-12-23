@@ -1,0 +1,9 @@
+# Lightweight comparison model: LFCC features + small CNN.
+base: base.yaml
+run_name: baseline_lfcc
+model:
+  type: lfcc_cnn
+  n_lfcc: 60
+  n_filter: 70
+  channels: [16, 32, 64, 128]
+  dropout: 0.3

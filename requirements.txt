@@ -1,0 +1,12 @@
+# Lower bounds. The exact versions this repo was tested with are in requirements.lock.txt.
+torch>=2.4
+torchaudio>=2.4
+transformers>=4.45
+gradio>=5.0
+scikit-learn>=1.4
+numpy>=1.26
+scipy>=1.11
+matplotlib>=3.8
+pyyaml>=6.0
+soundfile>=0.13   # bundles libsndfile: FLAC/MP3/GSM/Opus without needing ffmpeg
+pytest>=8.0

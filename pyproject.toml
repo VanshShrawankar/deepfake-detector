@@ -1,0 +1,9 @@
+[project]
+name = "echo-spoof-detector"
+version = "0.1.0"
+description = "Audio deepfake / voice-spoof detection for anti-vishing"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

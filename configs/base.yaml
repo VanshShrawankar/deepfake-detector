@@ -1,0 +1,63 @@
+# Shared settings. Model configs inherit from this file via `base: base.yaml`.
+# Relative paths are resolved from the repo root.
+seed: 42
+device: auto            # auto | cpu | mps | cuda
+is_dummy: false         # true stamps every table/plot/demo as "not real results"
+
+output:
+  runs_dir: runs        # one sub-folder per run: config, checkpoint, metrics
+  results_dir: results  # comparison tables
+
+data:
+  sample_rate: 16000
+  clip_samples: 64600   # ~4.04 s, the usual ASVspoof input length
+  num_workers: 0        # loading is cheap and macOS worker start-up is slow; try 4+ on a Linux GPU box
+  # Every dataset is described once here and referred to by name below.
+  datasets:
+    asvspoof2019_la:
+      adapter: asvspoof2019_la
+      root: data/raw/LA
+    in_the_wild:
+      adapter: in_the_wild
+      root: data/raw/release_in_the_wild
+    wavefake:
+      adapter: wavefake
+      root: data/raw/generated_audio
+      real_root: data/raw/LJSpeech-1.1/wavs
+      include: ["ljspeech_*"]   # vocoder folders whose source speaker matches real_root
+  # max_items draws a fixed, class-stratified random subset (null = everything).
+  train: {dataset: asvspoof2019_la, split: train, max_items: null}
+  dev:   {dataset: asvspoof2019_la, split: dev, max_items: null}
+
+train:
+  epochs: 10
+  batch_size: 32
+  lr: 1.0e-3
+  weight_decay: 1.0e-4
+  grad_clip: 1.0
+  class_weighted_loss: true   # ASVspoof LA is roughly 1 real : 9 fake
+  early_stop_patience: 3      # epochs without a better dev EER (null = off)
+
+eval:
+  batch_size: 32
+  bootstrap: 200              # resamples for the 95% CI on EER (0 = off)
+  in_domain: {dataset: asvspoof2019_la, split: eval, max_items: null}
+  cross_dataset:
+    - {dataset: in_the_wild, split: all, max_items: null}
+    - {dataset: wavefake, split: all, max_items: 20000}
+  robustness:
+    # Same clips under every condition, so differences come from the degradation.
+    source: {dataset: asvspoof2019_la, split: eval, max_items: 4000}
+    conditions:
+      resample_8k:     [{type: resample, rate: 8000}]
+      g711_alaw_8k:    [{type: codec, codec: g711_alaw}]     # landline
+      gsm_8k:          [{type: codec, codec: gsm}]           # 2G mobile, 13 kbps
+      mp3_low:         [{type: codec, codec: mp3}]           # re-shared recording, 8 kbps
+      opus_voip:       [{type: codec, codec: opus}]          # internet call, ~14 kbps
+      noise_20db:      [{type: noise, snr_db: 20}]
+      noise_10db:      [{type: noise, snr_db: 10}]
+      noise_5db:       [{type: noise, snr_db: 5}]
+      noise_0db:       [{type: noise, snr_db: 0}]
+      scam_call:       # noisy room, then a mobile network
+        - {type: noise, snr_db: 15}
+        - {type: codec, codec: gsm}

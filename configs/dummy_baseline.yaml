@@ -1,0 +1,8 @@
+base: dummy_base.yaml
+run_name: dummy_baseline
+model:
+  type: lfcc_cnn
+  n_lfcc: 20
+  n_filter: 40
+  channels: [8, 16]
+  dropout: 0.0

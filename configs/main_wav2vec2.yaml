@@ -1,0 +1,14 @@
+# Main model, laptop-friendly: frozen wav2vec 2.0 base + learned layer mix + MLP.
+base: base.yaml
+run_name: main_wav2vec2
+model:
+  type: ssl
+  frontend:
+    pretrained: true
+    name: facebook/wav2vec2-base
+    freeze: true
+    normalize_input: true     # must match the checkpoint's training (WavLM-base: false)
+  backend:
+    type: mlp
+    hidden: [256]
+    dropout: 0.2

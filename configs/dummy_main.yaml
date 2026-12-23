@@ -1,0 +1,18 @@
+# `pretrained: false` builds a tiny randomly initialised wav2vec 2.0: nothing is downloaded.
+base: dummy_base.yaml
+run_name: dummy_main
+model:
+  type: ssl
+  frontend:
+    pretrained: false
+    freeze: false
+    normalize_input: true
+    tiny:
+      hidden_size: 32
+      num_hidden_layers: 2
+      num_attention_heads: 2
+      intermediate_size: 64
+  backend:
+    type: mlp
+    hidden: [32]
+    dropout: 0.0

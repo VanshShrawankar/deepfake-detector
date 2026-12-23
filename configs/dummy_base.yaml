@@ -1,0 +1,18 @@
+# Tiny settings for the zero-download smoke run on scripts/make_dummy_data.py output.
+base: base.yaml
+is_dummy: true
+output:
+  runs_dir: runs
+  results_dir: results/dummy
+data:
+  clip_samples: 16000
+  num_workers: 0
+  datasets:
+    asvspoof2019_la: {root: data/dummy/LA}
+    in_the_wild: {root: data/dummy/release_in_the_wild}
+    wavefake: {root: data/dummy/generated_audio, real_root: data/dummy/LJSpeech-1.1/wavs}
+train:
+  epochs: 1
+  batch_size: 4
+eval:
+  batch_size: 8

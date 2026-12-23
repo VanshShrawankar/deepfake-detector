@@ -1,0 +1,11 @@
+# Stronger variant for a cloud GPU: XLS-R 300M fine-tuned end to end.
+base: main_wav2vec2.yaml
+run_name: main_xlsr_finetune
+model:
+  frontend:
+    name: facebook/wav2vec2-xls-r-300m
+    freeze: false
+train:
+  batch_size: 14
+  lr: 1.0e-4
+  frontend_lr: 1.0e-6        # small steps so pretraining is not destroyed
