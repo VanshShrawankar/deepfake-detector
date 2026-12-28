@@ -9,6 +9,7 @@ import platform
 import random
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import numpy as np
@@ -42,7 +43,8 @@ def get_logger(log_file: str | Path | None = None) -> logging.Logger:
     logger = logging.getLogger("echo")
     logger.setLevel(logging.INFO)
     logger.propagate = False
-    fmt = logging.Formatter("%(asctime)s | %(levelname)s | %(message)s", "%H:%M:%S")
+    fmt = logging.Formatter("%(asctime)s | %(levelname)s | %(message)s",
+                            "%Y-%m-%d %H:%M:%S")
     if not logger.handlers:
         console = logging.StreamHandler(sys.stdout)
         console.setFormatter(fmt)
@@ -55,6 +57,23 @@ def get_logger(log_file: str | Path | None = None) -> logging.Logger:
         file_handler.setFormatter(fmt)
         logger.addHandler(file_handler)
     return logger
+
+
+def log_progress(loader, label: str, every_seconds: float = 60):
+    """Yield from ``loader``, logging progress and time left at most once per interval.
+
+    Short loops stay silent; hour-long ones show that they are alive.
+    """
+    log = get_logger()
+    total, start = len(loader), time.monotonic()
+    last = start
+    for done, batch in enumerate(loader, 1):
+        yield batch
+        now = time.monotonic()
+        if now - last >= every_seconds and done < total:
+            last = now
+            log.info("  %s %d/%d batches (%.0f%%) | about %.0f min left", label, done, total,
+                     100 * done / total, (now - start) / done * (total - done) / 60)
 
 
 def environment_info() -> dict:

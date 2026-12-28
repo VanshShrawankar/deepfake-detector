@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from eval.metrics import compute_eer, compute_metrics, compute_min_tdcf
+from eval.metrics import balanced_log_loss, compute_eer, compute_metrics, compute_min_tdcf
 
 
 def test_eer_known_values():
@@ -35,6 +35,13 @@ def test_threshold_metrics_use_fake_as_positive_class():
 
 def test_auc_direction():
     assert compute_metrics([0, 0, 1, 1], [2, 3, 0, 1], 1.5)["auc"] == 1.0
+
+
+def test_balanced_log_loss():
+    assert balanced_log_loss([0, 1, 1], [0, 0, 0]) == pytest.approx(np.log(2))
+    good = balanced_log_loss([0, 1], [3, -3])
+    assert good < balanced_log_loss([0, 1], [1, -1])
+    assert balanced_log_loss([0, 1, 1, 1], [3, -3, -3, -3]) == pytest.approx(good)
 
 
 def test_min_tdcf_bounds(dummy_root):

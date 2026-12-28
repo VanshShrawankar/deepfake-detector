@@ -7,6 +7,7 @@ as in the ASVspoof evaluation scripts. All metrics use this convention.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import torch
@@ -52,14 +53,34 @@ def _frozen_prefix(model: nn.Module) -> str | None:
     return None
 
 
+def trainable_state(model: nn.Module) -> dict[str, torch.Tensor]:
+    """Weights on the CPU, without a frozen pretrained encoder."""
+    skip = _frozen_prefix(model)
+    return {k: v.cpu() for k, v in model.state_dict().items()
+            if skip is None or not k.startswith(skip)}
+
+
+def load_state(model: nn.Module, state: dict[str, torch.Tensor]) -> None:
+    """Inverse of ``trainable_state``; any other mismatch is an error."""
+    missing, unexpected = model.load_state_dict(state, strict=False)
+    skip = _frozen_prefix(model)
+    missing = [k for k in missing if skip is None or not k.startswith(skip)]
+    if missing or unexpected:
+        raise RuntimeError(f"Checkpoint mismatch: missing={missing}, unexpected={unexpected}")
+
+
+def atomic_save(obj, path: str | Path) -> None:
+    """Write then rename, so an interruption never leaves a half-written file."""
+    tmp = Path(f"{path}.tmp")
+    torch.save(obj, tmp)
+    os.replace(tmp, path)
+
+
 def save_checkpoint(path: str | Path, model: nn.Module, cfg: dict, threshold: float,
                     extra: dict | None = None) -> None:
     """Save weights, config and the decision threshold chosen on the dev set."""
-    skip = _frozen_prefix(model)
-    state = {k: v.cpu() for k, v in model.state_dict().items()
-             if skip is None or not k.startswith(skip)}
-    torch.save({"state_dict": state, "config": cfg, "threshold": float(threshold),
-                **(extra or {})}, path)
+    atomic_save({"state_dict": trainable_state(model), "config": cfg,
+                 "threshold": float(threshold), **(extra or {})}, path)
 
 
 def load_checkpoint(path: str | Path, device: torch.device | str = "cpu"):
@@ -70,9 +91,5 @@ def load_checkpoint(path: str | Path, device: torch.device | str = "cpu"):
                                 "python -m train.train --config <config>")
     ckpt = torch.load(path, map_location="cpu", weights_only=True)
     model = build_model(ckpt["config"])
-    missing, unexpected = model.load_state_dict(ckpt["state_dict"], strict=False)
-    skip = _frozen_prefix(model)
-    missing = [k for k in missing if skip is None or not k.startswith(skip)]
-    if missing or unexpected:
-        raise RuntimeError(f"Checkpoint mismatch: missing={missing}, unexpected={unexpected}")
+    load_state(model, ckpt["state_dict"])
     return model.to(device).eval(), ckpt["config"], ckpt["threshold"]

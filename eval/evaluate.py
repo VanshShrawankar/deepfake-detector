@@ -18,7 +18,7 @@ from data.dataset import Transform, build_loader
 from eval.metrics import compute_eer, compute_metrics
 from models.detector import load_checkpoint, logits_to_score
 from utils.config import apply_overrides, resolve_path
-from utils.runtime import get_device, get_logger, set_seed, write_json
+from utils.runtime import get_device, get_logger, log_progress, set_seed, write_json
 
 log = get_logger()
 
@@ -28,7 +28,7 @@ def score_loader(model: nn.Module, loader, device) -> tuple[np.ndarray, np.ndarr
     """Return (labels, scores, metadata) for every clip in the loader."""
     model.eval()
     labels, scores, metadata = [], [], []
-    for waves, batch_labels, batch_metadata in loader:
+    for waves, batch_labels, batch_metadata in log_progress(loader, "scoring"):
         scores.append(logits_to_score(model(waves.to(device))).float().cpu().numpy())
         labels.append(batch_labels.numpy())
         metadata += batch_metadata

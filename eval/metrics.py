@@ -51,6 +51,16 @@ def compute_eer(real: np.ndarray, fake: np.ndarray) -> tuple[float, float]:
     return float((frr[i] + far[i]) / 2), float(thresholds[i])
 
 
+def balanced_log_loss(labels: np.ndarray, scores: np.ndarray) -> float:
+    """Cross-entropy with both classes weighted equally.
+
+    A score is ``logit_real - logit_fake``, which is all that two-class softmax needs.
+    """
+    labels, scores = np.asarray(labels), np.asarray(scores, dtype=float)
+    return float((np.logaddexp(0, -scores[labels == REAL]).mean()
+                  + np.logaddexp(0, scores[labels == FAKE]).mean()) / 2)
+
+
 def bootstrap_eer_ci(real, fake, n_resamples: int, seed: int = 0) -> tuple[float, float]:
     """95% percentile interval, resampling clips within each class."""
     rng = np.random.default_rng(seed)

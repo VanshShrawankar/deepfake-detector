@@ -12,9 +12,13 @@
 - [x] 9. Gradio demo
 - [x] 10. Final README and empty results table
 
+- [x] 11. Resumable training, protection of existing runs, progress logging
+
 ## Pending (needs the real corpora)
-- [ ] Download ASVspoof 2019 LA, In-the-Wild, WaveFake + LJSpeech; run `scripts/check_data.py`
-- [ ] Train `baseline_lfcc` and `main_wav2vec2`
+- [x] Download ASVspoof 2019 LA and check it
+- [x] Trial of both models on 2,000 clips
+- [ ] Train `baseline_lfcc` and `main_wav2vec2` on the full data
+- [ ] Download In-the-Wild and WaveFake + LJSpeech; run `scripts/check_data.py`
 - [ ] Run the three reports and fill in the README tables
 - [ ] Fine-tune XLS-R on a cloud GPU (`main_xlsr_finetune`; not run yet)
 

@@ -8,8 +8,9 @@ accuracy on one benchmark. It also asks:
 2. **Does it survive a phone call?** Re-test after phone codecs, noise and resampling.
 3. **Can it explain itself?** Highlight the parts of the spectrogram behind a FAKE verdict.
 
-> **Status:** the pipeline is complete and tested on synthetic data. It has not been trained
-> on the real corpora yet, so the results tables below are empty.
+> **Status:** the pipeline is complete and has been tried on a small part of ASVspoof 2019 LA
+> (see [Trial results](#trial-results)). Full training, and the cross-dataset and robustness
+> tests on real speech, are still to be done.
 
 ## Quick start (no downloads)
 
@@ -55,7 +56,8 @@ waveform ─► LFCC ─► small CNN ─► REAL / FAKE                        
 
 1. Get the data: [scripts/download_instructions.md](scripts/download_instructions.md), then
    check it with `python -m scripts.check_data`.
-2. Run everything with `bash scripts/run_real.sh`, or step by step:
+2. Run everything with `bash scripts/run_real.sh`, or step by step as below. After an
+   interruption, run the script again: training continues from the last finished epoch.
 
 ```bash
 python -m train.train --config configs/baseline_lfcc.yaml
@@ -70,6 +72,20 @@ python -m explain.saliency --run runs/main_wav2vec2 --audio clip.wav --out why.p
 python demo/app.py --run runs/main_wav2vec2
 ```
 
+**Time.** On an Apple M3, the trial's speed (about 0.045 s per clip) implies roughly 75 minutes
+per epoch for `main_wav2vec2` on the full data, so up to about 12 hours for 10 epochs, and close
+to an hour for each pass over the eval set. The baseline takes minutes. Keep a laptop plugged in
+with the lid open.
+
+**Existing runs are protected.** Training into a folder that already holds a model stops with an
+error unless you say what you want:
+
+| Option | Effect |
+|---|---|
+| `--resume` | continue an interrupted run after its last finished epoch |
+| `--overwrite` | delete the old run's model, log and evaluation, then start again |
+| `--set run_name=NAME` | keep both |
+
 Any config value can be overridden, for example a quick trial on part of the data:
 
 ```bash
@@ -78,7 +94,8 @@ python -m train.train --config configs/main_wav2vec2.yaml \
 ```
 
 A run folder holds the resolved config, library versions, log, per-epoch metrics, the best
-checkpoint and per-clip evaluation scores. Evaluation uses the config saved **inside** the
+checkpoint (`best.pt`), the latest training state (`last.pt`, only needed for `--resume`) and
+per-clip evaluation scores. Evaluation uses the config saved **inside** the
 checkpoint, so later edits to the YAML files do not affect old runs; use `--set` for that.
 
 ## Metrics
@@ -90,6 +107,8 @@ checkpoint, so later edits to the YAML files do not affect old runs; use `--set`
 | AUC | Chance that a random fake scores as more fake than a random real clip. |
 | Accuracy, precision, recall, confusion matrix | At one fixed threshold, with FAKE as the positive class. |
 
+The best epoch is the one with the lowest dev EER; dev loss breaks ties.
+
 **The threshold is chosen on the ASVspoof dev set and never re-tuned on test data.** The
 cross-dataset and robustness reports therefore show missed-fake and false-alarm rates as a
 deployed detector would produce them. EER alone hides this, because it implicitly picks the best
@@ -97,7 +116,24 @@ threshold for each test set.
 
 ## Results
 
-To be filled in from `results/*.md` after real training.
+### Trial results
+
+Trained on 2,000 clips, with 2,000 dev and 2,000 eval clips, all from ASVspoof 2019 LA. This
+checks that the models learn from real speech; it is not a final result.
+
+| Model | EER % [95% CI] | AUC | Accuracy % | Missed fakes % | False alarms % |
+|---|---|---|---|---|---|
+| baseline_lfcc | 11.65 [10.38, 13.49] | 0.9408 | 81.15 | 20.90 | 0.97 |
+| main_wav2vec2 | 2.91 [1.95, 4.36] | 0.9959 | 92.80 | 8.03 | 0.00 |
+
+- Missed fakes are well above the EER for both models: the threshold chosen on dev is too lenient
+  for the eval set, whose attacks are mostly not in the training data.
+- The hardest attacks were A18 (48% EER) and A17 (24%) for the baseline, and A19 (12%) for the
+  main model.
+
+### Full results
+
+To be filled in from `results/*.md` after full training.
 
 **In-domain (ASVspoof 2019 LA eval)**
 

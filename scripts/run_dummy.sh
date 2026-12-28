@@ -6,8 +6,8 @@ PY="${PYTHON:-python}"
 RUNS=(runs/dummy_baseline runs/dummy_main)
 
 "$PY" -m scripts.make_dummy_data
-"$PY" -m train.train --config configs/dummy_baseline.yaml
-"$PY" -m train.train --config configs/dummy_main.yaml
+"$PY" -m train.train --config configs/dummy_baseline.yaml --overwrite
+"$PY" -m train.train --config configs/dummy_main.yaml --overwrite
 "$PY" -m eval.results_table --runs "${RUNS[@]}"
 "$PY" -m eval.cross_dataset --runs "${RUNS[@]}"
 "$PY" -m eval.robustness --runs "${RUNS[@]}"

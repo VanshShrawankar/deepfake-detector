@@ -38,7 +38,8 @@ def learned(make_cfg):
 
 def test_run_folder_is_complete(smoke_runs):
     for run in smoke_runs:
-        for name in ("config.yaml", "environment.json", "train.log", "metrics.csv", "best.pt"):
+        for name in ("config.yaml", "environment.json", "train.log", "metrics.csv", "best.pt",
+                     "last.pt"):
             assert (resolve_path(run) / name).stat().st_size > 0
 
 
@@ -48,6 +49,37 @@ def test_training_is_reproducible(make_cfg, smoke_runs):
                      for r in (smoke_runs[1], again))
     assert first["train_loss"] == second["train_loss"]
     assert first["dev_threshold"] == second["dev_threshold"]
+
+
+def test_resumed_run_matches_an_uninterrupted_one(make_cfg):
+    # Dropout and random crops are on, so every random state has to be restored.
+    options = ("model.backend.dropout=0.3", "data.clip_samples=8000",
+               "train.early_stop_patience=null")
+    whole = train(make_cfg("dummy_main", "run_name=whole", "train.epochs=3", *options))
+    train(make_cfg("dummy_main", "run_name=split", "train.epochs=1", *options))
+    cfg = make_cfg("dummy_main", "run_name=split", "train.epochs=3", *options)
+    split = train(cfg, resume=True)
+
+    def rows(run):
+        return [{k: v for k, v in row.items() if k != "seconds"}
+                for row in csv.DictReader(open(run / "metrics.csv"))]
+    assert len(rows(whole)) == 3 and rows(whole) == rows(split)
+
+    before = (split / "last.pt").stat().st_mtime_ns
+    train(cfg, resume=True)  # finished: nothing to do
+    assert (split / "last.pt").stat().st_mtime_ns == before
+
+
+def test_existing_run_is_protected(make_cfg):
+    cfg = make_cfg("dummy_baseline", "run_name=protected")
+    run = train(cfg)
+    (run / "eval").mkdir()
+    with pytest.raises(FileExistsError, match="--resume"):
+        train(cfg)
+    with pytest.raises(ValueError, match="different config"):
+        train(make_cfg("dummy_baseline", "run_name=protected", "train.lr=0.5"), resume=True)
+    train(cfg, overwrite=True)
+    assert not (run / "eval").exists()
 
 
 def test_reports(make_cfg, smoke_runs):
