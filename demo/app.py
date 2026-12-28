@@ -50,8 +50,8 @@ def analyse(predictor: Predictor, audio_path: str | None):
 
 
 def build_app(predictor: Predictor) -> gr.Blocks:
-    with gr.Blocks(title="Echo", analytics_enabled=False) as app:
-        gr.Markdown("# Echo: is this voice real?\n" + ABOUT)
+    with gr.Blocks(title="Deepfake Detector", analytics_enabled=False) as app:
+        gr.Markdown("# Deepfake Detector: is this voice real?\n" + ABOUT)
         if predictor.cfg["is_dummy"]:
             gr.Markdown(DUMMY_BANNER)
         with gr.Row():

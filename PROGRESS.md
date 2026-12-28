@@ -1,4 +1,4 @@
-# Echo progress
+# Deepfake Detector progress
 
 ## Build
 - [x] 1. Repo skeleton, requirements, dummy data generator, README, PROGRESS.md

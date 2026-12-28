@@ -40,7 +40,7 @@ def get_device(preference: str = "auto") -> torch.device:
 
 def get_logger(log_file: str | Path | None = None) -> logging.Logger:
     """Console logger, plus a file when ``log_file`` is given."""
-    logger = logging.getLogger("echo")
+    logger = logging.getLogger("deepfake_detector")
     logger.setLevel(logging.INFO)
     logger.propagate = False
     fmt = logging.Formatter("%(asctime)s | %(levelname)s | %(message)s",

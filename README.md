@@ -1,6 +1,6 @@
-# Echo: audio deepfake detection for anti-vishing
+# Deepfake Detector: audio deepfake detection for anti-vishing
 
-Echo decides whether a speech clip is **REAL** (a person) or **FAKE** (synthesised,
+Deepfake Detector decides whether a speech clip is **REAL** (a person) or **FAKE** (synthesised,
 voice-cloned or otherwise spoofed). It is aimed at voice fraud, so it does not stop at
 accuracy on one benchmark. It also asks:
 
@@ -185,7 +185,7 @@ To be filled in from `results/*.md` after full training.
 - **Reproducibility.** Seeds fix the data order, crops, noise and initialisation. GPU and MPS
   kernels can still cause small differences between machines.
 
-Echo is a research prototype and should not be the only safeguard against fraud.
+Deepfake Detector is a research prototype and should not be the only safeguard against fraud.
 
 ## References
 

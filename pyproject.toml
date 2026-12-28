@@ -1,5 +1,5 @@
 [project]
-name = "echo-spoof-detector"
+name = "deepfake_detector"
 version = "0.1.0"
 description = "Audio deepfake / voice-spoof detection for anti-vishing"
 requires-python = ">=3.11"
