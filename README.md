@@ -39,6 +39,7 @@ waveform ─► LFCC ─► small CNN ─► REAL / FAKE                        
 |---|---|---|
 | `baseline_lfcc.yaml` | LFCC + CNN (98k parameters) | comparison only |
 | `main_wav2vec2.yaml` | `facebook/wav2vec2-base`, frozen | MacBook or any GPU |
+| `main_wav2vec2_finetune.yaml` | the same, with its top 4 of 12 layers fine-tuned | GPU; default in the Kaggle notebook |
 | `main_xlsr_finetune.yaml` | `facebook/wav2vec2-xls-r-300m`, fine-tuned | cloud GPU |
 
 | Folder | Contents |

@@ -18,6 +18,7 @@
 - [x] Download ASVspoof 2019 LA and check it
 - [x] Trial of both models on 2,000 clips
 - [ ] Train `baseline_lfcc` and `main_wav2vec2` on the full data
+- [ ] Train `main_wav2vec2_finetune` on Kaggle and compare it with the frozen model
 - [ ] Download In-the-Wild and WaveFake + LJSpeech; run `scripts/check_data.py`
 - [ ] Run the three reports and fill in the README tables
 - [ ] Fine-tune XLS-R on a cloud GPU (`main_xlsr_finetune`; not run yet)

@@ -51,13 +51,16 @@ def test_training_is_reproducible(make_cfg, smoke_runs):
     assert first["dev_threshold"] == second["dev_threshold"]
 
 
-def test_resumed_run_matches_an_uninterrupted_one(make_cfg):
+@pytest.mark.parametrize("name,frontend", [
+    ("full", "model.frontend.freeze=false"),
+    ("top", "model.frontend={pretrained: false, freeze: true, train_top_layers: 1}")])
+def test_resumed_run_matches_an_uninterrupted_one(make_cfg, name, frontend):
     # Dropout and random crops are on, so every random state has to be restored.
-    options = ("model.backend.dropout=0.3", "data.clip_samples=8000",
+    options = (frontend, "model.backend.dropout=0.3", "data.clip_samples=8000",
                "train.early_stop_patience=null")
-    whole = train(make_cfg("dummy_main", "run_name=whole", "train.epochs=3", *options))
-    train(make_cfg("dummy_main", "run_name=split", "train.epochs=1", *options))
-    cfg = make_cfg("dummy_main", "run_name=split", "train.epochs=3", *options)
+    whole = train(make_cfg("dummy_main", f"run_name=whole_{name}", "train.epochs=3", *options))
+    train(make_cfg("dummy_main", f"run_name=split_{name}", "train.epochs=1", *options))
+    cfg = make_cfg("dummy_main", f"run_name=split_{name}", "train.epochs=3", *options)
     split = train(cfg, resume=True)
 
     def rows(run):

@@ -45,26 +45,24 @@ def logits_to_score(logits: torch.Tensor) -> torch.Tensor:
     return logits[:, REAL] - logits[:, FAKE]
 
 
-def _frozen_prefix(model: nn.Module) -> str | None:
-    """Prefix of weights that can be re-downloaded and so need not be saved."""
+def _downloadable_keys(model: nn.Module) -> set[str]:
+    """Weights identical to the public pretrained model, which need not be saved."""
     frontend = getattr(model, "frontend", None)
-    if frontend is not None and frontend.frozen and frontend.pretrained:
-        return "frontend.encoder."
-    return None
+    if frontend is None or not frontend.pretrained:
+        return set()
+    return {f"frontend.{k}" for k in frontend.frozen_keys()}
 
 
 def trainable_state(model: nn.Module) -> dict[str, torch.Tensor]:
-    """Weights on the CPU, without a frozen pretrained encoder."""
-    skip = _frozen_prefix(model)
-    return {k: v.cpu() for k, v in model.state_dict().items()
-            if skip is None or not k.startswith(skip)}
+    """Weights on the CPU, without the frozen part of a pretrained encoder."""
+    skip = _downloadable_keys(model)
+    return {k: v.cpu() for k, v in model.state_dict().items() if k not in skip}
 
 
 def load_state(model: nn.Module, state: dict[str, torch.Tensor]) -> None:
     """Inverse of ``trainable_state``; any other mismatch is an error."""
     missing, unexpected = model.load_state_dict(state, strict=False)
-    skip = _frozen_prefix(model)
-    missing = [k for k in missing if skip is None or not k.startswith(skip)]
+    missing = sorted(set(missing) - _downloadable_keys(model))
     if missing or unexpected:
         raise RuntimeError(f"Checkpoint mismatch: missing={missing}, unexpected={unexpected}")
 

@@ -1,0 +1,8 @@
+# Main model for a GPU: as main_wav2vec2, but the top wav2vec 2.0 layers are trained too.
+base: main_wav2vec2.yaml
+run_name: main_wav2vec2_finetune
+model:
+  frontend:
+    train_top_layers: 4      # of 12; the layers below stay frozen
+train:
+  frontend_lr: 1.0e-5        # 100x below the head's lr, so pretraining is adjusted, not erased

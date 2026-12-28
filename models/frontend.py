@@ -18,10 +18,14 @@ class SSLFrontend(nn.Module):
 
     The output is a learned softmax-weighted mix of all transformer layers:
     spoofing artefacts are often clearer in lower/middle layers than in the last.
+
+    ``freeze`` keeps the encoder as downloaded. ``train_top_layers: N`` then makes an
+    exception for its last N transformer layers.
     """
 
     def __init__(self, pretrained: bool = True, name: str | None = None, freeze: bool = True,
-                 normalize_input: bool = True, tiny: dict | None = None):
+                 normalize_input: bool = True, tiny: dict | None = None,
+                 train_top_layers: int = 0):
         super().__init__()
         if pretrained:
             self.encoder = AutoModel.from_pretrained(name)
@@ -43,10 +47,35 @@ class SSLFrontend(nn.Module):
             # Gradients can still flow through to the *input*, which explain/ relies on.
             self.encoder.requires_grad_(False)
 
+        n_layers = len(self.encoder.encoder.layers)
+        if not 0 <= train_top_layers <= n_layers:
+            raise ValueError(f"train_top_layers must be 0 to {n_layers}, got {train_top_layers}")
+        if train_top_layers and not freeze:
+            raise ValueError("train_top_layers needs freeze: true, "
+                             "because freeze: false already trains every layer")
+        self.first_trained_layer = n_layers - train_top_layers
+        for layer in self._trained_layers():
+            layer.requires_grad_(True)
+
+    def _trained_layers(self):
+        """Layers that are trained although the rest of the encoder is frozen."""
+        return self.encoder.encoder.layers[self.first_trained_layer:]
+
+    def frozen_keys(self) -> set[str]:
+        """State-dict names, within this module, of encoder weights that never change."""
+        if not self.frozen:
+            return set()
+        trained = tuple(f"encoder.encoder.layers.{i}." for i in
+                        range(self.first_trained_layer, len(self.encoder.encoder.layers)))
+        return {k for k in self.state_dict()
+                if k.startswith("encoder.") and not k.startswith(trained)}
+
     def train(self, mode: bool = True):
         super().train(mode)
         if self.frozen:
-            self.encoder.eval()  # keep dropout off in a frozen encoder
+            self.encoder.eval()  # keep dropout off in frozen layers
+            for layer in self._trained_layers():
+                layer.train(mode)
         return self
 
     def forward(self, wave: torch.Tensor) -> torch.Tensor:
