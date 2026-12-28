@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --page: #f4f6f5;
+  --surface: #ffffff;
+  --ink: #13201d;
+  --muted: #55635f;
+  --line: #d9e0dd;
+  --real: #00806a;
+  --fake: #d9480f;
+  --fake-text: #b83a08;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0e1513;
+  --surface: #17201e;
+  --ink: #edf2f0;
+  --muted: #9daca7;
+  --line: #2a3633;
+  --real: #2aa58d;
+  --fake: #ee6a35;
+  --fake-text: #f58a5e;
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-real: var(--real);
+  --color-fake: var(--fake);
+  --color-fake-text: var(--fake-text);
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  --font-display: var(--font-heading), system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+  }
+  body {
+    background: var(--page);
+    color: var(--ink);
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--real);
+    outline-offset: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

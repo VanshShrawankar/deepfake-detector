@@ -65,3 +65,9 @@ __pycache__/
 .DS_Store
 .vscode/
 .idea/
+
+# --- Deploy bundle from scripts/build_space.py ---
+/build/
+
+# Example settings hold no secrets
+!.env.example

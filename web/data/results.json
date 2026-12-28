@@ -1,0 +1,26 @@
+{
+  "model": "wav2vec2 with its top 4 layers fine-tuned",
+  "eer": {
+    "asvspoof": null,
+    "inTheWild": null
+  },
+  "robustness": [
+    { "condition": "Clean audio", "eer": null },
+    { "condition": "Landline call", "eer": null },
+    { "condition": "2G mobile call", "eer": null },
+    { "condition": "Internet call", "eer": null },
+    { "condition": "Low-quality MP3", "eer": null },
+    { "condition": "Some background noise (20 dB)", "eer": null },
+    { "condition": "Loud background noise (5 dB)", "eer": null },
+    { "condition": "Noisy room, then a mobile call", "eer": null }
+  ],
+  "comparison": {
+    "clips": null,
+    "rows": [
+      { "name": "Deepfake Detector", "ours": true, "accuracy": null, "missedFakes": null, "falseAlarms": null },
+      { "name": "Online detector A", "accuracy": null, "missedFakes": null, "falseAlarms": null },
+      { "name": "Online detector B", "accuracy": null, "missedFakes": null, "falseAlarms": null },
+      { "name": "Online detector C", "accuracy": null, "missedFakes": null, "falseAlarms": null }
+    ]
+  }
+}

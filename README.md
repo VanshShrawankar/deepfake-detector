@@ -51,6 +51,8 @@ waveform ─► LFCC ─► small CNN ─► REAL / FAKE                        
 | `eval/` | metrics, comparison table, cross-dataset and robustness harnesses |
 | `explain/` | spectrogram saliency |
 | `demo/` | Gradio app |
+| `api/` | FastAPI service behind the website, and its Dockerfile |
+| `web/` | Next.js website |
 | `utils/` | config loading, seeding, device choice, logging |
 
 ## Real experiment
@@ -164,6 +166,104 @@ To be filled in from `results/*.md` after full training.
 | MP3, 8 kbps | | |
 | Noise, 20 / 10 / 5 / 0 dB SNR | | |
 | Scam call (15 dB noise, then GSM) | | |
+
+## Website and API
+
+`web/` is a Next.js site where anyone can upload or record a clip. It sends the clip to `api/`,
+which runs the model and returns the verdict with the highlighted spectrogram. The Gradio demo
+above needs neither.
+
+### Run both locally
+
+Needs Node.js 20.9+ as well as the Python environment. In one terminal, from the repo root:
+
+```bash
+source .venv/bin/activate
+pip install -r api/requirements.txt
+MOCK_MODE=1 uvicorn api.main:app --port 8000                              # made-up results
+RUN_DIR=runs/main_wav2vec2_finetune uvicorn api.main:app --port 8000      # or: a trained model
+```
+
+In a second terminal:
+
+```bash
+cd web
+cp .env.example .env.local     # points the site at http://localhost:8000
+npm install
+npm run dev                    # http://localhost:3000
+```
+
+Mock mode needs no trained model. Its verdicts are invented, and the site and the picture both
+say so. A clip always gets the same mock verdict; try a few to see both REAL and FAKE.
+
+### API
+
+`POST /predict` takes one form field, `file`: WAV, MP3, M4A or WebM, up to 20 seconds and 10 MB.
+
+```bash
+curl -F file=@clip.wav http://localhost:8000/predict
+```
+
+| Field | Meaning |
+|---|---|
+| `verdict` | `REAL` or `FAKE` |
+| `score`, `threshold` | raw score, higher = more likely real; FAKE at or below the threshold |
+| `fake_score`, `confidence` | rescaled score (0.5 = threshold), and the same in the verdict's favour; not calibrated |
+| `spectrogram_png` | base64 PNG with the FAKE evidence highlighted |
+| `processing_ms`, `duration_seconds`, `windows` | time taken, clip length, 4-second pieces checked |
+| `model`, `mock`, `is_dummy` | run name, and whether the result is made up or from a dummy-data model |
+
+Errors have a readable `detail`. `GET /health` reports the loaded model, and `/docs` is
+interactive documentation. Audio is decoded and analysed in memory: it is never written to disk
+or logged.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `RUN_DIR` | `runs/main_wav2vec2_finetune` | run folder with `best.pt` |
+| `MOCK_MODE` | off | `1` = made-up results |
+| `ALLOWED_ORIGINS` | `http://localhost:3000`, `http://127.0.0.1:3000` | comma-separated sites allowed to call the API |
+| `DEVICE` | `cpu` | `cpu`, `cuda`, `mps` or `auto` |
+
+### Deploy the API as a Hugging Face Space
+
+> **Cost:** Hugging Face's CPU Basic hardware is free, but its
+> [docs](https://huggingface.co/docs/hub/spaces-overview) say that *creating* a Docker Space needs
+> a paid plan (PRO). The bundle below is an ordinary Docker project, so any host that builds a
+> Dockerfile and offers at least 2 GB of memory works too. It listens on `PORT`, or 7860 if unset.
+
+```bash
+python -m scripts.build_space --run runs/main_wav2vec2_finetune   # or --mock; writes build/space
+
+hf auth login
+hf repos create YOUR_NAME/deepfake-detector-api --type space --sdk docker
+hf upload YOUR_NAME/deepfake-detector-api build/space . --type space
+```
+
+A public Space also makes the trained model file public. In the Space's **Settings → Variables**,
+set `ALLOWED_ORIGINS` to the website's address (and `MOCK_MODE` to `1` if you used `--mock`). The
+API's address is then `https://YOUR_NAME-deepfake-detector-api.hf.space`. Free Spaces go to sleep
+when unused, so the first check after a quiet spell is slow.
+
+With Docker installed, test the same image locally first:
+
+```bash
+docker build -t deepfake-detector-api build/space
+docker run -p 8000:7860 deepfake-detector-api
+```
+
+### Deploy the site on Vercel
+
+1. Push this repo to GitHub, then import it in Vercel.
+2. Set **Root Directory** to `web`. Vercel detects the rest.
+3. Add the environment variable `NEXT_PUBLIC_API_URL` with the API's address, then deploy. It is
+   built into the site, so redeploy after changing it.
+4. Add the site's address to the API's `ALLOWED_ORIGINS`.
+
+### Update the content
+
+- **Results:** replace each `null` in `web/data/results.json` with a percentage, such as `2.9`,
+  from `results/*.md`. `null` shows as "Pending". Rename the online detectors to those you test.
+- **Name and links:** `web/lib/site.ts`. The LinkedIn link appears once `linkedin` is filled in.
 
 ## Extending
 
