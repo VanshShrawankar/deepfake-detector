@@ -16,6 +16,7 @@ from torch import nn
 from data.adapters import FAKE, LABEL_NAMES, REAL, build_adapter, load_utterances
 from data.dataset import Transform, build_loader
 from eval.metrics import compute_eer, compute_metrics
+from models.calibration import Calibration
 from models.detector import load_checkpoint, logits_to_score
 from utils.config import apply_overrides, resolve_path
 from utils.runtime import get_device, get_logger, log_progress, set_seed, write_json
@@ -43,7 +44,7 @@ def per_attack_eer(labels, scores, metadata) -> dict[str, float]:
             for a in np.unique(attacks[labels == FAKE])}
 
 
-def evaluate_source(model: nn.Module, cfg: dict, source: dict, threshold: float, device,
+def evaluate_source(model: nn.Module, cfg: dict, source: dict, calibration: Calibration, device,
                     transform: Transform | None = None,
                     scores_csv: Path | None = None) -> dict:
     """Evaluate on a config entry ``{dataset, split, max_items}``, optionally degraded."""
@@ -59,8 +60,9 @@ def evaluate_source(model: nn.Module, cfg: dict, source: dict, threshold: float,
         if hasattr(adapter, "asv_scores_path"):
             asv_path = adapter.asv_scores_path(source["split"])
 
-    metrics = compute_metrics(labels, scores, threshold, asv_path,
-                              cfg["eval"]["bootstrap"], cfg["seed"])
+    metrics = compute_metrics(labels, scores, calibration.threshold, asv_path,
+                              cfg["eval"]["bootstrap"], cfg["seed"],
+                              (calibration.unsure_low, calibration.unsure_high))
     metrics["per_attack_eer"] = per_attack_eer(labels, scores, metadata)
     if scores_csv is not None:
         scores_csv.parent.mkdir(parents=True, exist_ok=True)
@@ -73,13 +75,13 @@ def evaluate_source(model: nn.Module, cfg: dict, source: dict, threshold: float,
 
 
 def load_run(run: str | Path, overrides: list[str] | None = None):
-    """Load a run folder. Returns (model, cfg, threshold, device, run_dir)."""
+    """Load a run folder. Returns (model, cfg, calibration, device, run_dir)."""
     run_dir = resolve_path(run)
-    model, cfg, threshold = load_checkpoint(run_dir / "best.pt")
+    model, cfg, calibration = load_checkpoint(run_dir / "best.pt")
     cfg = apply_overrides(cfg, overrides)
     set_seed(cfg["seed"])
     device = get_device(cfg["device"])
-    return model.to(device), cfg, threshold, device, run_dir
+    return model.to(device), cfg, calibration, device, run_dir
 
 
 def add_common_args(parser: argparse.ArgumentParser) -> None:
@@ -88,16 +90,17 @@ def add_common_args(parser: argparse.ArgumentParser) -> None:
 
 
 def evaluate_in_domain(run: str | Path, overrides: list[str] | None = None) -> dict:
-    model, cfg, threshold, device, run_dir = load_run(run, overrides)
+    model, cfg, calibration, device, run_dir = load_run(run, overrides)
     source = cfg["eval"]["in_domain"]
     log.info("Evaluating %s on %s/%s (%s)", run_dir.name, source["dataset"], source["split"],
              device)
-    metrics = evaluate_source(model, cfg, source, threshold, device,
+    metrics = evaluate_source(model, cfg, source, calibration, device,
                               scores_csv=run_dir / "eval" / "in_domain_scores.csv")
     write_json({"source": source, "metrics": metrics}, run_dir / "eval" / "in_domain.json")
     log.info("EER %.2f%% | min t-DCF %.4f | AUC %.4f | accuracy %.2f%%", 100 * metrics["eer"],
              metrics["min_tdcf"], metrics["auc"], 100 * metrics["accuracy"])
-    log.info("Confusion matrix: %s", metrics["confusion_matrix"])
+    log.info("Confusion matrix: %s | unsure: %.2f%% of clips", metrics["confusion_matrix"],
+             100 * metrics["unsure_rate"])
     return metrics
 
 

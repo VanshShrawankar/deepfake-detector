@@ -11,6 +11,7 @@ import shutil
 import sys
 from pathlib import Path
 
+from models.calibration import FILE_NAME
 from utils.config import REPO_ROOT, resolve_path
 
 PACKAGES = ("api", "data", "explain", "models", "utils")
@@ -54,6 +55,8 @@ def build_space(out: Path, run: Path | None) -> Path:
     if run is not None:
         (out / "model").mkdir()
         shutil.copy2(run / "best.pt", out / "model")
+        if (run / FILE_NAME).exists():  # a cutoff chosen after training
+            shutil.copy2(run / FILE_NAME, out / "model")
     return out
 
 

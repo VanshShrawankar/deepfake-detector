@@ -4,7 +4,7 @@ Deepfake Detector decides whether a speech clip is **REAL** (a person) or **FAKE
 voice-cloned or otherwise spoofed). It is aimed at voice fraud, so it does not stop at
 accuracy on one benchmark. It also asks:
 
-1. **Does it generalise?** Train on ASVspoof 2019, test on corpora it has never seen.
+1. **Does it generalise?** Test on corpora and speakers it has never heard.
 2. **Does it survive a phone call?** Re-test after phone codecs, noise and resampling.
 3. **Can it explain itself?** Highlight the parts of the spectrogram behind a FAKE verdict.
 
@@ -40,6 +40,7 @@ waveform ─► LFCC ─► small CNN ─► REAL / FAKE                        
 | `baseline_lfcc.yaml` | LFCC + CNN (98k parameters) | comparison only |
 | `main_wav2vec2.yaml` | `facebook/wav2vec2-base`, frozen | MacBook or any GPU |
 | `main_wav2vec2_finetune.yaml` | the same, with its top 4 of 12 layers fine-tuned | GPU; default in the Kaggle notebook |
+| `main_wav2vec2_v2.yaml` | fine-tuned as above, on more data and damaged audio | GPU; see [Version 2](#version-2) |
 | `main_xlsr_finetune.yaml` | `facebook/wav2vec2-xls-r-300m`, fine-tuned | cloud GPU |
 
 | Folder | Contents |
@@ -47,8 +48,9 @@ waveform ─► LFCC ─► small CNN ─► REAL / FAKE                        
 | `configs/` | YAML configs; `base:` inherits from another file |
 | `data/` | dataset adapters, loading, dataloaders |
 | `models/` | front-end, back-ends, baseline, checkpoints, single-clip inference |
-| `train/` | training loop |
-| `eval/` | metrics, comparison table, cross-dataset and robustness harnesses |
+| `train/` | training loop and augmentation |
+| `splits/` | which speaker is in train, val or test |
+| `eval/` | metrics, comparison tables, cross-dataset and robustness harnesses, calibration |
 | `explain/` | spectrogram saliency |
 | `demo/` | Gradio app |
 | `api/` | FastAPI service behind the website, and its Dockerfile |
@@ -78,6 +80,8 @@ python demo/app.py --run runs/main_wav2vec2
 **On Kaggle's free GPU:** `notebooks/train_deepfake_detector_kaggle.ipynb` trains the fine-tuned
 model, and `notebooks/test_kaggle.ipynb` then runs the cross-dataset test (In-the-Wild) and the
 robustness test on it, without training. Each explains its setup at the top.
+
+`notebooks/train_v2_kaggle.ipynb` trains version 2 and compares it with version 1.
 
 Two options help when time is short: `eval.cross_dataset --reuse-in-domain` reads the saved
 `eval/in_domain.json` instead of scoring the ASVspoof eval set again, and
@@ -109,6 +113,52 @@ checkpoint (`best.pt`), the latest training state (`last.pt`, only needed for `-
 per-clip evaluation scores. Evaluation uses the config saved **inside** the
 checkpoint, so later edits to the YAML files do not affect old runs; use `--set` for that.
 
+## Version 2
+
+Version 1 learned from clean ASVspoof recordings only. In the trial it called nearly every real
+voice with background noise fake. `configs/main_wav2vec2_v2.yaml` changes the training:
+
+- **Damaged audio.** Half of the training clips, real and fake alike, get noise, a phone or
+  internet codec, MP3 or a low sample rate (`train.augment`). Validation and test clips do not.
+- **More data.** In-the-Wild and your own fakes are added when they are on disk. Real and fake
+  count equally within each dataset, so the model can't use "sounds like dataset X" as a hint.
+- **Speaker splits.** Those two datasets are divided by speaker: 60% train, 10% val, 30% test.
+  The lists are in `splits/`; `in_the_wild.csv` is fixed, and `generated_fakes.csv` is created on
+  first use and then kept, also when you add speakers. Testing on a speaker the run has already
+  used stops with an error.
+- **Cutoff and "unsure".** See [below](#cutoff-and-unsure).
+
+```bash
+python -m scripts.check_data --config configs/main_wav2vec2_v2.yaml
+python -m train.train --config configs/main_wav2vec2_v2.yaml
+python -m eval.compare --before runs/main_wav2vec2_finetune --after runs/main_wav2vec2_v2
+```
+
+`eval.compare` gives both models exactly the same clips and writes `results/before_after.{md,csv}`.
+It covers unseen In-the-Wild speakers, unseen speakers of your own fakes, the ASVspoof eval set and
+every robustness condition. Run it again after an interruption and it continues.
+
+**Your own fakes** go into `data/raw/generated_fakes/`, as `real/<speaker>/clip.wav` and
+`fake/<speaker>/clip.wav` (WAV, FLAC, MP3 or OGG). At least 3 speakers are needed. Use the same name
+for a person's real and cloned voice, and include real clips recorded in a similar way. A
+`meta.csv` with `file,speaker,label` columns can name the speakers instead of folders.
+
+### Cutoff and unsure
+
+The cutoff and the band of scores that get "unsure" are chosen on validation data, never on test
+data, and saved in the checkpoint. Version 2 allows at most 2% missed fakes, averaged over the
+validation datasets, and marks the 5% of validation clips closest to the cutoff as unsure. That is
+a target on validation data, not a promise for other audio. Fewer missed fakes mean more false
+alarms. To choose again without training:
+
+```bash
+python -m eval.calibrate --run runs/main_wav2vec2_v2 --method missed_fakes --target 0.01
+python -m eval.calibrate --run runs/main_wav2vec2_v2 --method eer --unsure-share 0
+```
+
+This writes `calibration.json` into the run folder, and the evaluations, demo and API all follow it.
+Delete the file to go back.
+
 ## Metrics
 
 | Metric | Meaning |
@@ -117,10 +167,12 @@ checkpoint, so later edits to the YAML files do not affect old runs; use `--set`
 | min t-DCF | Cost of the detector working alongside a speaker-verification system, using the ASVspoof 2019 cost model. Only exists for the full ASVspoof eval set. |
 | AUC | Chance that a random fake scores as more fake than a random real clip. |
 | Accuracy, precision, recall, confusion matrix | At one fixed threshold, with FAKE as the positive class. |
+| Unsure | Share of clips inside the unsure band. The other metrics count them by the side they lean to. |
 
-The best epoch is the one with the lowest dev EER; dev loss breaks ties.
+The best epoch is the one with the lowest dev EER, averaged over the validation datasets; dev loss
+breaks ties.
 
-**The threshold is chosen on the ASVspoof dev set and never re-tuned on test data.** The
+**The threshold is chosen on validation data and never re-tuned on test data.** The
 cross-dataset and robustness reports therefore show missed-fake and false-alarm rates as a
 deployed detector would produce them. EER alone hides this, because it implicitly picks the best
 threshold for each test set.
@@ -202,7 +254,7 @@ npm run dev                    # http://localhost:3000
 ```
 
 Mock mode needs no trained model. Its verdicts are invented, and the site and the picture both
-say so. A clip always gets the same mock verdict; try a few to see both REAL and FAKE.
+say so. A clip always gets the same mock verdict; try a few to see REAL, FAKE and sometimes UNSURE.
 
 ### API
 
@@ -214,9 +266,11 @@ curl -F file=@clip.wav http://localhost:8000/predict
 
 | Field | Meaning |
 |---|---|
-| `verdict` | `REAL` or `FAKE` |
-| `score`, `threshold` | raw score, higher = more likely real; FAKE at or below the threshold |
-| `fake_score`, `confidence` | rescaled score (0.5 = threshold), and the same in the verdict's favour; not calibrated |
+| `verdict` | `REAL`, `FAKE` or `UNSURE` |
+| `leaning` | `REAL` or `FAKE`: the better guess, also when unsure |
+| `score`, `threshold` | raw score, higher = more likely real; leans FAKE at or below the threshold |
+| `unsure_low`, `unsure_high` | the band of scores that get `UNSURE`; empty for models without one |
+| `fake_score`, `confidence` | rescaled score (0.5 = threshold), and the same in favour of the leaning; not calibrated |
 | `spectrogram_png` | base64 PNG with the FAKE evidence highlighted |
 | `processing_ms`, `duration_seconds`, `windows` | time taken, clip length, 4-second pieces checked |
 | `model`, `mock`, `is_dummy` | run name, and whether the result is made up or from a dummy-data model |
@@ -286,6 +340,8 @@ docker run -p 8000:7860 deepfake-detector-api
   as differing silence lengths. A low in-domain EER is weak evidence by itself.
 - **WaveFake is narrow.** The included part has one speaker (LJSpeech) and vocoded copies of real
   recordings rather than full text-to-speech.
+- **Few speakers.** The In-the-Wild test part has only 16 speakers. The intervals in the reports
+  resample clips, not speakers, so they understate the uncertainty.
 - **Simulated calls.** The codecs are real encoders, but packet loss, echo and handset
   microphones are not modelled, and the noise is synthetic pink noise rather than real rooms.
 - **Explanations are approximate.** Saliency shows what the model reacted to, not proof of

@@ -22,7 +22,7 @@ data/raw/LA/
   ASVspoof2019_LA_asv_scores/ASVspoof2019.LA.asv.eval.gi.trl.scores.txt   # for min t-DCF
 ```
 
-## 2. In-the-Wild (cross-dataset test only)
+## 2. In-the-Wild (cross-dataset test; version 2 also trains on part of it)
 
 About 8.2 GB, linked from <https://deepfake-total.com/in_the_wild>. Direct download:
 
@@ -33,6 +33,8 @@ unzip data/raw/itw.zip -d data/raw/
 ```
 
 Expected layout: `data/raw/release_in_the_wild/meta.csv` next to `0.wav, 1.wav, ...`
+
+Version 2 trains on 33 of its 54 speakers and tests on 16 others, listed in `splits/in_the_wild.csv`.
 
 ## 3. WaveFake + LJSpeech (cross-dataset test only)
 
@@ -54,8 +56,14 @@ The config only includes `ljspeech_*` folders. The Japanese `jsut_*` folders nee
 JSUT as their real counterpart; mixing them with LJSpeech reals would let a model
 separate the classes by language or speaker instead of by spoofing.
 
+## 4. Your own fakes (optional, version 2)
+
+Put them in `data/raw/generated_fakes/`. See "Version 2" in the [README](../README.md#version-2) for
+the layout. Only clone the voices of people who agreed to it.
+
 ## Check that everything is found
 
 ```bash
 python -m scripts.check_data --config configs/base.yaml
+python -m scripts.check_data --config configs/main_wav2vec2_v2.yaml   # for version 2
 ```

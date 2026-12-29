@@ -1,0 +1,54 @@
+# Version 2: the fine-tuned model, trained on more kinds of audio, with phone and noise damage.
+base: main_wav2vec2_finetune.yaml
+run_name: main_wav2vec2_v2
+
+data:
+  datasets:
+    in_the_wild:
+      split_file: splits/in_the_wild.csv        # which speaker is in train, val or test
+    generated_fakes:                            # your own clips; optional
+      adapter: real_fake_folder
+      root: data/raw/generated_fakes            # real/<speaker>/*.wav and fake/<speaker>/*.wav
+      split_file: splits/generated_fakes.csv    # written the first time it is needed
+      align_with: splits/in_the_wild.csv        # someone in both datasets gets the same split
+  # `optional` sources are left out, with a warning, when they are not on disk.
+  train:
+    - {dataset: asvspoof2019_la, split: train, max_items: null}
+    - {dataset: in_the_wild, split: train, max_items: null, optional: true}
+    - {dataset: generated_fakes, split: train, max_items: null, optional: true}
+  dev:                                          # picks the best epoch and the cutoff
+    - {dataset: asvspoof2019_la, split: dev, max_items: null}
+    - {dataset: in_the_wild, split: val, max_items: null, optional: true}
+    - {dataset: generated_fakes, split: val, max_items: null, optional: true}
+
+train:
+  augment:                    # training clips only; validation and test clips stay as they are
+    probability: 0.5
+    choices:                  # one is picked at random; [low, high] is a random value in between
+      - {weight: 4, steps: [{type: noise, snr_db: [0, 25]}]}
+      - {weight: 1, steps: [{type: codec, codec: g711_alaw}]}
+      - {weight: 1, steps: [{type: codec, codec: gsm}]}
+      - {weight: 1, steps: [{type: codec, codec: opus}]}
+      - {weight: 1, steps: [{type: codec, codec: mp3}]}
+      - {weight: 1, steps: [{type: resample, rate: 8000}]}
+      - {weight: 1, steps: [{type: noise, snr_db: [5, 25]}, {type: codec, codec: gsm}]}
+      - {weight: 1, steps: [{type: noise, snr_db: [5, 25]}, {type: codec, codec: opus}]}
+
+calibration:
+  method: missed_fakes        # or eer
+  target: 0.02                # at most this share of validation fakes may pass as real
+  unsure_share: 0.05          # the validation clips closest to the cutoff that get "unsure"
+
+eval:
+  cross_dataset:              # In-the-Wild: only speakers the model has never heard
+    - {dataset: in_the_wild, split: test, max_items: null}
+    - {dataset: wavefake, split: all, max_items: 20000}
+  robustness:
+    source: {dataset: asvspoof2019_la, split: eval, max_items: 10000}
+    conditions:
+      # Not among the training damage above, to see whether the robustness carries over.
+      white_noise_10db: [{type: noise, snr_db: 10, color: white}]
+  comparison:                 # eval.compare: these, then every robustness condition
+    - {dataset: in_the_wild, split: test, max_items: null, optional: true}
+    - {dataset: generated_fakes, split: test, max_items: null, optional: true}
+    - {dataset: asvspoof2019_la, split: eval, max_items: null}

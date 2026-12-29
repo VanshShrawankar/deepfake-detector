@@ -36,11 +36,14 @@ MultiPartParser.spool_max_size = MAX_BYTES + 2 * MULTIPART_OVERHEAD
 
 
 class PredictionResponse(BaseModel):
-    verdict: Literal["REAL", "FAKE"]
+    verdict: Literal["REAL", "FAKE", "UNSURE"]
+    leaning: Literal["REAL", "FAKE"] = Field(description="The better guess, also when unsure")
     score: float = Field(description="Raw detection score; higher means more likely real")
-    threshold: float = Field(description="FAKE when score is at or below this")
+    threshold: float = Field(description="Leans FAKE when score is at or below this")
+    unsure_low: float = Field(description="UNSURE when score is above this ...")
+    unsure_high: float = Field(description="... and at or below this")
     fake_score: float = Field(description="0-1, where 0.5 is the threshold; not calibrated")
-    confidence: float = Field(description="0.5-1, in the verdict; not calibrated")
+    confidence: float = Field(description="0.5-1, in the leaning; not calibrated")
     spectrogram_png: str = Field(description="Base64 PNG, FAKE evidence highlighted")
     processing_ms: int
     duration_seconds: float
@@ -116,7 +119,9 @@ def create_app(detector=None) -> FastAPI:
         except ValueError as err:  # too short or silent
             raise HTTPException(422, str(err)) from None
         return PredictionResponse(
-            verdict=result.verdict, score=result.score, threshold=result.threshold,
+            verdict=result.verdict, leaning=result.leaning, score=result.score,
+            threshold=result.calibration.threshold, unsure_low=result.calibration.unsure_low,
+            unsure_high=result.calibration.unsure_high,
             fake_score=result.fake_score, confidence=result.confidence,
             spectrogram_png=result.spectrogram_png(),
             processing_ms=round((time.perf_counter() - started) * 1000),

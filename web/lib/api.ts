@@ -1,7 +1,11 @@
 export type Prediction = {
-  verdict: "REAL" | "FAKE";
+  verdict: "REAL" | "FAKE" | "UNSURE";
+  /** The better guess, also when unsure. */
+  leaning: "REAL" | "FAKE";
   score: number;
   threshold: number;
+  unsure_low: number;
+  unsure_high: number;
   fake_score: number;
   confidence: number;
   spectrogram_png: string;

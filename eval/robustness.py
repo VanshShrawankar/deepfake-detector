@@ -21,7 +21,8 @@ log = get_logger()
 
 NOTES = ("Change = EER minus clean EER on the same clips, in percentage points. Missed fakes and "
          "false alarms use the threshold fixed on clean dev audio, so they show what a deployed "
-         "detector would do on a degraded call without re-tuning.")
+         "detector would do on a degraded call without re-tuning. Unsure clips are close to that "
+         "threshold; the other columns count them by the side they lean to.")
 
 
 def run_robustness(run: str, overrides: list[str] | None = None,
@@ -31,7 +32,7 @@ def run_robustness(run: str, overrides: list[str] | None = None,
     With a ``deadline`` (``time.monotonic()`` seconds), a condition only starts if the slowest
     one so far would still fit. Clean audio is always scored.
     """
-    model, cfg, threshold, device, run_dir = load_run(run, overrides)
+    model, cfg, calibration, device, run_dir = load_run(run, overrides)
     settings = cfg["eval"]["robustness"]
     rows, slowest = [], 0.0
     for name, steps in {"clean": None, **settings["conditions"]}.items():
@@ -40,7 +41,7 @@ def run_robustness(run: str, overrides: list[str] | None = None,
             log.warning("Out of time: %d of %d conditions done, stopping before %s", len(rows),
                         1 + len(settings["conditions"]), name)
             break
-        metrics = evaluate_source(model, cfg, settings["source"], threshold, device,
+        metrics = evaluate_source(model, cfg, settings["source"], calibration, device,
                                   transform=build_degradation(steps) if steps else None,
                                   scores_csv=run_dir / "eval" / f"robustness_{name}_scores.csv")
         slowest = max(slowest, time.monotonic() - started)
@@ -49,7 +50,8 @@ def run_robustness(run: str, overrides: list[str] | None = None,
                      "eer_change": metrics["eer"] - clean_eer,
                      **{k: metrics[k] for k in (
                          "eer", "eer_ci_low", "eer_ci_high", "auc", "balanced_accuracy",
-                         "missed_fake_rate", "false_alarm_rate", "n_real", "n_fake")}})
+                         "missed_fake_rate", "false_alarm_rate", "unsure_rate",
+                         "n_real", "n_fake")}})
         log.info("%s | %-13s EER %6.2f%% (%+.2f pp)", run_dir.name, name,
                  100 * metrics["eer"], 100 * rows[-1]["eer_change"])
         write_json(rows, run_dir / "eval" / "robustness.json")
@@ -69,10 +71,10 @@ def robustness_report(runs: list[str], overrides: list[str] | None = None,
     write_markdown(
         "Robustness: does it survive a real scam call?",
         ["Model", "Condition", "EER % [95% CI]", "Change (pp)", "Missed fakes %",
-         "False alarms %"],
+         "False alarms %", "Unsure %"],
         [[r["model"], r["condition"], eer_with_ci(r),
           "-" if r["condition"] == "clean" else pct(r["eer_change"], signed=True),
-          pct(r["missed_fake_rate"]), pct(r["false_alarm_rate"])] for r in rows],
+          pct(r["missed_fake_rate"]), pct(r["false_alarm_rate"]), pct(r["unsure_rate"])] for r in rows],
         out / "robustness.md", NOTES, dummy)
     log.info("Wrote %s", out / "robustness.md")
     return rows

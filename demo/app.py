@@ -17,6 +17,7 @@ import gradio as gr  # noqa: E402
 import soundfile as sf  # noqa: E402
 
 from explain.saliency import explain_prediction  # noqa: E402
+from models.calibration import UNSURE  # noqa: E402
 from models.inference import Predictor  # noqa: E402
 
 ABOUT = ("Checks whether a voice clip sounds **real** or **AI-generated**. Audio is processed on "
@@ -45,7 +46,11 @@ def analyse(predictor: Predictor, audio_path: str | None):
     n = len(prediction.window_scores)
     detail = (f"Averaged over {n} windows; the picture shows the most suspicious one."
               if n > 1 else "Based on one window of audio.")
-    summary = f"## {prediction.verdict}: {prediction.confidence:.0%} confidence\n{detail}"
+    if prediction.verdict == UNSURE:
+        headline = f"UNSURE: too close to call, leaning {prediction.leaning}"
+    else:
+        headline = f"{prediction.verdict}: {prediction.confidence:.0%} confidence"
+    summary = f"## {headline}\n{detail}"
     return summary, {"FAKE": prediction.p_fake, "REAL": 1 - prediction.p_fake}, image
 
 

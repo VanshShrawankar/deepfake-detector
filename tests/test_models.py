@@ -4,6 +4,7 @@ from torch import nn
 from transformers import AutoModel, Wav2Vec2Config, Wav2Vec2Model
 
 from models.backends import BACKENDS, register_backend
+from models.calibration import Calibration
 from models.detector import build_model, load_checkpoint, save_checkpoint
 from train.train import build_optimizer
 
@@ -18,9 +19,9 @@ def test_forward_checkpoint_and_input_gradient(make_cfg, tmp_path, name):
     logits.sum().backward()
     assert wave.grad.abs().sum() > 0
 
-    save_checkpoint(tmp_path / "m.pt", model, cfg, threshold=0.25)
-    loaded, _, threshold = load_checkpoint(tmp_path / "m.pt")
-    assert threshold == 0.25
+    save_checkpoint(tmp_path / "m.pt", model, cfg, Calibration.at(0.25))
+    loaded, _, calibration = load_checkpoint(tmp_path / "m.pt")
+    assert calibration == Calibration.at(0.25)
     assert torch.allclose(loaded(wave), logits, atol=1e-5)
 
 
@@ -72,7 +73,7 @@ def test_fine_tuning_changes_and_saves_only_the_top_layers(make_cfg, fake_downlo
     assert all(k.startswith("frontend.encoder.encoder.layers.2.") for k in encoder_changed)
 
     # The fine-tuned layer must survive a save, while the downloadable rest is left out.
-    save_checkpoint(tmp_path / "m.pt", model, cfg, threshold=0.0)
+    save_checkpoint(tmp_path / "m.pt", model, cfg, Calibration.at(0.0))
     saved = torch.load(tmp_path / "m.pt", weights_only=True)["state_dict"]
     assert changed <= set(saved)
     assert not any(k.startswith("frontend.encoder.encoder.layers.0.") for k in saved)

@@ -96,11 +96,14 @@ def compute_min_tdcf(real: np.ndarray, fake: np.ndarray, asv_scores_path: str | 
 
 def compute_metrics(labels: np.ndarray, scores: np.ndarray, threshold: float,
                     asv_scores_path: str | Path | None = None, bootstrap: int = 0,
-                    seed: int = 0) -> dict:
+                    seed: int = 0, unsure: tuple[float, float] | None = None) -> dict:
     """All metrics for one evaluation set.
 
     EER, AUC and min t-DCF are threshold-free. The rest use ``threshold``, which
     must come from the dev set: tuning it on test data would inflate the results.
+
+    ``unsure`` is the (low, high] score band without a verdict. The usual metrics ignore it
+    and judge every clip; the ``unsure`` and ``confident`` ones report what it changes.
     """
     labels, scores = np.asarray(labels), np.asarray(scores, dtype=float)
     real, fake = scores[labels == REAL], scores[labels == FAKE]
@@ -112,6 +115,8 @@ def compute_metrics(labels: np.ndarray, scores: np.ndarray, threshold: float,
     (real_ok, false_alarm), (missed_fake, fake_ok) = matrix.tolist()
     precision = fake_ok / (fake_ok + false_alarm) if fake_ok + false_alarm else 0.0
     recall = fake_ok / len(fake)
+    low, high = unsure or (threshold, threshold)
+    n_unsure = [int(((part > low) & (part <= high)).sum()) for part in (real, fake)]
     return {
         "n_real": len(real), "n_fake": len(fake),
         "eer": eer, "eer_ci_low": ci[0], "eer_ci_high": ci[1],
@@ -126,6 +131,12 @@ def compute_metrics(labels: np.ndarray, scores: np.ndarray, threshold: float,
         "missed_fake_rate": missed_fake / len(fake),
         "false_alarm_rate": false_alarm / len(real),
         "threshold": float(threshold), "eer_threshold": eer_threshold,
+        "unsure_low": float(low), "unsure_high": float(high),
+        "unsure_rate": sum(n_unsure) / len(labels),
+        "n_unsure_real": n_unsure[0], "n_unsure_fake": n_unsure[1],
+        # Shares of all real or fake clips that still get a wrong verdict.
+        "confident_missed_fake_rate": float((fake > high).mean()),
+        "confident_false_alarm_rate": float((real <= low).mean()),
         "confusion_matrix": {"real_as_real": real_ok, "real_as_fake": false_alarm,
                              "fake_as_real": missed_fake, "fake_as_fake": fake_ok},
     }

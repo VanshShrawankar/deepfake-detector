@@ -8,7 +8,6 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from data.adapters import FAKE, LABEL_NAMES, REAL
 from data.audio import fix_length, load_audio
 from models.detector import load_checkpoint, logits_to_score
 from utils.config import resolve_path
@@ -20,7 +19,8 @@ SILENCE_RMS = 1e-4
 
 @dataclass(frozen=True)
 class Prediction:
-    verdict: str           # REAL or FAKE
+    verdict: str           # REAL, FAKE or UNSURE
+    leaning: str           # REAL or FAKE: the better guess, also when unsure
     p_fake: float          # 0.5 exactly at the decision threshold; not calibrated
     score: float           # mean window score, higher = more likely real
     window_scores: list[float]
@@ -30,6 +30,7 @@ class Prediction:
 
     @property
     def confidence(self) -> float:
+        """In ``leaning``."""
         return max(self.p_fake, 1 - self.p_fake)
 
 
@@ -38,7 +39,7 @@ class Predictor:
 
     def __init__(self, run: str | Path, device: str = "auto"):
         self.device = get_device(device)
-        self.model, self.cfg, self.threshold = load_checkpoint(
+        self.model, self.cfg, self.calibration = load_checkpoint(
             resolve_path(run) / "best.pt", self.device)
         self.sample_rate = self.cfg["data"]["sample_rate"]
         self.clip_samples = self.cfg["data"]["clip_samples"]
@@ -68,7 +69,7 @@ class Predictor:
         score = float(scores.mean())
         worst = int(scores.argmin())
         return Prediction(
-            verdict=LABEL_NAMES[REAL if score > self.threshold else FAKE],
-            p_fake=float(1 / (1 + np.exp(np.clip(score - self.threshold, -50, 50)))),
+            verdict=self.calibration.verdict(score), leaning=self.calibration.leaning(score),
+            p_fake=self.calibration.fake_score(score),
             score=score, window_scores=scores.tolist(), window=windows[worst],
             window_start=worst * n / self.sample_rate, window_valid=len(chunks[worst]))

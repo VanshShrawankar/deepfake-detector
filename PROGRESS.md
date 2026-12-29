@@ -15,12 +15,15 @@
 - [x] 11. Resumable training, protection of existing runs, progress logging
 - [x] 12. Website (`web/`) and API (`api/`), working in mock mode
 - [x] 13. Kaggle notebook that tests a trained run (`notebooks/test_kaggle.ipynb`)
+- [x] 14. Version 2: augmentation, more datasets split by speaker, cutoff with an "unsure" band,
+      before/after comparison and its notebook (`notebooks/train_v2_kaggle.ipynb`)
 
 ## Pending (needs the real corpora)
 - [x] Download ASVspoof 2019 LA and check it
 - [x] Trial of both models on 2,000 clips
 - [ ] Train `baseline_lfcc` and `main_wav2vec2` on the full data
 - [ ] Train `main_wav2vec2_finetune` on Kaggle and compare it with the frozen model
+- [ ] Train `main_wav2vec2_v2` on Kaggle and compare it with version 1
 - [ ] Download In-the-Wild and WaveFake + LJSpeech; run `scripts/check_data.py`
 - [ ] Run the three reports and fill in the README tables
 - [ ] Deploy the API and website; fill in `web/data/results.json` and the LinkedIn link
@@ -28,5 +31,4 @@
 
 ## Ideas for later
 - [ ] AASIST back-end
-- [ ] Codec/noise augmentation in training, compared against the clean-trained model
 - [ ] Real background noise (e.g. MUSAN) in the robustness harness

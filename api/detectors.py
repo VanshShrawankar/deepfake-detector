@@ -14,6 +14,7 @@ import torch
 from matplotlib.figure import Figure
 
 from explain.saliency import HOP, N_FFT, explain_prediction, plot_explanation
+from models.calibration import Calibration
 from models.inference import MIN_SECONDS, SILENCE_RMS, Predictor
 
 BUSY_AFTER_SECONDS = 60
@@ -25,10 +26,11 @@ class Busy(RuntimeError):
 
 @dataclass(frozen=True)
 class Result:
-    verdict: str       # REAL or FAKE
+    verdict: str       # REAL, FAKE or UNSURE
+    leaning: str       # REAL or FAKE: the better guess, also when unsure
     score: float       # higher = more likely real, as everywhere in this project
-    threshold: float   # FAKE when score <= threshold
     fake_score: float  # 0-1; 0.5 is the threshold; not a calibrated probability
+    calibration: Calibration
     windows: int
     figure: Figure
 
@@ -61,8 +63,8 @@ class ModelDetector:
             figure = explain_prediction(self.predictor, prediction)
         finally:
             self._lock.release()
-        return Result(prediction.verdict, prediction.score, self.predictor.threshold,
-                      prediction.p_fake, len(prediction.window_scores), figure)
+        return Result(prediction.verdict, prediction.leaning, prediction.score, prediction.p_fake,
+                      self.predictor.calibration, len(prediction.window_scores), figure)
 
 
 class MockDetector:
@@ -73,7 +75,7 @@ class MockDetector:
     name = "mock"
     sample_rate = 16000
     window_samples = 64600
-    threshold = 0.0
+    calibration = Calibration(threshold=0.0, unsure_low=-0.5, unsure_high=0.5)
 
     def __init__(self, delay: float = 0.8):
         self.delay = delay
@@ -87,15 +89,15 @@ class MockDetector:
         seed = int.from_bytes(hashlib.sha256(wave.tobytes()).digest()[:8], "big")
         rng = np.random.default_rng(seed)
         fake = bool(rng.random() < 0.5)
-        score = float(rng.uniform(0.4, 5.0)) * (-1 if fake else 1)
+        score = float(rng.uniform(0.05, 5.0)) * (-1 if fake else 1)
 
         window = torch.from_numpy(wave[:self.window_samples])
         stft = torch.stft(window, N_FFT, HOP, window=torch.hann_window(N_FFT),
                           return_complex=True).abs().numpy()
         figure = plot_explanation(20 * np.log10(stft + 1e-6), self._regions(rng, stft, fake),
                                   self.sample_rate, "MOCK RESULT: not from a trained model")
-        return Result("FAKE" if fake else "REAL", score, self.threshold,
-                      float(1 / (1 + np.exp(score))),
+        return Result(self.calibration.verdict(score), self.calibration.leaning(score), score,
+                      self.calibration.fake_score(score), self.calibration,
                       max(1, round(len(wave) / self.window_samples)), figure)
 
     @staticmethod

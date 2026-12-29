@@ -1,0 +1,55 @@
+speaker,split
+2Pac,train
+Alec Guinness,train
+Arnold Schwarzenegger,train
+Ayn Rand,train
+Billie Eilish,train
+Christopher Hitchens,train
+Donald Trump,train
+Dwight Eisenhower,train
+FDR,train
+Frank Sinatra,train
+George W. Bush,train
+Gilbert Gottfried,train
+JFK,train
+Jeff Goldblum,train
+Jimmy Carter,train
+Louis C.K.,train
+Lyndon Johnson,train
+Malcolm X,train
+Martin Luther King,train
+Milton Friedman,train
+Mitch Hedberg,train
+Mr. Rogers,train
+Nelson Mandela,train
+Norm MacDonald,train
+Orson Welles,train
+Queen Elizabeth II,train
+Richard Nixon,train
+Robert Kardashian,train
+Ronald Reagan,train
+Scarlett Johansson,train
+The Notorious B.I.G.,train
+Tucker Carlson,train
+William F. Buckley,train
+Alexandria Ocasio-Cortez,val
+Bernie Sanders,val
+George Carlin,val
+Jerry Seinfeld,val
+Kanye West,val
+Adam Driver,test
+Alan Watts,test
+Barack Obama,test
+Bill Burr,test
+Bill Clinton,test
+Bob Ross,test
+Boris Johnson,test
+Calvin Coolidge,test
+Dave Chappelle,test
+Harry Truman,test
+John Cleese,test
+Kamala Harris,test
+Louis Farrakhan,test
+Mark Zuckerberg,test
+Nick Offerman,test
+Winston Churchill,test

@@ -58,7 +58,9 @@ def test_accepted_formats(client, kind):
 
     body = post(client, encode(kind)).json()
     assert body["mock"] is True
-    assert body["verdict"] == ("FAKE" if body["fake_score"] >= 0.5 else "REAL")
+    assert body["leaning"] == ("FAKE" if body["fake_score"] >= 0.5 else "REAL")
+    inside = body["unsure_low"] < body["score"] <= body["unsure_high"]
+    assert body["verdict"] == ("UNSURE" if inside else body["leaning"])
     assert 0.5 <= body["confidence"] <= 1
     assert base64.b64decode(body["spectrogram_png"]).startswith(b"\x89PNG")
 

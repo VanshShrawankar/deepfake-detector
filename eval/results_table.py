@@ -31,7 +31,7 @@ def results_table(runs: list[str], overrides: list[str] | None = None) -> list[d
             "model": run_dir.name, "tested_on": cfg["eval"]["in_domain"]["dataset"],
             **{k: metrics[k] for k in (
                 "eer", "eer_ci_low", "eer_ci_high", "min_tdcf", "auc", "accuracy",
-                "balanced_accuracy", "precision", "recall", "f1", "n_real", "n_fake")},
+                "balanced_accuracy", "precision", "recall", "f1", "unsure_rate", "n_real", "n_fake")},
             "confusion_matrix": json.dumps(metrics["confusion_matrix"])})
     out = resolve_path(cfg["output"]["results_dir"])
     write_csv(rows, out / "comparison.csv")

@@ -1,4 +1,4 @@
-"""Generate tiny synthetic stand-ins for all three datasets.
+"""Generate tiny synthetic stand-ins for all datasets.
 
 The files copy the real folder and protocol layouts, so the smoke run exercises
 the same adapters as real training. "Real" clips are amplitude-modulated noise;
@@ -92,11 +92,19 @@ def make_wavefake(root: Path, real_root: Path, rng: np.random.Generator) -> None
             _write(root / vocoder / f"LJ001-{i:04d}_gen.wav", synth_clip(rng, True, sr), sr)
 
 
+def make_generated_fakes(root: Path, rng: np.random.Generator) -> None:
+    for speaker in ("alice", "bob", "carol", "dan"):
+        for i in range(4):
+            fake = i % 2 == 1
+            _write(root / ("fake" if fake else "real") / speaker / f"{i}.wav", synth_clip(rng, fake))
+
+
 def make_all(out: Path, seed: int = 0) -> None:
     rng = np.random.default_rng(seed)
     make_asvspoof(out / "LA", rng)
     make_in_the_wild(out / "release_in_the_wild", rng)
     make_wavefake(out / "generated_audio", out / "LJSpeech-1.1" / "wavs", rng)
+    make_generated_fakes(out / "generated_fakes", rng)
 
 
 def main() -> None:

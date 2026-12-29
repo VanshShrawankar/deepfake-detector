@@ -2,8 +2,18 @@ import Image from "next/image";
 import type { Prediction } from "@/lib/api";
 import { confidenceLabel, explain } from "@/lib/explain";
 
+const LOOKS = {
+  REAL: { color: "text-real", icon: "m4 13 5 5L20 6" },
+  FAKE: { color: "text-fake-text", icon: "M12 4 22 20H2zM12 10.5v3.5M12 17v.01" },
+  UNSURE: { color: "text-ink", icon: "M8.5 9a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1-1.5 2.3M12 19v.01" },
+};
+
 export function ResultCard({ result }: { result: Prediction }) {
-  const fake = result.verdict === "FAKE";
+  const { color, icon } = LOOKS[result.verdict];
+  const unsure = result.verdict === "UNSURE";
+  const summary = unsure
+    ? `Unsure, leaning ${result.leaning.toLowerCase()}`
+    : `${result.verdict}, ${confidenceLabel(result.confidence)} confidence`;
   return (
     <div className="space-y-6">
       {result.mock && (
@@ -18,24 +28,33 @@ export function ResultCard({ result }: { result: Prediction }) {
       )}
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
         <div>
-          <p className="text-sm text-muted">This voice sounds</p>
+          <p className="text-sm text-muted">{unsure ? "The detector is" : "This voice sounds"}</p>
           <p
-            className={`flex items-center gap-3 font-display text-6xl font-bold ${fake ? "text-fake-text" : "text-real"}`}
+            className={`flex items-center gap-3 font-display text-6xl font-bold ${color}`}
           >
             <svg viewBox="0 0 24 24" className="size-10" fill="none" stroke="currentColor"
               strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d={fake ? "M12 4 22 20H2zM12 10.5v3.5M12 17v.01" : "m4 13 5 5L20 6"} />
+              <path d={icon} />
             </svg>
             {result.verdict}
           </p>
         </div>
         <p className="text-lg">
-          <strong>{confidenceLabel(result.confidence)}</strong>{" "}
-          <span className="text-muted">confidence</span>
+          {unsure ? (
+            <>
+              <span className="text-muted">leaning</span>{" "}
+              <strong>{result.leaning.toLowerCase()}</strong>
+            </>
+          ) : (
+            <>
+              <strong>{confidenceLabel(result.confidence)}</strong>{" "}
+              <span className="text-muted">confidence</span>
+            </>
+          )}
         </p>
       </div>
 
-      <Meter fakeScore={result.fake_score} label={`${result.verdict}, ${confidenceLabel(result.confidence)} confidence`} />
+      <Meter fakeScore={result.fake_score} label={summary} />
 
       <div className="max-w-prose space-y-3">
         {explain(result).map((line) => (

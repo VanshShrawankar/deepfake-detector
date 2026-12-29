@@ -16,6 +16,7 @@ from torch import nn
 from data.adapters import FAKE, REAL
 from models.backends import build_backend
 from models.baseline import LFCCCNN
+from models.calibration import Calibration, load_calibration
 from models.frontend import SSLFrontend
 
 
@@ -74,15 +75,22 @@ def atomic_save(obj, path: str | Path) -> None:
     os.replace(tmp, path)
 
 
-def save_checkpoint(path: str | Path, model: nn.Module, cfg: dict, threshold: float,
+def save_checkpoint(path: str | Path, model: nn.Module, cfg: dict,
+                    calibration: Calibration,
                     extra: dict | None = None) -> None:
-    """Save weights, config and the decision threshold chosen on the dev set."""
+    """Save weights, config and the decision rule chosen on validation data."""
     atomic_save({"state_dict": trainable_state(model), "config": cfg,
-                 "threshold": float(threshold), **(extra or {})}, path)
+                 "threshold": calibration.threshold, "calibration": calibration.to_dict(),
+                 **(extra or {})}, path)
 
 
-def load_checkpoint(path: str | Path, device: torch.device | str = "cpu"):
-    """Return (model in eval mode, config, threshold)."""
+def load_checkpoint(path: str | Path, device: torch.device | str = "cpu",
+                    recalibrated: bool = True):
+    """Return (model in eval mode, config, calibration).
+
+    A ``calibration.json`` next to the checkpoint replaces the calibration from training,
+    unless ``recalibrated`` is False.
+    """
     path = Path(path)
     if not path.exists():
         raise FileNotFoundError(f"No checkpoint at {path}. Train first: "
@@ -90,4 +98,5 @@ def load_checkpoint(path: str | Path, device: torch.device | str = "cpu"):
     ckpt = torch.load(path, map_location="cpu", weights_only=True)
     model = build_model(ckpt["config"])
     load_state(model, ckpt["state_dict"])
-    return model.to(device).eval(), ckpt["config"], ckpt["threshold"]
+    return model.to(device).eval(), ckpt["config"], load_calibration(
+        path.parent if recalibrated else None, ckpt)

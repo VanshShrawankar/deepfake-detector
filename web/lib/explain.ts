@@ -5,13 +5,16 @@ export function confidenceLabel(confidence: number): string {
 }
 
 /** What the result means, in everyday words. */
-export function explain({ verdict, confidence, windows }: Prediction): string[] {
-  const fake = verdict === "FAKE";
+export function explain({ verdict, leaning, confidence, windows }: Prediction): string[] {
+  const fake = leaning === "FAKE";
+  const unsure = verdict === "UNSURE";
   const lines: string[] = [];
-  if (confidence < 0.65) {
+  if (unsure) {
     lines.push(
-      `This one is close to a coin toss. It leans ${fake ? "fake" : "real"}, but treat it as "not sure".`,
+      `This one is too close to call. It leans ${fake ? "fake" : "real"}, but not clearly enough for a verdict. A longer or cleaner recording may help.`,
     );
+  } else if (confidence < 0.65) {
+    lines.push(`This was a close call, so treat it as a weak ${fake ? "fake" : "real"}.`);
   } else if (fake) {
     lines.push(
       `This voice has ${confidence < 0.9 ? "some" : "strong"} traces the model links to computer-made speech.`,
@@ -22,7 +25,7 @@ export function explain({ verdict, confidence, windows }: Prediction): string[] 
     );
   }
   lines.push(
-    fake
+    fake || unsure
       ? "The orange areas in the picture pushed it most towards fake. They show what the model reacted to, not proof of tampering."
       : "The picture still has some orange. Those areas looked the most fake, but not enough to change the verdict.",
   );
@@ -32,7 +35,7 @@ export function explain({ verdict, confidence, windows }: Prediction): string[] 
     );
   }
   lines.push(
-    fake
+    fake || unsure
       ? "If this was a call about money or codes, hang up and ring back on a number you already trust."
       : "A real verdict isn't a guarantee. New voice-cloning tools can get past detectors.",
   );
