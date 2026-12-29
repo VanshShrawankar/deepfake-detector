@@ -10,6 +10,7 @@ Usage:  python -m eval.cross_dataset --runs runs/baseline_lfcc runs/main_wav2vec
 from __future__ import annotations
 
 import argparse
+import json
 
 from data.adapters import DatasetNotFoundError
 from eval.evaluate import add_common_args, evaluate_source, load_run
@@ -24,17 +25,35 @@ NOTES = ("EER with 95% bootstrap CI. Gap = EER minus in-domain EER, in percentag
          "use the threshold fixed on the training corpus's dev set.")
 
 
-def run_cross_dataset(run: str, overrides: list[str] | None = None) -> tuple[list[dict], dict]:
-    """Evaluate one run in-domain and on every available cross-dataset source."""
+def saved_in_domain_metrics(run_dir, source: dict) -> dict | None:
+    """Metrics from an earlier in-domain evaluation of this run on the same clips, if any."""
+    path = run_dir / "eval" / "in_domain.json"
+    if not path.exists():
+        return None
+    saved = json.loads(path.read_text())
+    return saved["metrics"] if saved["source"] == source else None
+
+
+def run_cross_dataset(run: str, overrides: list[str] | None = None,
+                      reuse_in_domain: bool = False) -> tuple[list[dict], dict]:
+    """Evaluate one run in-domain and on every available cross-dataset source.
+
+    ``reuse_in_domain`` takes the in-domain result from ``eval/in_domain.json`` instead of
+    scoring those clips again.
+    """
     model, cfg, threshold, device, run_dir = load_run(run, overrides)
     trained_on = cfg["data"]["train"]["dataset"]
     rows, in_domain_eer = [], None
     for source in [cfg["eval"]["in_domain"], *cfg["eval"]["cross_dataset"]]:
         name = source["dataset"]
         in_domain = in_domain_eer is None
+        metrics = saved_in_domain_metrics(run_dir, source) if in_domain and reuse_in_domain else None
         try:
-            metrics = evaluate_source(model, cfg, source, threshold, device,
-                                      scores_csv=run_dir / "eval" / f"cross_{name}_scores.csv")
+            if metrics is not None:
+                log.info("Using the saved in-domain result of %s", run_dir.name)
+            else:
+                metrics = evaluate_source(model, cfg, source, threshold, device,
+                                          scores_csv=run_dir / "eval" / f"cross_{name}_scores.csv")
         except DatasetNotFoundError as err:
             if in_domain:
                 raise  # without a reference there is no gap to report
@@ -42,6 +61,7 @@ def run_cross_dataset(run: str, overrides: list[str] | None = None) -> tuple[lis
             continue
         if in_domain:
             in_domain_eer = metrics["eer"]
+        write_json({"source": source, "metrics": metrics}, run_dir / "eval" / f"cross_{name}.json")
         rows.append({
             "model": run_dir.name, "trained_on": trained_on, "tested_on": name,
             "in_domain": in_domain, "generalization_gap": metrics["eer"] - in_domain_eer,
@@ -54,10 +74,11 @@ def run_cross_dataset(run: str, overrides: list[str] | None = None) -> tuple[lis
     return rows, cfg
 
 
-def cross_dataset_report(runs: list[str], overrides: list[str] | None = None) -> list[dict]:
+def cross_dataset_report(runs: list[str], overrides: list[str] | None = None,
+                         reuse_in_domain: bool = False) -> list[dict]:
     rows, dummy = [], False
     for run in runs:
-        run_rows, cfg = run_cross_dataset(run, overrides)
+        run_rows, cfg = run_cross_dataset(run, overrides, reuse_in_domain)
         rows += run_rows
         dummy |= cfg["is_dummy"]
     out = resolve_path(cfg["output"]["results_dir"])
@@ -78,9 +99,11 @@ def cross_dataset_report(runs: list[str], overrides: list[str] | None = None) ->
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--runs", nargs="+", required=True)
+    parser.add_argument("--reuse-in-domain", action="store_true",
+                        help="use each run's saved eval/in_domain.json instead of re-scoring")
     add_common_args(parser)
     args = parser.parse_args()
-    cross_dataset_report(args.runs, args.overrides)
+    cross_dataset_report(args.runs, args.overrides, args.reuse_in_domain)
 
 
 if __name__ == "__main__":

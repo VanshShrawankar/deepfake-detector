@@ -108,6 +108,34 @@ def test_reports(make_cfg, smoke_runs):
                parse_constant=lambda c: pytest.fail(f"non-standard JSON constant {c}"))
 
 
+def test_cross_dataset_can_reuse_the_in_domain_result(smoke_runs):
+    run = smoke_runs[1]
+    fresh = cross_dataset_report([run])
+    saved = resolve_path(run) / "eval" / "in_domain.json"
+    evaluate_in_domain(run)
+    scores = saved.with_name("cross_asvspoof2019_la_scores.csv")
+    scores.unlink()
+    assert cross_dataset_report([run], reuse_in_domain=True) == fresh
+    assert not scores.exists()
+
+    # A result for other clips is not a valid reference, so they are scored after all.
+    content = json.loads(saved.read_text())
+    content["source"]["max_items"] = 5
+    saved.write_text(json.dumps(content))
+    assert cross_dataset_report([run], reuse_in_domain=True) == fresh
+    assert scores.exists()
+
+
+def test_robustness_stops_at_the_time_limit(smoke_runs):
+    run = smoke_runs[1]
+    rows = robustness_report([run], max_hours=0)
+    assert [r["condition"] for r in rows] == ["clean"]
+    folder = resolve_path(run) / "eval"
+    assert json.loads((folder / "robustness.json").read_text())[0]["condition"] == "clean"
+    n_lines = len((folder / "robustness_clean_scores.csv").read_text().splitlines())
+    assert n_lines == 1 + rows[0]["n_real"] + rows[0]["n_fake"]
+
+
 def test_missing_cross_dataset_is_skipped(smoke_runs):
     rows = cross_dataset_report(smoke_runs[:1], ["data.datasets.wavefake.root=/nope"])
     assert [r["tested_on"] for r in rows] == ["asvspoof2019_la", "in_the_wild"]

@@ -75,6 +75,14 @@ python -m explain.saliency --run runs/main_wav2vec2 --audio clip.wav --out why.p
 python demo/app.py --run runs/main_wav2vec2
 ```
 
+**On Kaggle's free GPU:** `notebooks/train_deepfake_detector_kaggle.ipynb` trains the fine-tuned
+model, and `notebooks/test_kaggle.ipynb` then runs the cross-dataset test (In-the-Wild) and the
+robustness test on it, without training. Each explains its setup at the top.
+
+Two options help when time is short: `eval.cross_dataset --reuse-in-domain` reads the saved
+`eval/in_domain.json` instead of scoring the ASVspoof eval set again, and
+`eval.robustness --max-hours H` stops between conditions and keeps the finished ones.
+
 **Time.** On an Apple M3, the trial's speed (about 0.045 s per clip) implies roughly 75 minutes
 per epoch for `main_wav2vec2` on the full data, so up to about 12 hours for 10 epochs, and close
 to an hour for each pass over the eval set. The baseline takes minutes. Keep a laptop plugged in

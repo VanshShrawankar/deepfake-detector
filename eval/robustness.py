@@ -9,6 +9,7 @@ Usage:  python -m eval.robustness --runs runs/baseline_lfcc runs/main_wav2vec2
 from __future__ import annotations
 
 import argparse
+import time
 
 from eval.degradations import build_degradation
 from eval.evaluate import add_common_args, evaluate_source, load_run
@@ -23,13 +24,26 @@ NOTES = ("Change = EER minus clean EER on the same clips, in percentage points. 
          "detector would do on a degraded call without re-tuning.")
 
 
-def run_robustness(run: str, overrides: list[str] | None = None) -> tuple[list[dict], dict]:
+def run_robustness(run: str, overrides: list[str] | None = None,
+                   deadline: float | None = None) -> tuple[list[dict], dict]:
+    """Evaluate one run under every condition, saving results after each.
+
+    With a ``deadline`` (``time.monotonic()`` seconds), a condition only starts if the slowest
+    one so far would still fit. Clean audio is always scored.
+    """
     model, cfg, threshold, device, run_dir = load_run(run, overrides)
     settings = cfg["eval"]["robustness"]
-    rows = []
+    rows, slowest = [], 0.0
     for name, steps in {"clean": None, **settings["conditions"]}.items():
+        started = time.monotonic()
+        if rows and deadline is not None and started + slowest > deadline:
+            log.warning("Out of time: %d of %d conditions done, stopping before %s", len(rows),
+                        1 + len(settings["conditions"]), name)
+            break
         metrics = evaluate_source(model, cfg, settings["source"], threshold, device,
-                                  transform=build_degradation(steps) if steps else None)
+                                  transform=build_degradation(steps) if steps else None,
+                                  scores_csv=run_dir / "eval" / f"robustness_{name}_scores.csv")
+        slowest = max(slowest, time.monotonic() - started)
         clean_eer = rows[0]["eer"] if rows else metrics["eer"]
         rows.append({"model": run_dir.name, "condition": name,
                      "eer_change": metrics["eer"] - clean_eer,
@@ -38,14 +52,16 @@ def run_robustness(run: str, overrides: list[str] | None = None) -> tuple[list[d
                          "missed_fake_rate", "false_alarm_rate", "n_real", "n_fake")}})
         log.info("%s | %-13s EER %6.2f%% (%+.2f pp)", run_dir.name, name,
                  100 * metrics["eer"], 100 * rows[-1]["eer_change"])
-    write_json(rows, run_dir / "eval" / "robustness.json")
+        write_json(rows, run_dir / "eval" / "robustness.json")
     return rows, cfg
 
 
-def robustness_report(runs: list[str], overrides: list[str] | None = None) -> list[dict]:
+def robustness_report(runs: list[str], overrides: list[str] | None = None,
+                      max_hours: float | None = None) -> list[dict]:
+    deadline = time.monotonic() + max_hours * 3600 if max_hours is not None else None
     rows, dummy = [], False
     for run in runs:
-        run_rows, cfg = run_robustness(run, overrides)
+        run_rows, cfg = run_robustness(run, overrides, deadline)
         rows += run_rows
         dummy |= cfg["is_dummy"]
     out = resolve_path(cfg["output"]["results_dir"])
@@ -65,9 +81,11 @@ def robustness_report(runs: list[str], overrides: list[str] | None = None) -> li
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--runs", nargs="+", required=True)
+    parser.add_argument("--max-hours", type=float,
+                        help="stop between conditions once this much time is used")
     add_common_args(parser)
     args = parser.parse_args()
-    robustness_report(args.runs, args.overrides)
+    robustness_report(args.runs, args.overrides, args.max_hours)
 
 
 if __name__ == "__main__":

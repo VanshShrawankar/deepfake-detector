@@ -14,6 +14,7 @@
 
 - [x] 11. Resumable training, protection of existing runs, progress logging
 - [x] 12. Website (`web/`) and API (`api/`), working in mock mode
+- [x] 13. Kaggle notebook that tests a trained run (`notebooks/test_kaggle.ipynb`)
 
 ## Pending (needs the real corpora)
 - [x] Download ASVspoof 2019 LA and check it
