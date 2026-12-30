@@ -63,31 +63,32 @@ async function getPart(file: string, into: Uint8Array, progress: (loaded: number
   }
 }
 
+/** Every piece is kept as soon as it is complete, so an interrupted download carries on later. */
 async function getModel(info: SiteModel, cache: Cache | null) {
-  const key = `${FOLDER}/${info.sha256}`;
-  const saved = await cache?.match(key);
-  if (saved) {
-    const bytes = new Uint8Array(await saved.arrayBuffer());
-    if (bytes.length === info.bytes) return bytes;
+  const urls = info.parts.map((part) => `${FOLDER}/${part.file}`);
+  for (const old of (await cache?.keys()) ?? []) {
+    const path = new URL(old.url).pathname;
+    if (path !== `${FOLDER}/model.json` && !urls.includes(path)) await cache?.delete(old); // an earlier version
   }
   const bytes = new Uint8Array(info.bytes);
   let start = 0;
-  for (const part of info.parts) {
-    await getPart(part.file, bytes.subarray(start, start + part.bytes), (loaded) =>
-      post({ type: "download", loaded: start + loaded, total: info.bytes }),
-    );
+  for (const [i, part] of info.parts.entries()) {
+    const into = bytes.subarray(start, start + part.bytes);
+    const saved = await cache?.match(urls[i]).then((found) => found?.arrayBuffer());
+    if (saved?.byteLength === part.bytes) {
+      into.set(new Uint8Array(saved));
+    } else {
+      await getPart(part.file, into, (loaded) =>
+        post({ type: "download", loaded: start + loaded, total: info.bytes }),
+      );
+      // Without room to keep it, it is downloaded again next time.
+      await cache?.put(urls[i], new Response(into.slice())).catch(() => {});
+    }
     start += part.bytes;
   }
-  if (!(await hasChecksum(bytes, info.sha256))) throw new Error("model: damaged download");
-  if (cache) {
-    try {
-      for (const old of await cache.keys()) {
-        if (!old.url.endsWith("/model.json")) await cache.delete(old); // an earlier version
-      }
-      await cache.put(key, new Response(bytes));
-    } catch {
-      // No room to keep it. It is downloaded again next time.
-    }
+  if (!(await hasChecksum(bytes, info.sha256))) {
+    for (const url of urls) await cache?.delete(url);
+    throw new Error("model: damaged download");
   }
   return bytes;
 }

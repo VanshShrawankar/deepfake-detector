@@ -20,6 +20,9 @@
 - [x] 15. Notebook that builds a set of modern cloned voices (`notebooks/make_fakes_kaggle.ipynb`)
 - [x] 16. The website runs the model in the visitor's browser: ONNX export with an EER check, model
       publisher and card, timeline of scores (`scripts/export_web_model.py`, `web/`)
+- [x] 17. New website: second-by-second timeline, samples, results and cutoff explorers, research page
+- [x] 18. `make finalize`: from version 2's Kaggle download to the live site
+- [x] 19. README, report, model card and interview notes
 
 ## Pending (needs the real corpora)
 - [x] Download ASVspoof 2019 LA and check it
@@ -29,10 +32,10 @@
 - [ ] Compare it with the frozen model
 - [ ] Train `main_wav2vec2_v2` on Kaggle and compare it with version 1
 - [ ] Download In-the-Wild and WaveFake + LJSpeech; run `scripts/check_data.py`
-- [ ] Run the three reports and fill in the README tables
+- [ ] Run `make finalize` when version 2 is trained (fills in every table)
 - [x] Export and publish version 1, deploy the website (not announced until version 2)
 - [ ] Test the website in Safari, also on an iPhone
-- [ ] Fill in `web/data/results.json` and the LinkedIn link
+- [x] Fill in the website's results for version 1 and the LinkedIn link
 - [ ] Fine-tune XLS-R on a cloud GPU (`main_xlsr_finetune`; not run yet)
 
 ## Ideas for later

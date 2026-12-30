@@ -36,6 +36,10 @@ In-the-Wild.
 | ASVspoof 2019 LA eval | 7,355 / 63,882 | 3.15 [2.95, 3.40] | 0.9959 | 89.47 | 94.03 | 11.71 | 0.22 |
 | In-the-Wild | 19,963 / 11,816 | 23.54 [23.08, 24.04] | 0.8598 | 60.45 | 67.61 | 4.44 | 60.33 |
 
+**Voices cloned with 2026 tools** (LibriSpeech speakers, 360 real and 360 cloned clips): EER 48.1%
+[44.2, 51.4], which is **no better than guessing**. It caught 82% of the F5-TTS clones, 27% of the
+Chatterbox ones and 7% of the Qwen3-TTS ones, and called 32% of the real voices fake.
+
 **Robustness: ASVspoof eval clips, damaged on purpose** (the same 1,032 real and 8,968 fake clips in
 every row)
 
@@ -70,7 +74,7 @@ internet, so compression is a likely reason, but this test can't prove it.
 ## Limitations
 
 - **It doesn't transfer well** to audio unlike its training data, as the In-the-Wild row shows.
-- **Modern voice cloning is not in its training data,** so expect it to miss more of those fakes.
+- **It mostly fails on modern voice cloning,** which is not in its training data.
 - **English only.** Other languages, accents, children's voices and singing are untested.
 - **Benchmark shortcuts.** ASVspoof 2019 is known to have cues unrelated to synthesis, such as the
   length of silences. The low error rate there is weak evidence by itself.

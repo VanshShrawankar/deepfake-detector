@@ -73,6 +73,12 @@ def test_problems_are_found(tmp_path):
     assert any("not tested" in p for p in f.find_problems(results, [])[0])
 
 
+def test_training_data_must_match_the_texts(tmp_path):
+    (tmp_path / "data.json").write_text(json.dumps({"train": {"asvspoof2019_la": {}, "in_the_wild": {}}}))
+    problem, = f.check_training_data(tmp_path)
+    assert "your own 2026 fakes" in problem
+
+
 def test_new_cutoff_changes_the_rates_but_not_the_eer(tmp_path):
     folder = tmp_path / "results"
     folder.mkdir()

@@ -151,6 +151,16 @@ def find_problems(results: dict, skipped: list[str]) -> tuple[list[str], list[st
     return problems, notes
 
 
+def check_training_data(run: Path) -> list[str]:
+    """The model card and the website say what version 2 trained on, so it has to be true."""
+    path = run / "data.json"
+    used = json.loads(path.read_text())["train"] if path.exists() else {}
+    names = {"in_the_wild": "In-the-Wild", "generated_fakes": "your own 2026 fakes"}
+    return [f"Version 2 did not train on {title}, but cards/v2.template.md, README.md, docs/REPORT.md and "
+            "web/app/research/page.tsx say that it did. Correct them, or train it again with that dataset."
+            for key, title in names.items() if key not in used]
+
+
 def validation_scores(run: Path, root: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """(labels, scores, datasets) of version 2 on a fixed sample of its own validation clips."""
     import torch
@@ -366,6 +376,7 @@ def finalize(downloads: Path, cutoff: str | None = None, version: str = "v2", pu
     results, scores = build_site_data.from_comparison(folder)
     print(results_table(results, "tests"), results_table(results, "robustness"), sep="\n\n")
     problems, notes = find_problems(results, report["skipped"])
+    problems += check_training_data(run)
     for note in notes:
         print("Note:", note)
     if problems:
