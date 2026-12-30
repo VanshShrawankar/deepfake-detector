@@ -51,6 +51,9 @@ def build(folders: dict[str, Path | None]) -> dict:
         rows = json.loads((folder / "indian" / "indian.json").read_text())["rows"]
         attacked = json.loads((folder / "attack.json").read_text())
         versions[name] = {"indian": indian(rows, attacked["run"]), "attack": attack(attacked)}
+        source = folder / "indian" / "recording_source.json"
+        if source.exists():  # scripts.check_recording_source
+            versions[name]["recordings"] = json.loads(source.read_text())
     groups = versions["v2"]["indian"]["groups"]
     return {"groups": {g: TOOLS.get(g.partition(":")[2], title_of(g)) for g in groups},
             "versions": versions}
@@ -93,7 +96,15 @@ def documents(lab: dict) -> dict[str, str]:
                                 with_range(plain["fooled"], plain["low"], plain["high"]), percent(plain["unsure"]),
                                 *(percent(rows[method, direction, snr, c]["fooled"]) for c in ("mp3", "opus"))])
     version = ["Version"] if len(done) > 1 else []
-    return {
+    recordings = {(r["language"], r["source"], r["processing"]): with_range(r["false_alarm_rate"], r["low"], r["high"])
+                  for r in lab["versions"]["v2"].get("recordings", [])}
+    languages = list(dict.fromkeys(language for language, _, _ in recordings))
+    extra = {"recordings": table(
+        ["Real voices called fake by v2", "FLEURS, as recorded", "FLEURS, processed", "OpenSLR, as recorded",
+         "OpenSLR, processed"],
+        [[language, *(recordings[language, s, p] for s in ("FLEURS", "OpenSLR") for p in ("as recorded", "processed"))]
+         for language in languages])} if recordings else {}
+    return extra | {
         "indian": table(["Clips", *version, "Real / fake", "EER [95%]", "AUC", "Missed fakes", "False alarms",
                          "Unsure"], by_group),
         "indian-damage": table(["Sound", *version, "EER [95%]", "Missed fakes", "False alarms", "Unsure"], damaged),

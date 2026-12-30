@@ -26,9 +26,24 @@ def test_metadata_is_private_and_attaches_what_a_step_needs():
     assert "me/generated-fakes" in info["dataset_sources"] and "me/other" not in info["dataset_sources"]
     assert info["kernel_sources"] == ["me/train-v2-kaggle", "me/make-indian-voices",
                                       "me/attack-and-indian-test"]
+    uploaded = k.metadata("test", "me", "x", None, None, [*datasets, "me/indian-voices"], kernels)
+    assert "me/indian-voices" in uploaded["dataset_sources"]
+    assert "me/make-indian-voices" not in uploaded["kernel_sources"]
     with pytest.raises(SystemExit, match="--v2"):
         k.metadata("test", "me", "x", None, None, datasets, ["me/unrelated"])
     assert not k.metadata("make", "me", "x", None, None, [], [])["dataset_sources"]
+
+
+def test_upload_is_private(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(k, "resolve_path", lambda p: tmp_path / p)
+    monkeypatch.setattr(k, "kaggle", lambda *a, **_: calls.append(a))
+    with pytest.raises(SystemExit, match="missing"):
+        k.upload("me")
+    (tmp_path / "data/raw").mkdir(parents=True)
+    (tmp_path / "data/raw/indian_voices.zip").write_bytes(b"zip")
+    k.upload("me")
+    assert calls[0][:2] == ("datasets", "create") and not {"-u", "--public"} & set(map(str, calls[0]))
 
 
 def test_no_token_is_a_clear_message(tmp_path, monkeypatch):

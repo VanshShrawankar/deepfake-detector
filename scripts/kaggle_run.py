@@ -3,16 +3,16 @@
 Needs ``pip install kaggle`` and your API token: kaggle.com > Settings > API > Create New Token.
 A kaggle.json in ~/Downloads is moved to ~/.kaggle/ for you. It is never printed or uploaded.
 
-  python -m scripts.kaggle_run make --quick      quick test of the Indian Voices notebook
-  python -m scripts.kaggle_run make              the full set
+  python -m scripts.kaggle_run upload            the Indian set built on this computer, as a private dataset
+  python -m scripts.kaggle_run make [--quick]    or build that set on Kaggle instead
   python -m scripts.kaggle_run test              version 2 on Indian voices, and the attack lab
   python -m scripts.kaggle_run train             version 3
   python -m scripts.kaggle_run status make       is it done?
   python -m scripts.kaggle_run download train    fetch the results to build/kaggle/output/
 
 ``test`` and ``train`` need the earlier outputs. They look for your version 2 notebook by name; if that
-guess is wrong, name it with --v2 USER/NOTEBOOK. If you uploaded the Indian set yourself as a private
-dataset, name that with --indian USER/DATASET.
+guess is wrong, name it with --v2 USER/NOTEBOOK. The uploaded Indian set is used if there is one, else
+the output of ``make``; --indian USER/DATASET names another.
 """
 
 from __future__ import annotations
@@ -33,6 +33,7 @@ SLUGS = {"make": "make-indian-voices", "test": "attack-and-indian-test", "train"
 NOTEBOOKS = {"make": "make_indian_voices_kaggle", "test": "attack_and_indian_test_kaggle",
              "train": "train_v3_kaggle"}
 PUBLIC_DATA = ["awsaf/asvpoof-2019-dataset", "abdallamohamed312/in-the-wild-audio-deepfake"]
+INDIAN = "indian-voices"
 FOLDER = Path.home() / ".kaggle"
 
 
@@ -73,6 +74,7 @@ def metadata(step: str, user: str, slug: str, v2: str | None, indian: str | None
             sys.exit("Which notebook trained version 2? Name it with --v2. Yours are:\n  "
                      + "\n  ".join(kernels))
         outputs = [found]
+        indian = indian or next((d for d in datasets if d == f"{user}/{INDIAN}"), None)
         if indian:
             data.append(indian)
         else:
@@ -91,15 +93,32 @@ def notebook(step: str, quick: bool) -> str:
     return text if quick else text.replace("QUICK_TEST = True\\n", "QUICK_TEST = False\\n")
 
 
+def upload(user: str) -> None:
+    """Put the locally built Indian set into a private Kaggle dataset."""
+    archive = resolve_path("data/raw/indian_voices.zip")
+    if not archive.exists():
+        sys.exit(f"{archive} is missing. Build it with fakes/indian.py, or on Kaggle with 'make'.")
+    folder = resolve_path(f"build/kaggle/{INDIAN}")
+    folder.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(archive, folder / archive.name)
+    (folder / "dataset-metadata.json").write_text(json.dumps(
+        {"title": "Indian Voices", "id": f"{user}/{INDIAN}", "licenses": [{"name": "other"}]}))
+    kaggle("datasets", "create", "-p", folder)  # private unless --public is given
+    print("Kaggle needs a few minutes to unpack it before you start the next step.")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
-    parser.add_argument("action", choices=(*SLUGS, "status", "download"))
+    parser.add_argument("action", choices=(*SLUGS, "upload", "status", "download"))
     parser.add_argument("step", nargs="?", choices=tuple(SLUGS))
     parser.add_argument("--quick", action="store_true")
     parser.add_argument("--v2")
     parser.add_argument("--indian")
     args = parser.parse_args()
     user = username()
+    if args.action == "upload":
+        upload(user)
+        return
     step = args.step if args.action in ("status", "download") else args.action
     if step is None:
         parser.error(f"{args.action} needs a step: {', '.join(SLUGS)}")
