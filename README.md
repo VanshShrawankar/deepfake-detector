@@ -8,9 +8,9 @@ accuracy on one benchmark. It also asks:
 2. **Does it survive a phone call?** Re-test after phone codecs, noise and resampling.
 3. **Can it explain itself?** Highlight the parts of the spectrogram behind a FAKE verdict.
 
-> **Status:** the pipeline is complete and has been tried on a small part of ASVspoof 2019 LA
-> (see [Trial results](#trial-results)). Full training, and the cross-dataset and robustness
-> tests on real speech, are still to be done.
+> **Status:** version 1 is trained and tested ([results](#version-1-results)). It works on clean
+> recordings but not reliably on other audio. [Version 2](#version-2) is built to fix that and still
+> has to be trained.
 
 ## Quick start (no downloads)
 
@@ -116,8 +116,9 @@ checkpoint, so later edits to the YAML files do not affect old runs; use `--set`
 
 ## Version 2
 
-Version 1 learned from clean ASVspoof recordings only. In the trial it called nearly every real
-voice with background noise fake. `configs/main_wav2vec2_v2.yaml` changes the training:
+Version 1 learned from clean ASVspoof recordings only. On compressed audio it called many real voices
+fake, and in noise it missed most fakes ([results](#version-1-results)).
+`configs/main_wav2vec2_v2.yaml` changes the training:
 
 - **Damaged audio.** Half of the training clips, real and fake alike, get noise, a phone or
   internet codec, MP3 or a low sample rate (`train.augment`). Validation and test clips do not.
@@ -186,6 +187,49 @@ deployed detector would produce them. EER alone hides this, because it implicitl
 threshold for each test set.
 
 ## Results
+
+### Version 1 results
+
+`main_wav2vec2_finetune`, trained on the full ASVspoof 2019 LA training set and tested on Kaggle with
+`notebooks/test_kaggle.ipynb`. The cutoff comes from the ASVspoof dev set and is the same everywhere.
+
+**In-the-Wild: audio from outside the training data**
+
+| Tested on | Real / fake clips | EER % [95% CI] | AUC | Accuracy % | Balanced accuracy % | Missed fakes % | False alarms % |
+|---|---|---|---|---|---|---|---|
+| ASVspoof 2019 LA eval | 7,355 / 63,882 | 3.15 [2.95, 3.40] | 0.9959 | 89.47 | 94.03 | 11.71 | 0.22 |
+| In-the-Wild | 19,963 / 11,816 | 23.54 [23.08, 24.04] | 0.8598 | 60.45 | 67.61 | 4.44 | 60.33 |
+
+**Robustness: ASVspoof eval clips, damaged on purpose** (the same 1,032 real and 8,968 fake clips in
+every row)
+
+| Condition | EER % [95% CI] | Change (pp) | Missed fakes % | False alarms % |
+|---|---|---|---|---|
+| Original clips | 3.19 [2.61, 3.77] | - | 12.38 | 0.00 |
+| Resampled to 8 kHz, no codec | 3.00 [2.50, 3.58] | -0.20 | 3.20 | 2.81 |
+| Landline call (G.711) | 4.17 [3.41, 4.83] | +0.98 | 2.27 | 7.66 |
+| 2G mobile call (GSM) | 10.29 [9.49, 11.14] | +7.10 | 0.47 | 60.66 |
+| Low-quality MP3 (8 kbps) | 14.16 [13.25, 14.92] | +10.97 | 2.39 | 59.50 |
+| Internet call (Opus) | 7.66 [6.87, 8.46] | +4.46 | 0.51 | 33.14 |
+| Noise, 20 dB (light) | 7.75 [6.98, 8.92] | +4.56 | 65.27 | 0.00 |
+| Noise, 10 dB (clear) | 14.36 [13.28, 15.41] | +11.16 | 96.70 | 0.00 |
+| Noise, 5 dB (loud) | 17.16 [15.99, 18.22] | +13.97 | 99.98 | 0.00 |
+| Noise, 0 dB (as loud as the voice) | 22.36 [21.22, 23.67] | +19.17 | 100.00 | 0.00 |
+| Noisy room, then a 2G call | 15.70 [14.93, 17.05] | +12.51 | 55.97 | 0.00 |
+
+**In plain English,** version 1 is good on clean recordings but fails in two opposite ways:
+
+- **Compression makes real voices sound fake.** After a 2G call or a low-quality MP3, it calls about 6
+  in 10 real voices fake, and about 1 in 3 after an internet call. A landline call does much less harm.
+- **Noise makes fakes sound real.** Light background noise already lets about 2 in 3 fakes through, and
+  loud noise lets nearly all of them through. With noise *and* a 2G call, the noise wins: it misses more
+  than half of the fakes.
+
+The EER hides much of this, because it assumes the best cutoff for each condition. With one fixed cutoff,
+as in real use, compression pushes the scores towards fake and noise pushes them towards real.
+
+In-the-Wild shows the first problem: 6 in 10 real voices are called fake. Those clips come from the
+internet, so compression is a likely reason, but this test can't prove it.
 
 ### Trial results
 
