@@ -8,8 +8,15 @@ export function confidenceLabel(confidence: number): string {
 export function explain({ verdict, leaning, confidence, parts }: Prediction): string[] {
   const fake = leaning === "FAKE";
   const unsure = verdict === "UNSURE";
+  const fakes = parts.filter((part) => part.leaning === "FAKE").length;
+  const mixed = fakes > 0 && fakes < parts.length;
   const lines: string[] = [];
-  if (unsure) {
+  if (mixed && !fake) {
+    // The average can hide a fake part, so this comes before anything reassuring.
+    lines.push(
+      `Be careful with this one: ${fakes} of its ${parts.length} pieces ${fakes === 1 ? "sounds" : "sound"} fake, even though the average leans real. Part of the clip may be computer-made. Look at the timeline below.`,
+    );
+  } else if (unsure) {
     lines.push(
       `This one is too close to call. It leans ${fake ? "fake" : "real"}, but not clearly enough for a verdict. A longer or cleaner recording may help.`,
     );
@@ -24,21 +31,15 @@ export function explain({ verdict, leaning, confidence, parts }: Prediction): st
       `The model found ${confidence < 0.9 ? "few" : "almost no"} traces of computer-made speech in this voice.`,
     );
   }
-  if (parts.length > 1) {
-    const fakes = parts.filter((part) => part.leaning === "FAKE").length;
+  if (parts.length > 1 && !(mixed && !fake)) {
     lines.push(
       `Your clip was checked in ${parts.length} pieces and the scores were averaged. ${
         fakes === 0 ? "None" : fakes === parts.length ? "All" : fakes
       } of them ${fakes === 1 ? "leans" : "lean"} fake.`,
     );
-    if (fakes > 0 && fakes < parts.length) {
-      lines.push(
-        "The pieces don't all agree. That can happen by chance, or because only part of the clip is computer-made.",
-      );
-    }
   }
   lines.push(
-    fake || unsure
+    fake || unsure || mixed
       ? "If this was a call about money or codes, hang up and ring back on a number you already trust."
       : "A real verdict isn't a guarantee. New voice-cloning tools can get past detectors.",
   );
