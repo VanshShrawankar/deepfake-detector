@@ -30,7 +30,9 @@
 - [ ] Train `main_wav2vec2_v2` on Kaggle and compare it with version 1
 - [ ] Download In-the-Wild and WaveFake + LJSpeech; run `scripts/check_data.py`
 - [ ] Run the three reports and fill in the README tables
-- [ ] Export and publish version 1, deploy the website; fill in `web/data/results.json` and the LinkedIn link
+- [x] Export and publish version 1, deploy the website (not announced until version 2)
+- [ ] Test the website in Safari, also on an iPhone
+- [ ] Fill in `web/data/results.json` and the LinkedIn link
 - [ ] Fine-tune XLS-R on a cloud GPU (`main_xlsr_finetune`; not run yet)
 
 ## Ideas for later

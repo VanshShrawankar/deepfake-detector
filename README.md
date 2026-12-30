@@ -337,6 +337,7 @@ MODEL_DIR=../build/web_model/v1 npm run dev
 ### Deploy the site on Vercel
 
 1. Import this GitHub repo in Vercel and set **Root Directory** to `web`. No settings or keys are needed.
+   Every push to `main` then updates the live site.
 2. At launch, set `launched: true` in `web/lib/site.ts`. Until then, search engines are asked to stay
    away.
 
