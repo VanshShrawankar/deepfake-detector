@@ -169,7 +169,8 @@ Deepfake Detector is a research prototype and should not be the only safeguard a
 | [F5-TTS](https://huggingface.co/SWivid/F5-TTS) | cloned voices | weights CC BY-NC 4.0, **non-commercial** |
 | [Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-Base) | cloned voices | Apache 2.0 |
 
-The published models are for non-commercial use (CC BY-NC 4.0). Only LibriSpeech speakers were cloned,
+The code in this repository is under the [MIT licence](LICENSE). The published models are not: they are for
+non-commercial use only (CC BY-NC 4.0). Only LibriSpeech speakers were cloned,
 reading neutral sentences. Datasets and model weights are not in this repository.
 
 ## References
