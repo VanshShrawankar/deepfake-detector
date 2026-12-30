@@ -181,6 +181,19 @@ def build(versions: dict, tests: dict, damage: dict) -> tuple[dict, dict]:
     return results, scores
 
 
+def keep_untested(results: dict, scores: dict, root: Path | None = None) -> None:
+    """Keep version 1's published numbers for tests that a comparison left out."""
+    old = json.loads((root / RESULTS if root else resolve_path(RESULTS)).read_text())
+    old_scores = json.loads((root / SCORES if root else resolve_path(SCORES)).read_text())
+    for group, order in (("tests", TESTS), ("robustness", CONDITIONS)):
+        have = {t["id"]: t for t in results[group]}
+        for test in old[group]:
+            if test["id"] not in have and test["v1"]:
+                have[test["id"]] = {**test, "v2": None}
+                scores[test["id"]] = {"v1": old_scores[test["id"]]["v1"]}
+        results[group] = [have[key] for key in order if key in have]
+
+
 def write(results: dict, scores: dict, root: Path | None = None) -> None:
     def rounded(value):
         if isinstance(value, float):

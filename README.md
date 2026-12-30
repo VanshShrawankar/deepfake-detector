@@ -8,9 +8,9 @@ accuracy on one benchmark. It also asks:
 2. **Does it survive a phone call?** Re-test after phone codecs, noise and resampling.
 3. **Can it explain itself?** Highlight the parts of the spectrogram behind a FAKE verdict.
 
-> **Status:** version 1 is trained and tested ([results](#version-1-results)). It works on clean
-> recordings but not reliably on other audio. [Version 2](#version-2) is built to fix that and still
-> has to be trained.
+<!-- status:start (scripts/update_docs.py) -->
+> **Status:** version 1 is live. Version 2 is training; its columns fill in when it is done.
+<!-- status:end -->
 
 ## Quick start (no downloads)
 
@@ -246,38 +246,39 @@ checks that the models learn from real speech; it is not a final result.
 - The hardest attacks were A18 (48% EER) and A17 (24%) for the baseline, and A19 (12%) for the
   main model.
 
-### Full results
+### Version 1 and version 2
 
-To be filled in from `results/*.md` after full training.
+Both on exactly the same clips. Nobody in the In-the-Wild and 2026 rows was heard in training.
 
-**In-domain (ASVspoof 2019 LA eval)**
+<!-- summary:start (scripts/update_docs.py) -->
+Version 1 is good on the benchmark it was built for and close to guessing on voices cloned with 2026 tools. Version 2 is trained to close that gap.
+<!-- summary:end -->
 
-| Model | EER % [95% CI] | min t-DCF | AUC | Accuracy % | Precision % | Recall % |
-|---|---|---|---|---|---|---|
-| baseline_lfcc | | | | | | |
-| main_wav2vec2 | | | | | | |
+<!-- tests:start (scripts/update_docs.py) -->
+| Test | EER v1 | EER v2 | Missed fakes v1 | Missed fakes v2 | False alarms v1 | False alarms v2 |
+|---|--:|--:|--:|--:|--:|--:|
+| ASVspoof 2019 | 3.2% | *training* | 11.7% | *training* | 0.2% | *training* |
+| In-the-Wild | 20.8% | *training* | 4.2% | *training* | 56.2% | *training* |
+| My 2026 fakes | 48.1% | *training* | 61.7% | *training* | 31.9% | *training* |
+<!-- tests:end -->
 
-**Cross-dataset (trained on ASVspoof 2019 LA)**
+ASVspoof eval clips, damaged on purpose:
 
-| Model | Tested on | EER % [95% CI] | Gap (pp) | Missed fakes % | False alarms % |
-|---|---|---|---|---|---|
-| baseline_lfcc | In-the-Wild | | | | |
-| baseline_lfcc | WaveFake | | | | |
-| main_wav2vec2 | In-the-Wild | | | | |
-| main_wav2vec2 | WaveFake | | | | |
-
-**Does it survive a real scam call? (EER %)**
-
-| Condition | baseline_lfcc | main_wav2vec2 |
-|---|---|---|
-| Clean | | |
-| Resampled 16k → 8k → 16k | | |
-| Landline codec (G.711 A-law) | | |
-| 2G mobile codec (GSM, 13 kbps) | | |
-| Internet call codec (Opus, ~14 kbps) | | |
-| MP3, 8 kbps | | |
-| Noise, 20 / 10 / 5 / 0 dB SNR | | |
-| Scam call (15 dB noise, then GSM) | | |
+<!-- robustness:start (scripts/update_docs.py) -->
+| Test | EER v1 | EER v2 | Missed fakes v1 | Missed fakes v2 | False alarms v1 | False alarms v2 |
+|---|--:|--:|--:|--:|--:|--:|
+| Undamaged | 3.2% | *training* | 12.4% | *training* | 0.0% | *training* |
+| Phone-quality sound | 3.0% | *training* | 3.2% | *training* | 2.8% | *training* |
+| Landline call | 4.2% | *training* | 2.3% | *training* | 7.7% | *training* |
+| 2G mobile call | 10.3% | *training* | 0.5% | *training* | 60.7% | *training* |
+| Internet call | 7.7% | *training* | 0.5% | *training* | 33.1% | *training* |
+| Low-quality MP3 | 14.2% | *training* | 2.4% | *training* | 59.5% | *training* |
+| Light noise | 7.8% | *training* | 65.3% | *training* | 0.0% | *training* |
+| Clear noise | 14.4% | *training* | 96.7% | *training* | 0.0% | *training* |
+| Loud noise | 17.2% | *training* | 100.0% | *training* | 0.0% | *training* |
+| Noise as loud as the voice | 22.4% | *training* | 100.0% | *training* | 0.0% | *training* |
+| Scam call | 15.7% | *training* | 56.0% | *training* | 0.0% | *training* |
+<!-- robustness:end -->
 
 ## Website
 
@@ -315,8 +316,18 @@ in 16 MB pieces from the site's own address. The model is not in git, which has 
 Vercel's free plan includes 100 GB of traffic a month, or roughly 700 first visits; return visits use
 the browser's copy.
 
-**To switch the site to version 2,** export and publish it as `v2`, with a card in `cards/v2.md`, then change
-one line in `web/lib/model.json`: `"version": "v2"`. Commit and push.
+### Switch to version 2
+
+Download `deepfake_detector_main_wav2vec2_v2.zip` from the Kaggle notebook's output to `~/Downloads`, then:
+
+```bash
+make finalize
+```
+
+It checks the results, updates the charts and documents, exports and publishes the model, runs the
+tests, pushes and waits until the site is live. If the results look wrong, for example too many false
+alarms, it stops before anything is public and suggests cutoffs from validation clips, never from
+test clips. The options are explained at the top of `scripts/finalize.py`.
 
 ### Run it locally
 

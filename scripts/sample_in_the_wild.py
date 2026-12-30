@@ -78,15 +78,19 @@ def open_zip() -> zipfile.ZipFile:
     return zipfile.ZipFile(io.BufferedReader(RemoteFile(URL), 256 * 1024))
 
 
-def sample(out: Path, per_class: int, seed: int = 42, workers: int = 8) -> int:
+def sample(out: Path, per_class: int, seed: int = 42, workers: int = 8, speakers=None) -> int:
+    """``speakers`` limits the sample to these people. Small groups are taken whole."""
     archive = open_zip()
     names = {Path(n).name: n for n in archive.namelist() if not n.startswith("__MACOSX")}
     rows = list(csv.DictReader(io.StringIO(archive.read(names["meta.csv"]).decode("utf-8-sig"))))
+    if speakers is not None:
+        rows = [r for r in rows if r["speaker"] in speakers]
     rng = np.random.default_rng(seed)
     chosen = []
     for real in (True, False):
         group = sorted((r for r in rows if (r["label"] == REAL) == real), key=lambda r: r["file"])
-        chosen += [group[i] for i in sorted(rng.choice(len(group), per_class, replace=False))]
+        chosen += [group[i] for i in sorted(rng.choice(len(group), min(per_class, len(group)),
+                                                         replace=False))]
     out.mkdir(parents=True, exist_ok=True)
     local = threading.local()
 
