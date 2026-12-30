@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { AllNumbers, TestSets } from "@/components/results-charts";
 import { Caveats, CloningTools } from "@/components/tools-and-caveats";
@@ -191,7 +192,15 @@ export default function Research() {
           <Part id="limitations" title="Limitations">
             {v2Done && <Caveats />}
             <ul className="list-disc space-y-3 pl-6 marker:text-accent">
-              <li>The test speech is mostly English. Other languages and children&apos;s voices are untested.</li>
+              <li>
+                On my set of Indian voices, version 2 calls 55% of real people fake. The recordings cause that, not
+                the languages: see <Link href="/#indian" className="link">Indian voices</Link>. Children&apos;s voices are
+                untested.
+              </li>
+              <li>
+                Someone who has the model can change a clip slightly so that the verdict flips: see the{" "}
+                <Link href="/#attack" className="link">attack lab</Link>.
+              </li>
               <li>
                 Benchmarks have shortcuts, such as the length of silences, so a low error rate there is weak
                 evidence by itself.

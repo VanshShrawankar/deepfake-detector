@@ -23,6 +23,9 @@
 - [x] 17. New website: second-by-second timeline, samples, results and cutoff explorers, research page
 - [x] 18. `make finalize`: from version 2's Kaggle download to the live site
 - [x] 19. README, report, model card and interview notes
+- [x] 20. Indian Voices set (`fakes/indian.py`), version 2 tested on it, attack lab (`eval/attack.py`)
+- [x] 21. Version 3 prepared: adversarial training, config, notebooks, terminal launcher and the rule for
+      replacing version 2 (`eval/gate.py`)
 
 ## Pending (needs the real corpora)
 - [x] Download ASVspoof 2019 LA and check it
@@ -34,6 +37,8 @@
 - [ ] Download In-the-Wild and WaveFake + LJSpeech; run `scripts/check_data.py`
 - [x] Run `make finalize` with version 2: exported, published and live
 - [x] Export and publish version 1, deploy the website (not announced until version 2)
+- [ ] Train version 3 on Kaggle (`python -m scripts.kaggle_run train`, needs an API token)
+- [ ] Repeat the attack lab on 500 real and 500 fake clips (`python -m scripts.kaggle_run test`)
 - [ ] Test the website in Safari, also on an iPhone
 - [x] Fill in the website's results for version 1 and the LinkedIn link
 - [ ] Fine-tune XLS-R on a cloud GPU (`main_xlsr_finetune`; not run yet)

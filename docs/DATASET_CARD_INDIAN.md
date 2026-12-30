@@ -1,0 +1,82 @@
+# Dataset card: Indian Voices
+
+A voice-deepfake test and training set in six Indian languages and Indian English, made in December 2026 to
+find out whether a detector trained mostly on English also works there.
+
+> **The audio is not redistributed.** It stays private, because it contains cloned voices. Anyone can rebuild
+> it from the public sources below with `fakes/indian.py` or `notebooks/make_indian_voices_kaggle.ipynb`.
+
+## Contents
+
+1,440 real and 1,442 fake clips from 64 named speakers, plus Hindi, where the speakers are unknown.
+
+| Language | Speakers (train / val / test) | Real | Fake: kNN-VC | Fake: OpenVoice V2 | Fake: Chatterbox (test only) |
+|---|---|--:|--:|--:|--:|
+| Marathi (all women) | 5 / 1 / 3 | 189 | 81 | 81 | 27 |
+| Tamil | 9 / 1 / 4 | 288 | 126 | 126 | 36 |
+| Telugu | 9 / 1 / 4 | 288 | 126 | 126 | 36 |
+| Gujarati | 9 / 1 / 4 | 286 | 126 | 126 | 36 |
+| Bengali | 4 / 1 / 2 | 144 | 63 | 63 | 18 |
+| Hindi | unknown, all in test | 119 | 40 | 40 | 39 |
+| Indian English | 3 / 1 / 2 | 126 | 54 | 54 | 18 |
+| **All** | 39 / 6 / 19 + Hindi | **1,440** | **616** | **616** | **210** |
+
+The test part has 630 real and 632 fake clips.
+
+## Sources and licences
+
+| What | Source | Licence |
+|---|---|---|
+| Real: Marathi, Tamil, Telugu, Gujarati, Bengali | Google's crowdsourced speech, OpenSLR [64](https://www.openslr.org/64/), [65](https://www.openslr.org/65/), [66](https://www.openslr.org/66/), [78](https://www.openslr.org/78/), [37](https://www.openslr.org/37/) | CC BY-SA 4.0 |
+| Real: Hindi | [Google FLEURS](https://huggingface.co/datasets/google/fleurs), test part | CC BY 4.0 |
+| Real: Indian English | [CMU ARCTIC](http://festvox.org/cmu_arctic/), Indian speakers aup, axb, gka, ksp, rxr, slp | free for any use |
+| Reads the sentences for the converted clones | [MMS-TTS](https://huggingface.co/facebook/mms-tts-hin) | CC BY-NC 4.0 |
+| Voice conversion | [kNN-VC](https://github.com/bshall/knn-vc) | MIT |
+| Voice conversion | [OpenVoice V2](https://github.com/myshell-ai/OpenVoice) | MIT |
+| Zero-shot text-to-speech (Hindi, English) and voice conversion (the rest) | [Chatterbox Multilingual](https://huggingface.co/ResembleAI/chatterbox) | MIT |
+
+Because of MMS-TTS, the whole set is for **non-commercial research only**.
+
+**Left out,** because they can't be downloaded without a login: AI4Bharat's Svarah, IndicVoices, Rasa, IndicF5
+and Indic Parler-TTS. An ungated copy of IndicF5 exists, but using it would go around the owners' gate.
+
+## How it was made
+
+1. **Speakers** are chosen at random and put in train, val or test before anything is cloned. Nobody is in two.
+2. **Clones.** Each fake reads a sentence that is not among that speaker's real clips. MMS-TTS reads it, and a
+   converter gives it the speaker's voice, using six reference clips. For Indian English, another Indian speaker's
+   recording is converted instead, because an American text-to-speech voice would make the accent a sign of a
+   fake.
+3. **Chatterbox** only clones test speakers. It watermarks its output, and the code refuses to train on it.
+4. **Same processing for all clips:** 16 kHz mono, silence trimmed, same loudness, same band limit, two MP3 passes.
+
+## Known problems
+
+- **Language and recording source are mixed up.** Each language comes from one collection. Differences between
+  languages here may be differences between collections, and for version 2 they mostly are (see below).
+- **Easy cues are not fully gone.** Length, loudness and energy at high frequencies alone are close to guessing
+  (50 to 51%). But a simple classifier with seven such features together tells real from fake 69% of the time.
+  Most of that comes from how clips start and end and how high their peaks are.
+- **Few test speakers:** 19 named ones, and only 2 each for Bengali and Indian English.
+- **Mostly voice conversion.** 1,385 of the fakes start from another voice. Only the 57 Chatterbox clips in Hindi
+  and English come straight from text.
+- **Read speech,** no conversations and no real phone calls. The clones were not checked by native speakers.
+- **Indian English is six people** reading old novels, recorded carefully.
+
+<!-- recordings:start (scripts/build_lab_data.py) -->
+| Real voices called fake by v2 | FLEURS, as recorded | FLEURS, processed | OpenSLR, as recorded | OpenSLR, processed |
+|---|--:|--:|--:|--:|
+| Marathi | 1.7% [0.3, 8.9] | 1.7% [0.3, 8.9] | 93.3% [84.1, 97.4] | 100.0% [94.0, 100.0] |
+| Tamil | 10.0% [4.7, 20.1] | 10.0% [4.7, 20.1] | 43.3% [31.6, 55.9] | 50.0% [37.7, 62.3] |
+| Telugu | 11.7% [5.8, 22.2] | 1.7% [0.3, 8.9] | 55.0% [42.5, 66.9] | 80.0% [68.2, 88.2] |
+| Gujarati | 0.0% [0.0, 6.0] | 0.0% [0.0, 6.0] | 43.3% [31.6, 55.9] | 66.7% [54.1, 77.3] |
+| Bengali | 11.7% [5.8, 22.2] | 5.0% [1.7, 13.7] | 37.0% [25.4, 50.4] | 68.5% [55.3, 79.3] |
+<!-- recordings:end -->
+
+FLEURS clips are not part of the set, except in Hindi. They show that version 2 has no general problem with
+these languages, but with the OpenSLR recordings.
+
+## Consent and use
+
+Only speakers of public research datasets were cloned. They recorded for public release, but did not agree to
+being cloned one by one. That is why the audio stays private and is never played on the website.

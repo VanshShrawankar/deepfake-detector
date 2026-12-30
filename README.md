@@ -10,7 +10,7 @@ and an honest look at where such detectors break.
 ![Runs in the browser](https://img.shields.io/badge/inference-in%20your%20browser-2dd4bf)
 
 **[Try it live](https://deepfake-detector-blond.vercel.app)** ·
-[Report](docs/REPORT.md) · [Model card](MODEL_CARD.md) · [Run it yourself](docs/DEVELOPMENT.md)
+[Report](docs/REPORT.md) · [Indian voices and attacks](docs/TECHNICAL_REPORT.md) · [Model card](MODEL_CARD.md) · [Run it yourself](docs/DEVELOPMENT.md)
 
 ![The website's home page](docs/images/home.png)
 
@@ -45,8 +45,11 @@ and an honest look at where such detectors break.
    clones, with speakers kept strictly apart, and may answer "unsure". The EER falls from 20.8% to 4.9% on held-out
    In-the-Wild speakers and from 48.1% to 5.6% on my 2026 fakes. On Chatterbox, a tool it never trained on, it
    falls from 50.8% to 3.3%. False alarms after a 2G call fall from 61% to 4%.
-6. **It isn't solved.** Version 2 still misses 6 to 7% of fakes, is slightly worse on clean phone sound, and hasn't
-   been tested on a truly new source. [More below](#read-these-numbers-with-care).
+6. **A new source still breaks it.** On my [Indian Voices](#indian-voices) set, version 2 has a 29% EER and calls 55% of
+   real voices fake. The languages are not the reason: real speakers of the same languages from another collection
+   mostly pass.
+7. **It can be fooled on purpose.** Someone with the model file can flip 73 to 81% of its correct verdicts with a change that has a
+   millionth of the voice's energy, and nearly all at 40 dB. [More below](#attack-lab).
 
 ## Results
 
@@ -111,6 +114,86 @@ EER is 23.5%. Confidence intervals and more tables are in the [report](docs/REPO
 - **The 2% goal for missed fakes was not met on the tests.** The cutoff misses under 2% on validation clips, but 6 to 7% on the three test sets. I did not move it afterwards, because that would be tuning on test data.
 <!-- caveats:end -->
 
+## Indian voices
+
+1,440 real and 1,442 fake clips in Marathi, Tamil, Telugu, Gujarati, Bengali, Hindi and Indian English, from 64 named
+speakers and unnamed Hindi ones. The test part below has 630 real and 632 fake clips, from speakers no version trained on.
+Sources, licences and known problems are in the [dataset card](docs/DATASET_CARD_INDIAN.md). The audio stays private.
+
+<!-- indian:start (scripts/build_lab_data.py) -->
+| Clips | Real / fake | EER [95%] | AUC | Missed fakes | False alarms | Unsure |
+|---|--:|--:|--:|--:|--:|--:|
+| Everything | 630 / 632 | 29.4% [24.5, 34.8] | 0.778 | 14.6% | 54.8% | 20.2% |
+| Indian languages | 576 / 578 | 28.2% [23.9, 32.8] | 0.787 | 11.2% | 58.2% | 19.8% |
+| Indian English | 54 / 54 | 24.1% | 0.817 | 50.0% | 18.5% | 25.0% |
+| Marathi | 81 / 81 | 21.0% [14.8, 26.5] | 0.874 | 0.0% | 100.0% | 3.1% |
+| Tamil | 108 / 108 | 16.7% [7.4, 30.1] | 0.897 | 1.9% | 46.3% | 24.1% |
+| Telugu | 108 / 108 | 22.2% [16.2, 27.8] | 0.849 | 2.8% | 81.5% | 16.7% |
+| Gujarati | 106 / 108 | 25.7% [15.1, 35.2] | 0.817 | 5.6% | 64.2% | 32.7% |
+| Bengali | 54 / 54 | 18.5% | 0.907 | 0.0% | 68.5% | 18.5% |
+| Hindi | 119 / 119 | 23.5% [18.1, 29.8] | 0.843 | 45.4% | 9.2% | 18.9% |
+| Indian English | 54 / 54 | 24.1% | 0.817 | 50.0% | 18.5% | 25.0% |
+| Chatterbox | 630 / 210 | 31.4% [26.0, 38.1] | 0.722 | 20.5% | 54.8% | 21.8% |
+| kNN-VC | 630 / 211 | 26.5% [21.4, 32.9] | 0.815 | 10.9% | 54.8% | 23.3% |
+| OpenVoice V2 | 630 / 211 | 29.4% [23.0, 35.5] | 0.796 | 12.3% | 54.8% | 23.8% |
+<!-- indian:end -->
+
+**Is it the language or the recordings?** The OpenSLR recordings are the problem. Real voices called fake, about 60 clips
+per cell, with 95% intervals:
+
+<!-- recordings:start (scripts/build_lab_data.py) -->
+| Real voices called fake by v2 | FLEURS, as recorded | FLEURS, processed | OpenSLR, as recorded | OpenSLR, processed |
+|---|--:|--:|--:|--:|
+| Marathi | 1.7% [0.3, 8.9] | 1.7% [0.3, 8.9] | 93.3% [84.1, 97.4] | 100.0% [94.0, 100.0] |
+| Tamil | 10.0% [4.7, 20.1] | 10.0% [4.7, 20.1] | 43.3% [31.6, 55.9] | 50.0% [37.7, 62.3] |
+| Telugu | 11.7% [5.8, 22.2] | 1.7% [0.3, 8.9] | 55.0% [42.5, 66.9] | 80.0% [68.2, 88.2] |
+| Gujarati | 0.0% [0.0, 6.0] | 0.0% [0.0, 6.0] | 43.3% [31.6, 55.9] | 66.7% [54.1, 77.3] |
+| Bengali | 11.7% [5.8, 22.2] | 5.0% [1.7, 13.7] | 37.0% [25.4, 50.4] | 68.5% [55.3, 79.3] |
+<!-- recordings:end -->
+
+Each language comes from one collection, so don't read the first table as a ranking of languages. Results after
+phone calls, voice notes and noise are in the [technical report](docs/TECHNICAL_REPORT.md).
+
+## Attack lab
+
+Anyone can download the model, so I attacked it the way an expert would: change a clip very slightly, step by step, until
+the verdict flips. "SNR" is how much quieter the change is than the voice: at 40 dB it has 1/10,000 of its energy.
+
+<!-- attack:start (scripts/build_lab_data.py) -->
+| Attack | Direction | Fooled [95%] | Pushed to unsure | Fooled after MP3 | Fooled after Opus |
+|---|--:|--:|--:|--:|--:|
+| Standard, 60 dB | fake to real | 72.6% [62.3, 81.0] | 22.6% | 11.9% | 6.0% |
+| Standard, 60 dB | real to fake | 80.5% [70.6, 87.6] | 14.6% | 1.2% | 3.7% |
+| Standard, 50 dB | fake to real | 92.9% [85.3, 96.7] | 4.8% | 15.5% | 8.3% |
+| Standard, 50 dB | real to fake | 97.6% [91.5, 99.3] | 2.4% | 1.2% | 3.7% |
+| Standard, 40 dB | fake to real | 98.8% [93.6, 99.8] | 1.2% | 15.5% | 14.3% |
+| Standard, 40 dB | real to fake | 100.0% [95.5, 100.0] | 0.0% | 3.7% | 4.9% |
+| Standard, 30 dB | fake to real | 100.0% [95.6, 100.0] | 0.0% | 15.5% | 26.2% |
+| Standard, 30 dB | real to fake | 100.0% [95.5, 100.0] | 0.0% | 12.2% | 3.7% |
+| Stronger (EOT), 60 dB | fake to real | 76.9% [57.9, 89.0] | 19.2% | 19.2% | 15.4% |
+| Stronger (EOT), 60 dB | real to fake | 80.0% [60.9, 91.1] | 12.0% | 0.0% | 0.0% |
+| Stronger (EOT), 50 dB | fake to real | 100.0% [87.1, 100.0] | 0.0% | 34.6% | 26.9% |
+| Stronger (EOT), 50 dB | real to fake | 96.0% [80.5, 99.3] | 0.0% | 4.0% | 8.0% |
+| Stronger (EOT), 40 dB | fake to real | 100.0% [87.1, 100.0] | 0.0% | 46.2% | 57.7% |
+| Stronger (EOT), 40 dB | real to fake | 100.0% [86.7, 100.0] | 0.0% | 48.0% | 36.0% |
+| Stronger (EOT), 30 dB | fake to real | 100.0% [87.1, 100.0] | 0.0% | 80.8% | 88.5% |
+| Stronger (EOT), 30 dB | real to fake | 100.0% [86.7, 100.0] | 0.0% | 84.0% | 60.0% |
+<!-- attack:end -->
+
+- **Without protection, version 2 falls to almost every attack,** in both directions.
+- **Compression only looks like protection.** After MP3 or Opus the standard attack mostly fails. An attack made for them
+  still flips 36 to 58% of the verdicts at 40 dB, and 60 to 88% at 30 dB. MP3 alone, with no attack, already lets 11% of
+  these fakes through.
+- **Small test:** 84 fake and 82 real clips for the standard attack, 26 and 25 for the stronger one, all with a correct
+  verdict before. The full test (500 of each) is ready in the Kaggle notebook.
+- Whether people can hear the changes was not tested.
+
+## Version 3: prepared, not trained yet
+
+Version 3 adds the Indian training speakers and practises on attacked clips. The data, code and notebook are ready, but it
+needs a GPU session that hasn't happened yet. It replaces version 2 only if it is better on Indian voices **and** against
+attacks, and at most 0.5 EER points worse elsewhere. That rule was fixed before training (`eval/gate.py`).
+
 ## How it works
 
 ```mermaid
@@ -145,6 +228,11 @@ the top.
 | 3 | `make_fakes_kaggle.ipynb` | clone LibriSpeech voices with three current tools |
 | 4 | `train_v2_kaggle.ipynb` | train version 2, then compare both on the same clips |
 | 5 | `make finalize`, on your computer | check, export, publish and update the site |
+| 6 | `make_indian_voices_kaggle.ipynb` | build the Indian Voices set |
+| 7 | `attack_and_indian_test_kaggle.ipynb` | test version 2 on it, and attack version 2 |
+| 8 | `train_v3_kaggle.ipynb` | train version 3, compare it, attack it and apply the rule |
+
+Steps 6 to 8 can also be started from a terminal with `python -m scripts.kaggle_run`.
 
 To see that the code works without downloading any data:
 
@@ -161,6 +249,8 @@ python -m pytest
 
 - **It is not proof.** Never use a result as the only evidence that a recording is real or fake.
 - **It ages.** New cloning tools appear all the time. Like antivirus software, it has to be retrained.
+- **Not robust to attacks.** Someone with the model can change a clip so that the verdict flips.
+- **Unreliable on some recordings,** such as the OpenSLR ones, where it calls most real voices fake.
 - **Benchmark shortcuts.** ASVspoof 2019 LA is known to have cues unrelated to synthesis, such
   as differing silence lengths. A low in-domain EER is weak evidence by itself.
 - **MP3 traces in generated fakes.** LibriSpeech was made from MP3 files and the clones were not. To
@@ -195,10 +285,15 @@ Deepfake Detector is a research prototype and should not be the only safeguard a
 | [Chatterbox](https://huggingface.co/ResembleAI/chatterbox) | cloned voices, testing only | MIT |
 | [F5-TTS](https://huggingface.co/SWivid/F5-TTS) | cloned voices | weights CC BY-NC 4.0, **non-commercial** |
 | [Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-Base) | cloned voices | Apache 2.0 |
+| [OpenSLR 37, 64, 65, 66, 78](https://www.openslr.org/resources.php) | real Indian voices | CC BY-SA 4.0 |
+| [FLEURS](https://huggingface.co/datasets/google/fleurs) | real Hindi voices, checks | CC BY 4.0 |
+| [CMU ARCTIC](http://festvox.org/cmu_arctic/) | real Indian English voices | free for any use |
+| [MMS-TTS](https://huggingface.co/facebook/mms-tts-hin) | reads sentences for the Indian clones | CC BY-NC 4.0, **non-commercial** |
+| [kNN-VC](https://github.com/bshall/knn-vc), [OpenVoice V2](https://github.com/myshell-ai/OpenVoice) | Indian clones | MIT |
 
 The code in this repository is under the [MIT licence](LICENSE). The published models are not: they are for
-non-commercial use only (CC BY-NC 4.0). Only LibriSpeech speakers were cloned,
-reading neutral sentences. Datasets and model weights are not in this repository.
+non-commercial use only (CC BY-NC 4.0). Only speakers of these public
+research datasets were cloned, reading neutral sentences. Datasets and model weights are not in this repository.
 
 ## References
 
@@ -210,3 +305,4 @@ reading neutral sentences. Datasets and model weights are not in this repository
 - Kinnunen et al., *t-DCF: a Detection Cost Function for the Tandem Assessment of Spoofing
   Countermeasures and Automatic Speaker Verification*, 2018
 - Jung et al., *AASIST*, 2022
+- Madry et al., *Towards Deep Learning Models Resistant to Adversarial Attacks*, 2018

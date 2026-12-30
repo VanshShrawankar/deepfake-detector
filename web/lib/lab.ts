@@ -13,6 +13,15 @@ export type IndianResult = {
   falseAlarms: number;
   unsure: number;
 };
+export type RecordingCheck = {
+  language: string;
+  source: "FLEURS" | "OpenSLR";
+  processing: "as recorded" | "processed";
+  clips: number;
+  false_alarm_rate: number;
+  low: number;
+  high: number;
+};
 export type Direction = "fakeToReal" | "realToFake";
 export type AttackResult = {
   method: "no attack" | "pgd" | "eot";
@@ -32,6 +41,8 @@ type Lab = {
     LabVersion,
     {
       indian: { groups: Record<string, IndianResult>; conditions: Record<string, IndianResult> };
+      /** The same languages from another collection, to tell a language from a recording style. */
+      recordings?: RecordingCheck[];
       attack: { steps: Record<string, number>; rows: AttackResult[] };
     } | null
   >;

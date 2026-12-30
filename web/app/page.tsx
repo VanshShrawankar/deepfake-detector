@@ -4,7 +4,7 @@ import { CutoffExplorer } from "@/components/cutoff-explorer";
 import { Detector } from "@/components/detector";
 import { HeroWave } from "@/components/hero-wave";
 import { HowItWorks } from "@/components/how-it-works";
-import { IndianVoices } from "@/components/indian-voices";
+import { IndianVoices, RecordingCheck } from "@/components/indian-voices";
 import { Reveal } from "@/components/motion";
 import { AllNumbers, RobustnessExplorer, TestSets } from "@/components/results-charts";
 import { Section } from "@/components/section";
@@ -144,6 +144,15 @@ export default function Home() {
           Chatterbox was never used in training. The clips stay private, so you can&apos;t play them here. The thin
           line on a bar is the 95% range.
         </p>
+        <Reveal className="mt-20">
+          <h3 className="text-2xl font-bold tracking-tight">Is it the language? No, the recordings</h3>
+          <p className="mt-3 mb-8 max-w-3xl text-muted">
+            Version 2 calls most real voices in this set fake, so I checked why. Real speakers of the same
+            languages from another collection, FLEURS, almost always pass. The trouble comes with the OpenSLR
+            recordings that this set is built on. Share of real voices called fake, about 60 clips per bar:
+          </p>
+          <RecordingCheck />
+        </Reveal>
       </Section>
 
       <Section

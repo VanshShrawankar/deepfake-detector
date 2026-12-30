@@ -12,9 +12,13 @@ const VIEWS = [
   { id: "none", title: "Straight from the attacker", method: "pgd", after: "none" },
   { id: "mp3", title: "After MP3", method: "pgd", after: "mp3" },
   { id: "opus", title: "After a voice note (Opus)", method: "pgd", after: "opus" },
-  { id: "eot", title: "Stronger attack, after Opus", method: "eot", after: "opus" },
+  { id: "eot-mp3", title: "Attack made for MP3 and Opus, after MP3", method: "eot", after: "mp3" },
+  { id: "eot-opus", title: "Same attack, after Opus", method: "eot", after: "opus" },
 ].filter((view) => view.method !== "eot" || hasEot);
-const SOUNDS: Record<number, string> = { 60: "silent", 50: "barely there", 40: "very faint", 30: "faint hiss" };
+/** The energy of the change, as a share of the voice's energy. */
+const energy = (snr: number) => `1/${Math.round(10 ** (snr / 10)).toLocaleString("en")}`;
+const untouched = (direction: Direction, after: string) =>
+  rowsOf("v2").find((r) => r.snr === null && r.direction === direction && r.after === after)?.fooled ?? 0;
 const DIRECTIONS: { id: Direction; title: string; about: string }[] = [
   { id: "fakeToReal", title: "Making a fake pass as real", about: "What a scammer wants." },
   { id: "realToFake", title: "Making a real voice look fake", about: "What someone wants who needs to discredit a real recording." },
@@ -83,7 +87,7 @@ export function AttackLab() {
                     })}
                   </div>
                   <span className="mt-2 block font-mono text-sm">{snr} dB</span>
-                  <span className="block text-xs text-muted">{SOUNDS[snr]}</span>
+                  <span className="block text-xs text-muted">{energy(snr)}</span>
                 </li>
               ))}
             </ul>
@@ -93,7 +97,8 @@ export function AttackLab() {
       <p className="mt-8 text-sm text-muted">
         Share of clips whose correct verdict became the opposite one, out of {find("v2", "fakeToReal", levels[0])?.clips ?? 0} fakes and{" "}
         {find("v2", "realToFake", levels[0])?.clips ?? 0} real clips. The number of dB says how much quieter the added change is than the
-        voice, so further right is louder.
+        voice, and the fraction is its share of the voice&apos;s energy, so further right is louder.
+        {view.after !== "none" && ` ${view.after === "mp3" ? "MP3" : "Opus"} alone, without any attack, flips ${percent(untouched("fakeToReal", view.after), 0)} of the fakes and ${percent(untouched("realToFake", view.after), 0)} of the real clips for version 2.`}
         {LAB_VERSIONS.length > 1 && " Teal is version 2, violet is version 3."}
       </p>
     </div>

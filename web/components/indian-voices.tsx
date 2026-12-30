@@ -1,5 +1,6 @@
 "use client";
 
+import { m } from "framer-motion";
 import { useState } from "react";
 import { LAB_VERSIONS, lab, v3Done } from "@/lib/lab";
 import { count, outOf100, percent } from "@/lib/results";
@@ -17,7 +18,7 @@ const tools = Object.keys(groups).filter((g) => g.startsWith("tool:"));
 /** Results per language and per cloning tool, for one measure at a time. */
 export function IndianVoices() {
   const [key, setKey] = useState<(typeof METRICS)[number]["key"]>("eer");
-  const metric = METRICS.find((m) => m.key === key)!;
+  const metric = METRICS.find((one) => one.key === key)!;
   const newest = lab.versions[v3Done ? "v3" : "v2"]!.indian.groups.all;
   const rows = (names: string[]) =>
     names.map((group) => (
@@ -49,19 +50,19 @@ export function IndianVoices() {
     <div className="card p-6 md:p-8">
       <fieldset className="flex flex-wrap gap-2">
         <legend className="sr-only">What to show</legend>
-        {METRICS.map((m) => (
+        {METRICS.map((one) => (
           <label
-            key={m.key}
+            key={one.key}
             className="rounded-lg border border-line px-4 py-2.5 text-sm text-muted transition-colors hover:text-ink has-checked:border-accent has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-accent"
           >
             <input
               type="radio"
               name="indian-metric"
               className="sr-only"
-              checked={m.key === key}
-              onChange={() => setKey(m.key)}
+              checked={one.key === key}
+              onChange={() => setKey(one.key)}
             />
-            {m.title}
+            {one.title}
           </label>
         ))}
       </fieldset>
@@ -80,6 +81,43 @@ export function IndianVoices() {
             {percent(newest.eer)}.
           </p>
         </div>
+      </div>
+    </div>
+  );
+}
+
+const checks = (lab.versions.v2!.recordings ?? []).filter((r) => r.processing === "processed");
+
+/** Real voices in the same languages from two collections: only one of them causes trouble. */
+export function RecordingCheck() {
+  const names = [...new Set(checks.map((r) => r.language))];
+  if (!names.length) return null;
+  return (
+    <div className="card p-6 md:p-8">
+      <div className="grid gap-x-12 gap-y-6 lg:grid-cols-2">
+        {names.map((language) => (
+          <div key={language}>
+            <h4 className="mb-2 font-medium">{language}</h4>
+            {checks
+              .filter((r) => r.language === language)
+              .map((r) => (
+                <div key={r.source} className="grid grid-cols-[4.5rem_1fr_3.5rem] items-center gap-3 py-1">
+                  <span className="text-sm text-muted">{r.source}</span>
+                  <span className="relative block h-3 rounded-r-sm bg-raised">
+                    <m.span
+                      title={`95% range: ${percent(r.low, 0)} to ${percent(r.high, 0)}`}
+                      className="absolute inset-y-0 left-0 min-w-0.5 rounded-r-sm bg-accent"
+                      initial={{ width: "0%" }}
+                      whileInView={{ width: `${r.false_alarm_rate * 100}%` }}
+                      viewport={{ once: true }}
+                      transition={{ duration: 0.6 }}
+                    />
+                  </span>
+                  <span className="text-right font-mono text-sm">{percent(r.false_alarm_rate, 0)}</span>
+                </div>
+              ))}
+          </div>
+        ))}
       </div>
     </div>
   );
