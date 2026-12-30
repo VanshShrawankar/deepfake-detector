@@ -41,7 +41,6 @@ and an honest look at where such detectors break.
    all.
 4. **Not all cloning tools are alike.** It caught 82% of F5-TTS clones, 27% of Chatterbox and only 7% of
    Qwen3-TTS.
-
 5. **Training on those failures fixes most of them.** Version 2 trains on damaged audio, internet clips and modern
    clones, with speakers kept strictly apart, and may answer "unsure". The EER falls from 20.8% to 4.9% on held-out
    In-the-Wild speakers and from 48.1% to 5.6% on my 2026 fakes. On Chatterbox, a tool it never trained on, it

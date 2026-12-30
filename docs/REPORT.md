@@ -215,8 +215,9 @@ use would need a new collection that neither version has seen.
 
 ## 8. Running in the browser
 
-The model is exported to ONNX with 8-bit weights (135 MB). On 2,000 fixed clips the EER is unchanged from the
-original (3.4% on ASVspoof, 21.0% on In-the-Wild), and the verdict is the same for at least 99.7% of clips. The
+Each version is exported to ONNX with 8-bit weights (135 MB instead of 381 MB) and compared with the original on
+2,000 fixed clips. For both versions the EER is unchanged on ASVspoof and In-the-Wild, and the verdict is the same
+for at least 99.6% of clips. This only checks the export; section 6 has the real results. The
 site prepares audio exactly as in training, and an automated test compares the two. A 4-second window takes
 about 0.1 seconds on an Apple M3's graphics chip.
 

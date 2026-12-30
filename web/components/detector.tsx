@@ -243,7 +243,7 @@ export function Detector() {
             ))}
           </div>
           <p className="mt-3 text-sm text-muted">
-            Listen, guess, then check. Hand-picked to include some that fool version 1, so this isn&apos;t a
+            Listen, guess, then check. Hand-picked to include some that fool the detector, so this isn&apos;t a
             score. Voices from{" "}
             <a className="link" href="https://www.openslr.org/12/">LibriSpeech</a> (CC BY 4.0); clones made
             with Chatterbox and Qwen3-TTS.

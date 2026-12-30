@@ -30,9 +30,9 @@
 - [ ] Train `baseline_lfcc` and `main_wav2vec2` on the full data
 - [x] Train `main_wav2vec2_finetune` (version 1) on Kaggle and test it on In-the-Wild and robustness
 - [ ] Compare it with the frozen model
-- [ ] Train `main_wav2vec2_v2` on Kaggle and compare it with version 1
+- [x] Train `main_wav2vec2_v2` on Kaggle and compare it with version 1
 - [ ] Download In-the-Wild and WaveFake + LJSpeech; run `scripts/check_data.py`
-- [ ] Run `make finalize` when version 2 is trained (fills in every table)
+- [x] Run `make finalize` with version 2: exported, published and live
 - [x] Export and publish version 1, deploy the website (not announced until version 2)
 - [ ] Test the website in Safari, also on an iPhone
 - [x] Fill in the website's results for version 1 and the LinkedIn link
