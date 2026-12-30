@@ -279,36 +279,78 @@ To be filled in from `results/*.md` after full training.
 | Noise, 20 / 10 / 5 / 0 dB SNR | | |
 | Scam call (15 dB noise, then GSM) | | |
 
-## Website and API
+## Website
 
-`web/` is a Next.js site where anyone can upload or record a clip. It sends the clip to `api/`,
-which runs the model and returns the verdict with the highlighted spectrogram. The Gradio demo
-above needs neither.
+`web/` is a Next.js site where anyone can upload or record a clip of up to a minute. The model runs **in the
+visitor's browser**, on the graphics chip (WebGPU) or else the processor (WebAssembly). Nothing is
+uploaded, there are no analytics, and there is no server to pay for:
 
-### Run both locally
+| Part | Where | Cost |
+|---|---|---|
+| Website | Vercel, Hobby plan (non-commercial use) | free |
+| Model file | a public Hugging Face model repo | free |
+| Running the model | the visitor's device | free |
 
-Needs Node.js 20.9+ as well as the Python environment. In one terminal, from the repo root:
+The first check downloads the model; the browser then keeps it. Audio is prepared exactly as in
+training, in the same 4-second windows. Each window's score is shown on a timeline, and their average
+gives the verdict, with the same cutoff and "unsure" band as in Python.
+
+### Export and publish the model
 
 ```bash
-source .venv/bin/activate
-pip install -r api/requirements.txt
-MOCK_MODE=1 uvicorn api.main:app --port 8000                              # made-up results
-RUN_DIR=runs/main_wav2vec2_finetune uvicorn api.main:app --port 8000      # or: a trained model
+pip install -r requirements-export.txt
+python -m scripts.sample_in_the_wild        # once: a fixed 1,000-clip sample instead of all 8 GB
+python -m scripts.export_web_model --run runs/main_wav2vec2_finetune --version v1
+hf auth login                               # once, with a write token
+python -m scripts.publish_model --version v1
 ```
 
-In a second terminal:
+The export compares the smaller files with the original model on fixed clips from ASVspoof eval and
+In-the-Wild. It uses int8 (8-bit weights), or fp16 if int8 moves the EER by more than 0.5 percentage
+points on either. The model card is `cards/v1.md`.
+
+**To switch the site to version 2,** export and publish it as `v2`, with a card in `cards/v2.md`, then change
+one line in `web/lib/model.json`: `"version": "v2"`. Commit and push.
+
+### Run it locally
+
+Needs Node.js 20.9+.
 
 ```bash
 cd web
-cp .env.example .env.local     # points the site at http://localhost:8000
 npm install
 npm run dev                    # http://localhost:3000
 ```
 
-Mock mode needs no trained model. Its verdicts are invented, and the site and the picture both
-say so. A clip always gets the same mock verdict; try a few to see REAL, FAKE and sometimes UNSURE.
+To try an export before publishing it, serve its folder and point the site at it:
 
-### API
+```bash
+python -m scripts.serve_model --version v1                                   # from the repo root
+NEXT_PUBLIC_MODEL_URL=http://localhost:8001 npm run dev                      # from web/
+```
+
+### Deploy the site on Vercel
+
+1. Import this GitHub repo in Vercel and set **Root Directory** to `web`. No settings or keys are needed.
+2. At launch, set `launched: true` in `web/lib/site.ts`. Until then, search engines are asked to stay
+   away.
+
+### Update the content
+
+- **Results:** replace each `null` in `web/data/results.json` with a percentage, such as `2.9`,
+  from `results/*.md`. `null` shows as "Pending". Rename the online detectors to those you test.
+- **Name and links:** `web/lib/site.ts`. The LinkedIn link appears once `linkedin` is filled in.
+
+## Local API
+
+The website doesn't use this. `api/` offers the full Python model over HTTP on your own computer, with the
+highlighted spectrogram that the browser version leaves out.
+
+```bash
+pip install -r api/requirements.txt
+MOCK_MODE=1 uvicorn api.main:app --port 8000                              # made-up results
+RUN_DIR=runs/main_wav2vec2_finetune uvicorn api.main:app --port 8000      # or: a trained model
+```
 
 `POST /predict` takes one form field, `file`: WAV, MP3, M4A or WebM, up to 20 seconds and 10 MB.
 
@@ -338,59 +380,13 @@ or logged.
 | `ALLOWED_ORIGINS` | `http://localhost:3000`, `http://127.0.0.1:3000` | comma-separated sites allowed to call the API |
 | `DEVICE` | `cpu` | `cpu`, `cuda`, `mps` or `auto` |
 
-### Deploy the API as a free Hugging Face Space
-
-> **Cost:** free, with no card. Hugging Face now asks for a paid plan to create an ordinary CPU
-> Space, public or private ([docs](https://huggingface.co/docs/hub/spaces-overview)). The exception
-> is a [ZeroGPU Space](https://huggingface.co/docs/hub/spaces-zerogpu), which borrows a shared GPU
-> for a few seconds per clip. Free accounts may have two, once the email address is verified and the
-> account is over 30 days old.
-
-```bash
-hf auth login                      # once, with a token that has write access
-python -m scripts.deploy_space     # builds, uploads, waits until it answers, prints the address
-```
-
-**To change the live model,** edit the `MODEL_RUN` line at the top of `scripts/deploy_space.py` and
-run it again. The website needs no change.
-
-- **The Space is public:** anyone who finds it can use the API and download the model file.
-- **Free GPU time is limited each day.** When it runs out, or no GPU is free, the Space's own
-  processor does the work: slower, with the same model.
-- **It sleeps when unused,** so the first check after a quiet spell is slow.
-
-Any other host that builds a Dockerfile and has at least 2 GB of memory works too. It listens on
-`PORT`, or 7860 if unset:
+To run it in Docker (needs about 2 GB of memory):
 
 ```bash
 python -m scripts.build_space --run runs/main_wav2vec2_finetune   # or --mock; writes build/space
 docker build -t deepfake-detector-api build/space
 docker run -p 8000:7860 deepfake-detector-api
 ```
-
-### Deploy the site on Vercel
-
-The browser only talks to the site. The site's server passes clips on to the API and adds the access
-token, so the token never reaches the browser.
-
-1. Push this repo to GitHub, then import it in Vercel.
-2. Set **Root Directory** to `web`. Vercel detects the rest.
-3. Add the environment variables below, then redeploy.
-4. At launch, set `launched: true` in `web/lib/site.ts`. Until then, search engines are asked to stay
-   away.
-
-| Variable | Value |
-|---|---|
-| `API_URL` | the address that `deploy_space` printed |
-| `API_TOKEN` | leave out for a public Space. A private API needs a token that can read it |
-
-Vercel refuses requests over 4.5 MB, so the site shrinks bigger files in the browser first.
-
-### Update the content
-
-- **Results:** replace each `null` in `web/data/results.json` with a percentage, such as `2.9`,
-  from `results/*.md`. `null` shows as "Pending". Rename the online detectors to those you test.
-- **Name and links:** `web/lib/site.ts`. The LinkedIn link appears once `linkedin` is filled in.
 
 ## Extending
 

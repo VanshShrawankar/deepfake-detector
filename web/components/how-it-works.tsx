@@ -16,7 +16,7 @@ const steps = [
   },
   {
     title: "Verdict",
-    text: "The scores are averaged into real or fake, with a picture of what gave it away.",
+    text: "The scores are averaged into one verdict, with a timeline of each piece. It all happens on your device.",
     icon: "m4 13 5 5L20 6",
   },
 ];

@@ -1,11 +1,11 @@
-import type { Prediction } from "./api";
+import type { Prediction } from "./detector";
 
 export function confidenceLabel(confidence: number): string {
   return confidence > 0.99 ? "over 99%" : `${Math.round(confidence * 100)}%`;
 }
 
 /** What the result means, in everyday words. */
-export function explain({ verdict, leaning, confidence, windows }: Prediction): string[] {
+export function explain({ verdict, leaning, confidence, parts }: Prediction): string[] {
   const fake = leaning === "FAKE";
   const unsure = verdict === "UNSURE";
   const lines: string[] = [];
@@ -24,15 +24,18 @@ export function explain({ verdict, leaning, confidence, windows }: Prediction): 
       `The model found ${confidence < 0.9 ? "few" : "almost no"} traces of computer-made speech in this voice.`,
     );
   }
-  lines.push(
-    fake || unsure
-      ? "The orange areas in the picture pushed it most towards fake. They show what the model reacted to, not proof of tampering."
-      : "The picture still has some orange. Those areas looked the most fake, but not enough to change the verdict.",
-  );
-  if (windows > 1) {
+  if (parts.length > 1) {
+    const fakes = parts.filter((part) => part.leaning === "FAKE").length;
     lines.push(
-      `Your clip was checked in ${windows} pieces and the scores were averaged. The picture shows the most suspicious piece.`,
+      `Your clip was checked in ${parts.length} pieces and the scores were averaged. ${
+        fakes === 0 ? "None" : fakes === parts.length ? "All" : fakes
+      } of them ${fakes === 1 ? "leans" : "lean"} fake.`,
     );
+    if (fakes > 0 && fakes < parts.length) {
+      lines.push(
+        "The pieces don't all agree. That can happen by chance, or because only part of the clip is computer-made.",
+      );
+    }
   }
   lines.push(
     fake || unsure

@@ -15,7 +15,7 @@ from matplotlib.figure import Figure
 
 from explain.saliency import HOP, N_FFT, explain_prediction, plot_explanation
 from models.calibration import Calibration
-from models.inference import MIN_SECONDS, SILENCE_RMS, Prediction, Predictor
+from models.inference import MIN_SECONDS, SILENCE_RMS, Predictor
 
 BUSY_AFTER_SECONDS = 60
 
@@ -54,15 +54,12 @@ class ModelDetector:
         self.is_dummy = bool(self.predictor.cfg["is_dummy"])
         self._lock = threading.Lock()
 
-    def predict(self, wave: np.ndarray) -> Prediction:
-        return self.predictor.predict(wave)
-
     def analyse(self, wave: np.ndarray) -> Result:
         # One clip at a time: each explanation holds a second copy of the model.
         if not self._lock.acquire(timeout=BUSY_AFTER_SECONDS):
             raise Busy("The detector is busy. Please try again in a minute.")
         try:
-            prediction = self.predict(wave)
+            prediction = self.predictor.predict(wave)
             figure = explain_prediction(self.predictor, prediction)
         finally:
             self._lock.release()

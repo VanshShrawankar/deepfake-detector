@@ -1,18 +1,19 @@
-import { FriendlyError } from "./api";
-import { MAX_BYTES, MAX_SECONDS, UPLOAD_LIMIT } from "./limits";
+import { FriendlyError, SAMPLE_RATE } from "./detector";
+import { fileSampleRate, findProblem, MIN_SECONDS, mixToMono, resample } from "./preprocess";
 
 export const ACCEPT = ".wav,.mp3,.m4a,.webm,audio/wav,audio/mpeg,audio/mp4,audio/webm";
+export const MAX_SECONDS = 60;
+const MAX_BYTES = 50 * 1024 * 1024;
 const EXTENSIONS = /\.(wav|mp3|m4a|webm)$/i;
 const BARS = 96;
 
 export type Clip = {
   file: File;
-  /** What is sent: the file itself, or a smaller copy if it is big. */
-  upload: File;
   url: string;
-  /** Null when this browser can't decode the format; the server may still read it. */
-  seconds: number | null;
-  peaks: number[] | null;
+  seconds: number;
+  peaks: number[];
+  /** Mono at the detector's sample rate. */
+  wave: Float32Array;
 };
 
 export async function loadClip(file: File): Promise<Clip> {
@@ -23,59 +24,40 @@ export async function loadClip(file: File): Promise<Clip> {
   if (file.size > MAX_BYTES) {
     throw new FriendlyError(`That file is too big. The limit is ${MAX_BYTES / 1024 / 1024} MB.`);
   }
-  const audio = await decode(file);
-  if (audio && audio.duration > MAX_SECONDS + 1) {
+  const audio = await decode(await file.arrayBuffer());
+  if (audio.duration > MAX_SECONDS + 1) {
     throw new FriendlyError(
       `That clip is ${Math.round(audio.duration)} seconds long. Trim it to ${MAX_SECONDS} seconds or less.`,
     );
   }
-  let upload = file;
-  if (file.size > UPLOAD_LIMIT) {
-    if (!audio) throw new FriendlyError("That file is too big. Please use one under 4 MB.");
-    upload = toWav(audio);
+  const channels = Array.from({ length: audio.numberOfChannels }, (_, i) => audio.getChannelData(i));
+  const wave = resample(mixToMono(channels), audio.sampleRate, SAMPLE_RATE);
+  const problem = findProblem(wave, SAMPLE_RATE);
+  if (problem === "short") {
+    throw new FriendlyError(`That clip is too short. It needs at least ${MIN_SECONDS} seconds.`);
   }
+  if (problem === "silent") throw new FriendlyError("That clip is silent, so there's nothing to check.");
   return {
     file,
-    upload,
     url: URL.createObjectURL(file),
-    seconds: audio?.duration ?? null,
-    peaks: audio ? peaksOf(audio.getChannelData(0)) : null,
+    seconds: wave.length / SAMPLE_RATE,
+    peaks: peaksOf(wave),
+    wave,
   };
 }
 
-async function decode(file: File): Promise<AudioBuffer | null> {
-  // An offline context decodes without asking for the speakers.
-  const context = new OfflineAudioContext(1, 1, 16000);
-  try {
-    return await context.decodeAudioData(await file.arrayBuffer());
-  } catch {
-    return null;
+async function decode(data: ArrayBuffer): Promise<AudioBuffer> {
+  const rate = fileSampleRate(new Uint8Array(data)) ?? 48000;
+  for (const wanted of new Set([rate, 48000])) {
+    try {
+      // An offline context decodes without asking for the speakers. Decoding empties the
+      // buffer it is given, so it gets a copy.
+      return await new OfflineAudioContext(1, 1, wanted).decodeAudioData(data.slice(0));
+    } catch {
+      // Older browsers refuse some rates: try again with a common one.
+    }
   }
-}
-
-/** 16 kHz mono, 16 bit: the detector uses no more than that. 20 seconds take 0.6 MB. */
-function toWav(audio: AudioBuffer): File {
-  const channels = Array.from({ length: audio.numberOfChannels }, (_, c) => audio.getChannelData(c));
-  const view = new DataView(new ArrayBuffer(44 + audio.length * 2));
-  const text = (at: number, value: string) =>
-    [...value].forEach((char, i) => view.setUint8(at + i, char.charCodeAt(0)));
-  text(0, "RIFF");
-  view.setUint32(4, 36 + audio.length * 2, true);
-  text(8, "WAVEfmt ");
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true); // PCM
-  view.setUint16(22, 1, true); // mono
-  view.setUint32(24, audio.sampleRate, true);
-  view.setUint32(28, audio.sampleRate * 2, true);
-  view.setUint16(32, 2, true);
-  view.setUint16(34, 16, true);
-  text(36, "data");
-  view.setUint32(40, audio.length * 2, true);
-  for (let i = 0; i < audio.length; i++) {
-    const sample = channels.reduce((sum, channel) => sum + channel[i], 0) / channels.length;
-    view.setInt16(44 + i * 2, Math.round(Math.max(-1, Math.min(1, sample)) * 32767), true);
-  }
-  return new File([view.buffer as ArrayBuffer], "clip.wav", { type: "audio/wav" });
+  throw new FriendlyError("This browser can't read that file. It may be damaged. Try a WAV or MP3.");
 }
 
 /** Loudest sample in each bar, scaled so that the loudest bar is 1. */

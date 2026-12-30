@@ -22,8 +22,8 @@ const limits = [
     text: "Background noise, music, phone lines and very short clips all make a wrong answer more likely.",
   },
   {
-    title: "Your audio isn't stored",
-    text: "Clips are sent to the server, checked in memory and then dropped. They are never saved or used for training.",
+    title: "Your audio stays with you",
+    text: "The detector runs inside your browser. Clips are never uploaded, and this site has no trackers or analytics.",
   },
   {
     title: "Use it fairly",

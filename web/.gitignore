@@ -20,6 +20,9 @@
 # production
 /build
 
+# copied from node_modules by scripts/copy-ort.mjs
+/public/ort
+
 # misc
 .DS_Store
 *.pem
@@ -40,4 +43,3 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-!.env.example

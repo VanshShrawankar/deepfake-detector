@@ -1,6 +1,6 @@
-import Image from "next/image";
-import type { Prediction } from "@/lib/api";
+import type { Prediction } from "@/lib/detector";
 import { confidenceLabel, explain } from "@/lib/explain";
+import { Timeline } from "./timeline";
 
 const LOOKS = {
   REAL: { color: "text-real", icon: "m4 13 5 5L20 6" },
@@ -16,14 +16,9 @@ export function ResultCard({ result }: { result: Prediction }) {
     : `${result.verdict}, ${confidenceLabel(result.confidence)} confidence`;
   return (
     <div className="space-y-6">
-      {result.mock && (
+      {result.testOnly && (
         <p className="rounded-lg border border-line bg-page px-4 py-3 text-sm">
-          <strong>Demo mode:</strong> this result is made up. No trained model is connected yet.
-        </p>
-      )}
-      {result.is_dummy && (
-        <p className="rounded-lg border border-line bg-page px-4 py-3 text-sm">
-          <strong>Test model:</strong> it was trained on noise, so this verdict means nothing.
+          <strong>Test model:</strong> it is not the finished detector, so don&apos;t rely on this verdict.
         </p>
       )}
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
@@ -54,7 +49,7 @@ export function ResultCard({ result }: { result: Prediction }) {
         </p>
       </div>
 
-      <Meter fakeScore={result.fake_score} label={summary} />
+      <Meter fakeScore={result.fakeScore} label={summary} />
 
       <div className="max-w-prose space-y-3">
         {explain(result).map((line) => (
@@ -62,25 +57,12 @@ export function ResultCard({ result }: { result: Prediction }) {
         ))}
       </div>
 
-      <figure>
-        <Image
-          unoptimized
-          src={`data:image/png;base64,${result.spectrogram_png}`}
-          width={1170}
-          height={780}
-          alt="Two spectrograms of the clip. The lower one highlights in orange the areas that pushed the model towards fake."
-          className="h-auto w-full rounded-lg border border-line bg-white"
-        />
-        <figcaption className="mt-2 text-sm text-muted">
-          A spectrogram is a picture of sound: time runs left to right, and pitch goes from low to
-          high. Orange marks what looked fake.
-        </figcaption>
-      </figure>
+      <Timeline parts={result.parts} seconds={result.seconds} />
 
       <p className="text-sm text-muted">
-        Checked {result.duration_seconds.toFixed(1)} s of audio in{" "}
-        {(result.processing_ms / 1000).toFixed(1)} s. Raw score {result.score.toFixed(2)}; the
-        cutoff is {result.threshold.toFixed(2)}, and lower means more likely fake. Confidence is a
+        Checked {result.seconds.toFixed(1)} s of audio in {(result.ms / 1000).toFixed(1)} s on this
+        device&apos;s {result.backend === "webgpu" ? "graphics chip" : "processor"}. Raw score{" "}
+        {result.score.toFixed(2)}; the cutoff is {result.calibration.threshold.toFixed(2)}, and lower means more likely fake. Confidence is a
         rescaled score, not a true probability.
       </p>
     </div>

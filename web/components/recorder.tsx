@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { MAX_SECONDS } from "@/lib/limits";
-import type { Recording } from "@/lib/audio";
+import { MAX_SECONDS, type Recording } from "@/lib/audio";
 
 const BARS = 40;
 

@@ -1,0 +1,4 @@
+# Only for scripts/export_web_model.py, which turns a trained model into a file for the website.
+onnx>=1.17
+onnxscript>=0.5
+onnxruntime>=1.22   # first with 8-bit MatMulNBits

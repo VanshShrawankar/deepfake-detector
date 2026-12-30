@@ -27,7 +27,7 @@ export function ClipPlayer({ clip }: { clip: Clip }) {
         onEnded={() => setProgress(0)}
         onTimeUpdate={(e) =>
           // Recorded WebM files have no length of their own, so use the decoded one.
-          setProgress(clip.seconds ? e.currentTarget.currentTime / clip.seconds : 0)
+          setProgress(e.currentTarget.currentTime / clip.seconds)
         }
       />
       <button
@@ -42,18 +42,10 @@ export function ClipPlayer({ clip }: { clip: Clip }) {
         </svg>
       </button>
       <div className="min-w-0 flex-1">
-        {clip.peaks ? (
-          <Waveform peaks={clip.peaks} progress={progress} />
-        ) : (
-          <p className="text-sm text-muted">
-            This browser can&apos;t preview the file, but you can still check it.
-          </p>
-        )}
+        <Waveform peaks={clip.peaks} progress={progress} />
         <p className="mt-1 flex justify-between gap-4 text-sm text-muted">
           <span className="truncate">{clip.file.name}</span>
-          {clip.seconds !== null && (
-            <span className="shrink-0 tabular-nums">{clip.seconds.toFixed(1)} s</span>
-          )}
+          <span className="shrink-0 tabular-nums">{clip.seconds.toFixed(1)} s</span>
         </p>
       </div>
     </div>

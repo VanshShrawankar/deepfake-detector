@@ -18,6 +18,8 @@
 - [x] 14. Version 2: augmentation, more datasets split by speaker, cutoff with an "unsure" band,
       before/after comparison and its notebook (`notebooks/train_v2_kaggle.ipynb`)
 - [x] 15. Notebook that builds a set of modern cloned voices (`notebooks/make_fakes_kaggle.ipynb`)
+- [x] 16. The website runs the model in the visitor's browser: ONNX export with an EER check, model
+      publisher and card, timeline of scores (`scripts/export_web_model.py`, `web/`)
 
 ## Pending (needs the real corpora)
 - [x] Download ASVspoof 2019 LA and check it
@@ -28,7 +30,7 @@
 - [ ] Train `main_wav2vec2_v2` on Kaggle and compare it with version 1
 - [ ] Download In-the-Wild and WaveFake + LJSpeech; run `scripts/check_data.py`
 - [ ] Run the three reports and fill in the README tables
-- [ ] Deploy the API and website; fill in `web/data/results.json` and the LinkedIn link
+- [ ] Export and publish version 1, deploy the website; fill in `web/data/results.json` and the LinkedIn link
 - [ ] Fine-tune XLS-R on a cloud GPU (`main_xlsr_finetune`; not run yet)
 
 ## Ideas for later

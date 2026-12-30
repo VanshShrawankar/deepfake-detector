@@ -6,7 +6,7 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   // Override default ignores of eslint-config-next.
-  globalIgnores([
+  globalIgnores(["public/ort/**", 
     // Default ignores of eslint-config-next:
     ".next/**",
     "out/**",

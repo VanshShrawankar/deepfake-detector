@@ -1,46 +1,46 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { FriendlyError, health, predict, type Prediction } from "@/lib/api";
-import { ACCEPT, loadClip, startRecording, type Clip, type Recording } from "@/lib/audio";
-import { MAX_SECONDS } from "@/lib/limits";
+import {
+  ACCEPT,
+  loadClip,
+  MAX_SECONDS,
+  startRecording,
+  type Clip,
+  type Recording,
+} from "@/lib/audio";
+import {
+  check,
+  FriendlyError,
+  MODEL_URL,
+  onStatus,
+  prepare,
+  type Prediction,
+  type Status,
+} from "@/lib/detector";
 import { ClipPlayer } from "./clip-player";
+import { Progress } from "./progress";
 import { Recorder } from "./recorder";
 import { ResultCard } from "./result-card";
-
-const SLOW_AFTER_MS = 6000;
 
 export function Detector() {
   const [clip, setClip] = useState<Clip | null>(null);
   const [recording, setRecording] = useState<Recording | null>(null);
   const [starting, setStarting] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [slow, setSlow] = useState(false);
+  const [status, setStatus] = useState<Status>({ step: "idle" });
   const [result, setResult] = useState<Prediction | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
-  const [mock, setMock] = useState(false);
-  const [connected, setConnected] = useState(true);
 
   const input = useRef<HTMLInputElement>(null);
   const resultBox = useRef<HTMLDivElement>(null);
-  const request = useRef<AbortController | null>(null);
   const live = useRef<Recording | null>(null);
   const latest = useRef(0); // number of the newest clip, so a slower older one can't replace it
 
-  useEffect(() => {
-    const controller = new AbortController();
-    void health(controller.signal).then((status) => {
-      if (!status) return;
-      setMock(status.mock);
-      setConnected(status.connected);
-    });
-    return () => {
-      controller.abort();
-      request.current?.abort();
-      live.current?.stop(); // turns the microphone off
-    };
-  }, []);
+  useEffect(() => onStatus(setStatus), []);
+
+  useEffect(() => () => live.current?.stop(), []); // turns the microphone off
 
   useEffect(() => {
     if (clip) return () => URL.revokeObjectURL(clip.url);
@@ -57,7 +57,6 @@ export function Detector() {
   }
 
   function reset() {
-    request.current?.abort();
     latest.current += 1;
     setClip(null);
     setResult(null);
@@ -71,8 +70,9 @@ export function Detector() {
     const id = latest.current;
     try {
       const loaded = await loadClip(file);
-      if (id === latest.current) setClip(loaded);
-      else URL.revokeObjectURL(loaded.url);
+      if (id !== latest.current) return URL.revokeObjectURL(loaded.url);
+      setClip(loaded);
+      prepare();
     } catch (problem) {
       if (id === latest.current) showError(problem);
     }
@@ -98,37 +98,27 @@ export function Detector() {
 
   async function analyse() {
     if (!clip) return;
-    const controller = new AbortController();
-    request.current = controller;
+    const id = latest.current;
     setBusy(true);
-    setSlow(false);
     setError(null);
     setResult(null);
-    const timer = setTimeout(() => setSlow(true), SLOW_AFTER_MS);
     try {
-      const prediction = await predict(clip.upload, controller.signal);
-      if (!controller.signal.aborted) setResult(prediction);
+      const prediction = await check(clip.wave);
+      if (id === latest.current) setResult(prediction);
     } catch (problem) {
-      if (!controller.signal.aborted) showError(problem);
+      if (id === latest.current) showError(problem);
     } finally {
-      clearTimeout(timer);
-      if (request.current === controller) setBusy(false);
+      if (id === latest.current) setBusy(false);
     }
   }
 
   return (
     <div className="rounded-2xl border border-line bg-surface p-5 sm:p-8">
-      {!connected && (
+      {!MODEL_URL && (
         <p className="mb-5 rounded-lg border border-line bg-page px-4 py-3 text-sm">
           The detector isn&apos;t connected yet, so clips can&apos;t be checked. Please come back soon.
         </p>
       )}
-      {mock && !result && (
-        <p className="mb-5 rounded-lg border border-line bg-page px-4 py-3 text-sm">
-          <strong>Demo mode:</strong> results are made up until a trained model is connected.
-        </p>
-      )}
-
       {/* Outside the drop area, so choosing another clip works from every state. */}
       <input
         ref={input}
@@ -198,20 +188,19 @@ export function Detector() {
             </button>
           </div>
           <p className="text-sm text-muted">
-            WAV, MP3, M4A or WebM, up to {MAX_SECONDS} seconds. Your audio isn&apos;t stored.
+            WAV, MP3, M4A or WebM, up to {MAX_SECONDS} seconds. Your audio never leaves this device.
           </p>
         </div>
       )}
 
-      <div aria-live="polite">
-        {busy && (
-          <p className="mt-5 text-muted">
-            {slow
-              ? "Still working. If nobody has used the detector for a while, it can take a minute or two to wake up."
-              : "Listening to your clip…"}
-          </p>
-        )}
-      </div>
+      {(busy || status.step === "download") && (
+        <div className="mt-5">
+          <Progress status={status} />
+        </div>
+      )}
+      <p className="sr-only" aria-live="polite">
+        {busy && "Checking your clip"}
+      </p>
       {error && (
         <p role="alert" className="mt-5 rounded-lg border border-fake px-4 py-3">
           {error}
