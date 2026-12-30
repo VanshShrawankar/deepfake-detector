@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AllNumbers, TestSets } from "@/components/results-charts";
+import { Caveats, CloningTools } from "@/components/tools-and-caveats";
 import { find, outOf100, percent, results, v2Done, type Test } from "@/lib/results";
 import { site } from "@/lib/site";
 
@@ -163,6 +164,7 @@ export default function Research() {
                     </span>
                   ) : null,
                 )}
+                The small change on ASVspoof could be luck; the other two are far larger than that.
               </p>
             ) : (
               <p>
@@ -173,6 +175,13 @@ export default function Research() {
             )}
             <div className="text-base">
               <TestSets stacked />
+              {v2Done && (
+                <div className="mt-10">
+                  <h3 className="mb-2 text-xl font-semibold">One cloning tool at a time</h3>
+                  <p className="mb-5 text-muted">Error rate (EER) on my 2026 fakes.</p>
+                  <CloningTools stacked />
+                </div>
+              )}
               <div className="mt-6">
                 <AllNumbers />
               </div>
@@ -180,13 +189,13 @@ export default function Research() {
           </Part>
 
           <Part id="limitations" title="Limitations">
+            {v2Done && <Caveats />}
             <ul className="list-disc space-y-3 pl-6 marker:text-accent">
               <li>The test speech is mostly English. Other languages and children&apos;s voices are untested.</li>
               <li>
                 Benchmarks have shortcuts, such as the length of silences, so a low error rate there is weak
                 evidence by itself.
               </li>
-              <li>My own test set is small: 24 test speakers and three cloning tools.</li>
               <li>
                 Version 2 practises on the same kinds of damage it is tested on, which flatters it. White noise
                 was left out of its training as a fairer check.

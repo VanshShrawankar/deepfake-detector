@@ -96,6 +96,20 @@ def caught(labels, scores, attacks, threshold: float) -> dict[str, float]:
             for name in sorted(set(attacks[labels == FAKE]))}
 
 
+def by_tool(labels, scores, attacks, calibration: dict) -> dict[str, dict]:
+    """Each voice-cloning model's fakes against all the real clips of the same test."""
+    band = (calibration["unsure_low"], calibration["unsure_high"])
+    out = {}
+    for name in sorted(set(attacks[labels == FAKE])):
+        keep = (labels == REAL) | (attacks == name)
+        m = compute_metrics(labels[keep], scores[keep], calibration["threshold"], bootstrap=1000, seed=42)
+        fakes = scores[attacks == name]
+        out[str(name)] = {"clips": len(fakes), "eer": m["eer"], "eerLow": m["eer_ci_low"],
+                          "eerHigh": m["eer_ci_high"], "missedFakes": m["missed_fake_rate"],
+                          "unsure": float(((fakes > band[0]) & (fakes < band[1])).mean())}
+    return out
+
+
 def thin(labels: np.ndarray, scores: np.ndarray) -> dict:
     """Evenly spaced quantiles, which keep the shape of each class."""
     out = {}
@@ -124,6 +138,7 @@ def from_v1_tests(tests: Path) -> tuple[dict, dict]:
                                         seed=42, unsure=band))
         if stem == V1_FILES["my_fakes"]:
             found["caught"] = caught(labels, scores, attacks, calibration.threshold)
+            found["tools"] = by_tool(labels, scores, attacks, calibration.to_dict())
         return found, thin(labels, scores)
 
     found = {key: one(stem, held_out if key == "in_the_wild" else None)
@@ -154,6 +169,8 @@ def from_comparison(folder: Path) -> tuple[dict, dict]:
                     out[key] = (summary(row), thin(labels, scores))
                     if test == TESTS["my_fakes"][0]:
                         out[key][0]["caught"] = caught(labels, scores, attacks, row["threshold"])
+                        out[key][0]["tools"] = by_tool(labels, scores, attacks,
+                                                       report["calibration"][variant])
                     break
             else:
                 raise FileNotFoundError(f"No score file in {folder} matches the {variant} results "
@@ -163,6 +180,11 @@ def from_comparison(folder: Path) -> tuple[dict, dict]:
     found = {key: one(name) for key, (name, *_) in TESTS.items()}
     damage = {key: one(f"robustness_{key}") for key in CONDITIONS}
     calibration = report["calibration"]
+    for group, name in [(v, TESTS[k][0]) for k, v in found.items() if v] + [
+            (v, f"robustness_{k}") for k, v in damage.items() if v]:
+        low, high = (rows[name, "after"].get(f"eer_change_ci_{side}") for side in ("low", "high"))
+        if low is not None:  # an interval that includes 0 may be luck
+            group["v2"][0]["eerChange"] = [float(low), float(high)]
     versions = {"v1": version(calibration["before"], "Version 1"),
                 "v2": version(calibration["after"], "Version 2")}
     return build(versions, {k: v for k, v in found.items() if v},

@@ -8,8 +8,11 @@
       "unsureHigh": -12.212602
     },
     "v2": {
-      "status": "training",
-      "name": "Version 2"
+      "status": "done",
+      "name": "Version 2",
+      "cutoff": -3.666376,
+      "unsureLow": -9.918359,
+      "unsureHigh": 2.585606
     }
   },
   "tests": [
@@ -28,7 +31,21 @@
         "falseAlarms": 0.002175,
         "unsure": 0.0
       },
-      "v2": null
+      "v2": {
+        "real": 7355,
+        "fake": 63882,
+        "eer": 0.029506,
+        "eerLow": 0.027345,
+        "eerHigh": 0.031681,
+        "auc": 0.996425,
+        "missedFakes": 0.062944,
+        "falseAlarms": 0.010061,
+        "unsure": 0.059562,
+        "eerChange": [
+          -0.004443,
+          0.000233
+        ]
+      }
     },
     {
       "id": "in_the_wild",
@@ -45,7 +62,21 @@
         "falseAlarms": 0.56165,
         "unsure": 0.0
       },
-      "v2": null
+      "v2": {
+        "real": 6618,
+        "fake": 2408,
+        "eer": 0.048546,
+        "eerLow": 0.043637,
+        "eerHigh": 0.05405,
+        "auc": 0.992706,
+        "missedFakes": 0.07392,
+        "falseAlarms": 0.016017,
+        "unsure": 0.053069,
+        "eerChange": [
+          -0.169274,
+          -0.151249
+        ]
+      }
     },
     {
       "id": "my_fakes",
@@ -65,9 +96,80 @@
           "chatterbox": 0.266667,
           "f5": 0.816667,
           "qwen3": 0.066667
+        },
+        "tools": {
+          "chatterbox": {
+            "clips": 120,
+            "eer": 0.508333,
+            "eerLow": 0.458333,
+            "eerHigh": 0.548646,
+            "missedFakes": 0.733333,
+            "unsure": 0.0
+          },
+          "f5": {
+            "clips": 120,
+            "eer": 0.25,
+            "eerLow": 0.208299,
+            "eerHigh": 0.291667,
+            "missedFakes": 0.183333,
+            "unsure": 0.0
+          },
+          "qwen3": {
+            "clips": 120,
+            "eer": 0.591667,
+            "eerLow": 0.55,
+            "eerHigh": 0.640312,
+            "missedFakes": 0.933333,
+            "unsure": 0.0
+          }
         }
       },
-      "v2": null
+      "v2": {
+        "real": 360,
+        "fake": 360,
+        "eer": 0.055556,
+        "eerLow": 0.041667,
+        "eerHigh": 0.075,
+        "auc": 0.984306,
+        "missedFakes": 0.066667,
+        "falseAlarms": 0.05,
+        "unsure": 0.083333,
+        "caught": {
+          "chatterbox": 0.975,
+          "f5": 0.975,
+          "qwen3": 0.85
+        },
+        "tools": {
+          "chatterbox": {
+            "clips": 120,
+            "eer": 0.033333,
+            "eerLow": 0.016667,
+            "eerHigh": 0.058333,
+            "missedFakes": 0.025,
+            "unsure": 0.075
+          },
+          "f5": {
+            "clips": 120,
+            "eer": 0.026389,
+            "eerLow": 0.015243,
+            "eerHigh": 0.052778,
+            "missedFakes": 0.025,
+            "unsure": 0.033333
+          },
+          "qwen3": {
+            "clips": 120,
+            "eer": 0.083333,
+            "eerLow": 0.058299,
+            "eerHigh": 0.116667,
+            "missedFakes": 0.15,
+            "unsure": 0.166667
+          }
+        },
+        "eerChange": [
+          -0.458368,
+          -0.380486
+        ]
+      }
     }
   ],
   "robustness": [
@@ -86,7 +188,21 @@
         "falseAlarms": 0.0,
         "unsure": 0.0
       },
-      "v2": null
+      "v2": {
+        "real": 1032,
+        "fake": 8968,
+        "eer": 0.028212,
+        "eerLow": 0.023219,
+        "eerHigh": 0.034671,
+        "auc": 0.996244,
+        "missedFakes": 0.063559,
+        "falseAlarms": 0.010659,
+        "unsure": 0.058,
+        "eerChange": [
+          -0.009587,
+          0.003781
+        ]
+      }
     },
     {
       "id": "resample_8k",
@@ -103,7 +219,21 @@
         "falseAlarms": 0.028101,
         "unsure": 0.0
       },
-      "v2": null
+      "v2": {
+        "real": 1032,
+        "fake": 8968,
+        "eer": 0.042616,
+        "eerLow": 0.037288,
+        "eerHigh": 0.047718,
+        "auc": 0.992924,
+        "missedFakes": 0.101695,
+        "falseAlarms": 0.006783,
+        "unsure": 0.1237,
+        "eerChange": [
+          0.005859,
+          0.018737
+        ]
+      }
     },
     {
       "id": "g711_alaw_8k",
@@ -120,7 +250,21 @@
         "falseAlarms": 0.07655,
         "unsure": 0.0
       },
-      "v2": null
+      "v2": {
+        "real": 1032,
+        "fake": 8968,
+        "eer": 0.053186,
+        "eerLow": 0.044587,
+        "eerHigh": 0.059607,
+        "auc": 0.990083,
+        "missedFakes": 0.104483,
+        "falseAlarms": 0.012597,
+        "unsure": 0.124,
+        "eerChange": [
+          0.002955,
+          0.019392
+        ]
+      }
     },
     {
       "id": "gsm_8k",
@@ -137,7 +281,21 @@
         "falseAlarms": 0.606589,
         "unsure": 0.0
       },
-      "v2": null
+      "v2": {
+        "real": 1032,
+        "fake": 8968,
+        "eer": 0.060853,
+        "eerLow": 0.054756,
+        "eerHigh": 0.066662,
+        "auc": 0.987169,
+        "missedFakes": 0.077609,
+        "falseAlarms": 0.03876,
+        "unsure": 0.1153,
+        "eerChange": [
+          -0.05029,
+          -0.032266
+        ]
+      }
     },
     {
       "id": "opus_voip",
@@ -154,7 +312,21 @@
         "falseAlarms": 0.331395,
         "unsure": 0.0
       },
-      "v2": null
+      "v2": {
+        "real": 1032,
+        "fake": 8968,
+        "eer": 0.051381,
+        "eerLow": 0.04289,
+        "eerHigh": 0.056256,
+        "auc": 0.990455,
+        "missedFakes": 0.079393,
+        "falseAlarms": 0.024225,
+        "unsure": 0.1093,
+        "eerChange": [
+          -0.033915,
+          -0.017027
+        ]
+      }
     },
     {
       "id": "mp3_low",
@@ -166,12 +338,26 @@
         "eer": 0.1416,
         "eerLow": 0.132535,
         "eerHigh": 0.149212,
-        "auc": 0.933288,
+        "auc": 0.933287,
         "missedFakes": 0.023863,
         "falseAlarms": 0.594961,
         "unsure": 0.0
       },
-      "v2": null
+      "v2": {
+        "real": 1032,
+        "fake": 8968,
+        "eer": 0.073619,
+        "eerLow": 0.064229,
+        "eerHigh": 0.085311,
+        "auc": 0.97977,
+        "missedFakes": 0.144068,
+        "falseAlarms": 0.033915,
+        "unsure": 0.2343,
+        "eerChange": [
+          -0.076859,
+          -0.056247
+        ]
+      }
     },
     {
       "id": "noise_20db",
@@ -188,7 +374,21 @@
         "falseAlarms": 0.0,
         "unsure": 0.0
       },
-      "v2": null
+      "v2": {
+        "real": 1032,
+        "fake": 8968,
+        "eer": 0.037963,
+        "eerLow": 0.03292,
+        "eerHigh": 0.044149,
+        "auc": 0.992917,
+        "missedFakes": 0.053078,
+        "falseAlarms": 0.023256,
+        "unsure": 0.0722,
+        "eerChange": [
+          -0.051171,
+          -0.030004
+        ]
+      }
     },
     {
       "id": "noise_10db",
@@ -205,7 +405,21 @@
         "falseAlarms": 0.0,
         "unsure": 0.0
       },
-      "v2": null
+      "v2": {
+        "real": 1032,
+        "fake": 8968,
+        "eer": 0.049408,
+        "eerLow": 0.043765,
+        "eerHigh": 0.059049,
+        "auc": 0.98737,
+        "missedFakes": 0.080731,
+        "falseAlarms": 0.026163,
+        "unsure": 0.1624,
+        "eerChange": [
+          -0.105084,
+          -0.080242
+        ]
+      }
     },
     {
       "id": "noise_5db",
@@ -222,7 +436,21 @@
         "falseAlarms": 0.0,
         "unsure": 0.0
       },
-      "v2": null
+      "v2": {
+        "real": 1032,
+        "fake": 8968,
+        "eer": 0.076467,
+        "eerLow": 0.069705,
+        "eerHigh": 0.087717,
+        "auc": 0.974317,
+        "missedFakes": 0.117752,
+        "falseAlarms": 0.053295,
+        "unsure": 0.3602,
+        "eerChange": [
+          -0.104854,
+          -0.079533
+        ]
+      }
     },
     {
       "id": "noise_0db",
@@ -239,7 +467,21 @@
         "falseAlarms": 0.0,
         "unsure": 0.0
       },
-      "v2": null
+      "v2": {
+        "real": 1032,
+        "fake": 8968,
+        "eer": 0.181201,
+        "eerLow": 0.166629,
+        "eerHigh": 0.192869,
+        "auc": 0.908129,
+        "missedFakes": 0.243756,
+        "falseAlarms": 0.128876,
+        "unsure": 0.7846,
+        "eerChange": [
+          -0.058941,
+          -0.028075
+        ]
+      }
     },
     {
       "id": "scam_call",
@@ -256,7 +498,52 @@
         "falseAlarms": 0.0,
         "unsure": 0.0
       },
-      "v2": null
+      "v2": {
+        "real": 1032,
+        "fake": 8968,
+        "eer": 0.064147,
+        "eerLow": 0.058072,
+        "eerHigh": 0.073092,
+        "auc": 0.981833,
+        "missedFakes": 0.152654,
+        "falseAlarms": 0.011628,
+        "unsure": 0.2659,
+        "eerChange": [
+          -0.105563,
+          -0.082212
+        ]
+      }
+    },
+    {
+      "id": "white_noise_10db",
+      "title": "Hiss",
+      "about": "White noise, which version 2 never practised on.",
+      "v1": {
+        "real": 1032,
+        "fake": 8968,
+        "eer": 0.148336,
+        "eerLow": 0.141432,
+        "eerHigh": 0.157922,
+        "auc": 0.924241,
+        "missedFakes": 0.999665,
+        "falseAlarms": 0.0,
+        "unsure": 0.0
+      },
+      "v2": {
+        "real": 1032,
+        "fake": 8968,
+        "eer": 0.068036,
+        "eerLow": 0.061929,
+        "eerHigh": 0.077453,
+        "auc": 0.980023,
+        "missedFakes": 0.020071,
+        "falseAlarms": 0.177326,
+        "unsure": 0.0845,
+        "eerChange": [
+          -0.090576,
+          -0.069711
+        ]
+      }
     }
   ]
 }

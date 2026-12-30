@@ -15,7 +15,7 @@ and an honest look at where such detectors break.
 ![The website's home page](docs/images/home.png)
 
 <!-- status:start (scripts/update_docs.py) -->
-> **Status:** version 1 is live. Version 2 is training; its columns fill in when it is done.
+> **Status:** version 2 is trained and live. Both versions were tested on exactly the same clips.
 <!-- status:end -->
 
 ## What it does
@@ -42,47 +42,75 @@ and an honest look at where such detectors break.
 4. **Not all cloning tools are alike.** It caught 82% of F5-TTS clones, 27% of Chatterbox and only 7% of
    Qwen3-TTS.
 
-Version 2 is built around these findings: it trains on damaged audio, internet clips and modern clones, with
-speakers kept strictly apart, and it may answer "unsure".
+5. **Training on those failures fixes most of them.** Version 2 trains on damaged audio, internet clips and modern
+   clones, with speakers kept strictly apart, and may answer "unsure". The EER falls from 20.8% to 4.9% on held-out
+   In-the-Wild speakers and from 48.1% to 5.6% on my 2026 fakes. On Chatterbox, a tool it never trained on, it
+   falls from 50.8% to 3.3%. False alarms after a 2G call fall from 61% to 4%.
+6. **It isn't solved.** Version 2 still misses 6 to 7% of fakes, is slightly worse on clean phone sound, and hasn't
+   been tested on a truly new source. [More below](#read-these-numbers-with-care).
 
 ## Results
 
 EER is the point where missed fakes and false alarms are equally common; lower is better. Missed fakes and
 false alarms are at the one cutoff the detector really uses, which was chosen on validation clips.
-Both versions get exactly the same clips, and neither has heard the In-the-Wild and 2026 speakers in training.
+Both versions get exactly the same clips, and neither has heard these In-the-Wild and 2026 speakers in training.
 
 <!-- summary:start (scripts/update_docs.py) -->
-Version 1 is good on the benchmark it was built for and close to guessing on voices cloned with 2026 tools. Version 2 is trained to close that gap.
+- **ASVspoof 2019:** EER 3.2% to 3.0% (too small a change to rule out luck); version 2 is unsure about 6.0% of clips.
+- **In-the-Wild:** EER 20.8% to 4.9% (better); version 2 is unsure about 5.3% of clips.
+- **My 2026 fakes:** EER 48.1% to 5.6% (better); version 2 is unsure about 8.3% of clips.
 <!-- summary:end -->
 
 <!-- tests:start (scripts/update_docs.py) -->
-| Test | EER v1 | EER v2 | Missed fakes v1 | Missed fakes v2 | False alarms v1 | False alarms v2 |
-|---|--:|--:|--:|--:|--:|--:|
-| ASVspoof 2019 | 3.2% | *training* | 11.7% | *training* | 0.2% | *training* |
-| In-the-Wild | 20.8% | *training* | 4.2% | *training* | 56.2% | *training* |
-| My 2026 fakes | 48.1% | *training* | 61.7% | *training* | 31.9% | *training* |
+| Test | EER v1 | EER v2 | Missed fakes v1 | Missed fakes v2 | False alarms v1 | False alarms v2 | Unsure v2 |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| ASVspoof 2019 | 3.2% | 3.0% | 11.7% | 6.3% | 0.2% | 1.0% | 6.0% |
+| In-the-Wild | 20.8% | 4.9% | 4.2% | 7.4% | 56.2% | 1.6% | 5.3% |
+| My 2026 fakes | 48.1% | 5.6% | 61.7% | 6.7% | 31.9% | 5.0% | 8.3% |
 <!-- tests:end -->
+
+My 2026 fakes, one cloning tool at a time, each against the same 360 real clips:
+
+<!-- tools:start (scripts/update_docs.py) -->
+| Cloning tool | Clones | EER v1 | EER v2 [95% interval] | Missed v1 | Missed v2 | Unsure v2 |
+|---|--:|--:|--:|--:|--:|--:|
+| Chatterbox (**never trained on**) | 120 | 50.8% | 3.3% [1.7, 5.8] | 73.3% | 2.5% | 7.5% |
+| F5-TTS | 120 | 25.0% | 2.6% [1.5, 5.3] | 18.3% | 2.5% | 3.3% |
+| Qwen3-TTS | 120 | 59.2% | 8.3% [5.8, 11.7] | 93.3% | 15.0% | 16.7% |
+<!-- tools:end -->
 
 The same ASVspoof clips, damaged on purpose:
 
 <!-- robustness:start (scripts/update_docs.py) -->
-| Test | EER v1 | EER v2 | Missed fakes v1 | Missed fakes v2 | False alarms v1 | False alarms v2 |
-|---|--:|--:|--:|--:|--:|--:|
-| Undamaged | 3.2% | *training* | 12.4% | *training* | 0.0% | *training* |
-| Phone-quality sound | 3.0% | *training* | 3.2% | *training* | 2.8% | *training* |
-| Landline call | 4.2% | *training* | 2.3% | *training* | 7.7% | *training* |
-| 2G mobile call | 10.3% | *training* | 0.5% | *training* | 60.7% | *training* |
-| Internet call | 7.7% | *training* | 0.5% | *training* | 33.1% | *training* |
-| Low-quality MP3 | 14.2% | *training* | 2.4% | *training* | 59.5% | *training* |
-| Light noise | 7.8% | *training* | 65.3% | *training* | 0.0% | *training* |
-| Clear noise | 14.4% | *training* | 96.7% | *training* | 0.0% | *training* |
-| Loud noise | 17.2% | *training* | 100.0% | *training* | 0.0% | *training* |
-| Noise as loud as the voice | 22.4% | *training* | 100.0% | *training* | 0.0% | *training* |
-| Scam call | 15.7% | *training* | 56.0% | *training* | 0.0% | *training* |
+| Test | EER v1 | EER v2 | Missed fakes v1 | Missed fakes v2 | False alarms v1 | False alarms v2 | Unsure v2 |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| Undamaged | 3.2% | 2.8% | 12.4% | 6.4% | 0.0% | 1.1% | 5.8% |
+| Phone-quality sound | 3.0% | 4.3% | 3.2% | 10.2% | 2.8% | 0.7% | 12.4% |
+| Landline call | 4.2% | 5.3% | 2.3% | 10.4% | 7.7% | 1.3% | 12.4% |
+| 2G mobile call | 10.3% | 6.1% | 0.5% | 7.8% | 60.7% | 3.9% | 11.5% |
+| Internet call | 7.7% | 5.1% | 0.5% | 7.9% | 33.1% | 2.4% | 10.9% |
+| Low-quality MP3 | 14.2% | 7.4% | 2.4% | 14.4% | 59.5% | 3.4% | 23.4% |
+| Light noise | 7.8% | 3.8% | 65.3% | 5.3% | 0.0% | 2.3% | 7.2% |
+| Clear noise | 14.4% | 4.9% | 96.7% | 8.1% | 0.0% | 2.6% | 16.2% |
+| Loud noise | 17.2% | 7.6% | 100.0% | 11.8% | 0.0% | 5.3% | 36.0% |
+| Noise as loud as the voice | 22.4% | 18.1% | 100.0% | 24.4% | 0.0% | 12.9% | 78.5% |
+| Scam call | 15.7% | 6.4% | 56.0% | 15.3% | 0.0% | 1.2% | 26.6% |
+| Hiss | 14.8% | 6.8% | 100.0% | 2.0% | 0.0% | 17.7% | 8.5% |
 <!-- robustness:end -->
 
 The In-the-Wild row covers the 16 speakers held out for this comparison. On all 54 speakers, version 1's
 EER is 23.5%. Confidence intervals and more tables are in the [report](docs/REPORT.md).
+
+### Read these numbers with care
+
+<!-- caveats:start (scripts/update_docs.py) -->
+- **In-the-Wild is no longer a new source for version 2.** It trained on 33 other speakers from the same collection. The test speakers were held out, but the recordings come from the same source, so expect worse results on audio from somewhere else. Version 1 never saw any of it.
+- **The In-the-Wild test has only 16 speakers.** The 95% intervals cover the luck of which clips were tested, not which speakers.
+- **My 2026 fakes were all made the same way,** in training and in the test. Only the speakers are new, and for Chatterbox also the cloning tool.
+- **About one point worse on clean phone sound.** The EER went from 3.0% to 4.3% with plain 8 kHz sound, and from 4.2% to 5.3% after a landline call (G.711).
+- **Noise as loud as the voice (0 dB) is still hard.** EER 22.4% to 18.1%, and version 2 is unsure about 78.5% of those clips.
+- **The 2% goal for missed fakes was not met on the tests.** The cutoff misses under 2% on validation clips, but 6 to 7% on the three test sets. I did not move it afterwards, because that would be tuning on test data.
+<!-- caveats:end -->
 
 ## How it works
 

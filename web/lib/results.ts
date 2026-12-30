@@ -18,6 +18,13 @@ export type Measured = {
   unsure: number | null;
   /** Share of fakes caught, for each voice-cloning model. */
   caught?: Record<string, number>;
+  /** Each voice-cloning model's clones against all real clips of the test. */
+  tools?: Record<
+    string,
+    { clips: number; eer: number; eerLow: number | null; eerHigh: number | null; missedFakes: number; unsure: number }
+  >;
+  /** 95% range of the change in EER since version 1. */
+  eerChange?: [number, number];
 };
 export type Test = {
   id: string;

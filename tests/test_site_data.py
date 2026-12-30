@@ -10,6 +10,7 @@ from data.adapters import FAKE, REAL
 from data.splits import is_test_only
 from eval.metrics import compute_metrics
 from scripts.build_site_data import CONDITIONS, build, from_comparison, thin, write
+from scripts.update_docs import blocks, caveats, tools_table
 from utils.config import REPO_ROOT
 
 
@@ -51,6 +52,29 @@ def test_comparison_becomes_chart_data(tmp_path):
     write(results, scores, tmp_path)
     written = (tmp_path / "web/public/data/scores.json").read_text()
     assert "speaker" not in written and set(json.loads(written)) == {"in_the_wild", "my_fakes", "gsm_8k"}
+
+
+def test_each_cloning_tool_is_compared_with_all_real_clips(tmp_path):
+    make_comparison(tmp_path, ["generated_fakes_test"])
+    results, _ = from_comparison(tmp_path)
+    mine = results["tests"][0]["v2"]
+    assert {t["clips"] for t in mine["tools"].values()} == {45} and mine["real"] == 60
+    for name, share in mine["caught"].items():
+        assert mine["tools"][name]["missedFakes"] == pytest.approx(1 - share)
+    text = tools_table(results)
+    assert text.count("\n") == 3 and "| x | 45 |" in text
+    assert "made the same way" in caveats(results) and "16 speakers" not in caveats(results)
+
+
+def test_a_change_that_may_be_luck_is_not_called_better(tmp_path):
+    make_comparison(tmp_path, ["generated_fakes_test"])
+    results, _ = from_comparison(tmp_path)
+    test = results["tests"][0]
+    test["v1"]["eer"], test["v2"]["eer"] = 0.0315, 0.0295
+    test["v2"]["eerChange"] = [-0.0044, 0.0002]
+    assert "rule out luck" in blocks(results)["summary"]
+    test["v2"]["eerChange"] = [-0.0044, -0.0002]
+    assert "(better)" in blocks(results)["summary"]
 
 
 def test_mismatched_scores_are_refused(tmp_path):

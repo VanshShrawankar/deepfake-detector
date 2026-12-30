@@ -6,6 +6,7 @@ import { HowItWorks } from "@/components/how-it-works";
 import { Reveal } from "@/components/motion";
 import { AllNumbers, RobustnessExplorer, TestSets } from "@/components/results-charts";
 import { Section } from "@/components/section";
+import { Caveats, CloningTools } from "@/components/tools-and-caveats";
 import { v2Done } from "@/lib/results";
 import { site } from "@/lib/site";
 
@@ -80,6 +81,15 @@ export default function Home() {
         }
       >
         <TestSets />
+        {v2Done && (
+          <Reveal className="mt-20">
+            <h3 className="text-2xl font-bold tracking-tight">Which cloning tools fool it?</h3>
+            <p className="mt-3 mb-8 max-w-2xl text-muted">
+              Error rate (EER) on my 2026 fakes, one cloning tool at a time.
+            </p>
+            <CloningTools />
+          </Reveal>
+        )}
         <Reveal className="mt-20">
           <h3 className="text-2xl font-bold tracking-tight">What bad audio does to it</h3>
           <p className="mt-3 mb-8 max-w-2xl text-muted">
@@ -91,6 +101,12 @@ export default function Home() {
         <div className="mt-8">
           <AllNumbers />
         </div>
+        {v2Done && (
+          <Reveal className="mt-20 max-w-3xl">
+            <h3 className="mb-6 text-2xl font-bold tracking-tight">Read these numbers with care</h3>
+            <Caveats />
+          </Reveal>
+        )}
       </Section>
 
       <Section

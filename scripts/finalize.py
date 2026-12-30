@@ -42,7 +42,7 @@ from data.adapters import FAKE, REAL
 from eval.metrics import compute_metrics
 from models.calibration import FILE_NAME, Calibration, fit_calibration
 from scripts import build_site_data
-from scripts.update_docs import results_table, update_docs
+from scripts.update_docs import caveats, results_table, tools_table, update_docs
 from utils.config import REPO_ROOT
 
 RUN, OLD_RUN = "main_wav2vec2_v2", "main_wav2vec2_finetune"
@@ -286,6 +286,7 @@ def write_card(root: Path, version: str, results: dict) -> Path:
     cutoff = results["versions"]["v2"]["cutoff"]
     for key, value in {"VERSION": version, "TESTS": results_table(results, "tests"),
                        "ROBUSTNESS": results_table(results, "robustness"),
+                       "TOOLS": tools_table(results), "CAVEATS": caveats(results),
                        "CUTOFF": f"{cutoff:.2f}"}.items():
         template = template.replace(f"[[{key}]]", value)
     path = root / "cards" / f"{version}.md"
