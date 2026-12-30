@@ -5,12 +5,14 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "preview": "node scripts/serve.mjs",
     "lint": "eslint",
-    "predev": "node scripts/copy-ort.mjs && node scripts/fetch-model.mjs",
-    "prebuild": "node scripts/copy-ort.mjs && node scripts/fetch-model.mjs"
+    "typecheck": "tsc --noEmit",
+    "predev": "node scripts/copy-ort.mjs && node scripts/fetch-model.mjs && node scripts/fetch-samples.mjs",
+    "prebuild": "node scripts/copy-ort.mjs && node scripts/fetch-model.mjs && node scripts/fetch-samples.mjs"
   },
   "dependencies": {
+    "framer-motion": "15.0.3",
     "next": "16.5.3",
     "onnxruntime-web": "1.31.1",
     "react": "19.3.1",

@@ -27,19 +27,20 @@ export function Recorder({ recording }: { recording: Recording }) {
         {levels.map((level, i) => (
           <span
             key={i}
-            className="w-1 rounded-full bg-ink"
+            className="w-1 rounded-full bg-accent"
             style={{ height: `${Math.max(4, level * 64)}px` }}
           />
         ))}
       </div>
-      <p className="tabular-nums">
+      <p className="flex items-center gap-2 font-mono">
+        <span className="size-2.5 animate-pulse rounded-full bg-fake" aria-hidden="true" />
         Recording: {Math.floor(seconds)} of {MAX_SECONDS} s
       </p>
       <button
         ref={stopButton}
         type="button"
         onClick={recording.stop}
-        className="rounded-full bg-ink px-6 py-3 font-medium text-page"
+        className="btn btn-main"
       >
         Stop recording
       </button>

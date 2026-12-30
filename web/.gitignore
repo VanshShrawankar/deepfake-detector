@@ -26,6 +26,9 @@
 # downloaded by scripts/fetch-model.mjs
 /public/model
 
+# downloaded by scripts/fetch-samples.mjs
+/public/samples
+
 # misc
 .DS_Store
 *.pem

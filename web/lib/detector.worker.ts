@@ -2,7 +2,7 @@
 /** Downloads the model once, then scores windows of audio. Runs off the main thread. */
 import * as ort from "onnxruntime-web/webgpu";
 import { cutWindows } from "./preprocess";
-import type { ModelInfo, ToPage, ToWorker } from "./detector";
+import type { ModelInfo, Scored, ToPage, ToWorker } from "./detector";
 
 const CACHE = "deepfake-detector-model";
 const FOLDER = "/model"; // filled by scripts/fetch-model.mjs
@@ -123,7 +123,37 @@ async function load(): Promise<Loaded> {
   return { ...(await start(bytes, info)), info };
 }
 
+const SLOW_DETAIL_MS = 20_000;
+const BATCH_MS = 150;
+
+/** Scores overlapping windows, one second apart, until another clip arrives. */
+async function addDetail(id: number, wave: Float32Array, loaded: Loaded, msPerWindow: number) {
+  const { session, info } = loaded;
+  const length = info.clip_samples;
+  const all: number[] = [];
+  for (let start = info.sample_rate; start + length <= wave.length; start += info.sample_rate) {
+    all.push(start);
+  }
+  // On a slow device every second window is enough for a rough picture.
+  const starts = all.filter((_, i) => all.length * msPerWindow < SLOW_DETAIL_MS || i % 2 === 0);
+  let ready: Scored[] = [];
+  let sent = performance.now();
+  for (const start of starts) {
+    if (id !== newest) return;
+    const score = await run(session, wave.slice(start, start + length));
+    if (!Number.isFinite(score)) break;
+    ready.push({ start: start / info.sample_rate, seconds: length / info.sample_rate, score });
+    if (performance.now() - sent > BATCH_MS) {
+      post({ type: "detail", id, windows: ready, finished: false });
+      ready = [];
+      sent = performance.now();
+    }
+  }
+  post({ type: "detail", id, windows: ready, finished: true });
+}
+
 let queue: Promise<void> = Promise.resolve();
+let newest = 0;
 
 self.onmessage = ({ data }: MessageEvent<ToWorker>) => {
   loading ??= load().catch((error) => {
@@ -131,14 +161,8 @@ self.onmessage = ({ data }: MessageEvent<ToWorker>) => {
     throw error;
   });
   const model = loading;
-  if (data.type === "load") {
-    model.then(
-      () => post({ type: "ready" }),
-      () => post({ type: "load-failed" }),
-    );
-    return;
-  }
   const { id, wave } = data;
+  newest = id;
   queue = queue.then(async () => {
     let loaded: Loaded;
     try {
@@ -157,14 +181,16 @@ self.onmessage = ({ data }: MessageEvent<ToWorker>) => {
         scores.push(await run(session, window.samples));
       }
       if (!scores.every(Number.isFinite)) throw new Error("The model returned no number");
+      const ms = performance.now() - started;
       post({
         type: "result",
         id,
         info,
         backend,
-        ms: performance.now() - started,
+        ms,
         windows: windows.map(({ start, seconds }, i) => ({ start, seconds, score: scores[i] })),
       });
+      await addDetail(id, wave, loaded, ms / windows.length).catch(console.error);
     } catch (error) {
       console.error(error);
       post({ type: "error", id, reason: "run" });

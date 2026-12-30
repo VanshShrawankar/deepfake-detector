@@ -1,48 +1,73 @@
+"use client";
+
+import { m } from "framer-motion";
+
 const steps = [
   {
     title: "Your audio",
-    text: "The clip is turned into one clean stream of sound and cut into pieces of 4 seconds.",
+    text: "The clip becomes one clean 16 kHz stream, cut into pieces of about 4 seconds.",
     icon: "M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4",
   },
   {
     title: "wav2vec2",
-    text: "A model that learned speech from many hours of recordings turns the sound into patterns.",
-    icon: "M4 6h4v4H4zM4 14h4v4H4zM16 10h4v4h-4zM8 8l8 3.5M8 16l8-3.5",
+    text: "A network that learned speech by listening to many hours of it turns the sound into patterns.",
+    icon: "M4 5h4v4H4zM4 15h4v4H4zM16 10h4v4h-4zM8 7l8 4M8 17l8-4",
   },
   {
     title: "Classifier",
-    text: "A small network weighs those patterns. It was trained on real and computer-made voices.",
+    text: "A small network, trained on real and cloned voices, turns those patterns into one score.",
     icon: "M12 4v16M6 8h12M6 8l-3 6h6zM18 8l-3 6h6z",
   },
   {
     title: "Verdict",
-    text: "The scores are averaged into one verdict, with a timeline of each piece. It all happens on your device.",
+    text: "The scores are averaged and compared with a cutoff chosen on clips kept apart from the tests.",
     icon: "m4 13 5 5L20 6",
   },
 ];
 
 export function HowItWorks() {
   return (
-    <ol className="grid gap-10 md:grid-cols-4 md:gap-0">
+    <ol className="grid gap-12 md:grid-cols-4 md:gap-0">
       {steps.map((step, i) => (
-        <li key={step.title} className="relative flex gap-5 md:block md:pr-8">
+        <m.li
+          key={step.title}
+          initial="hidden"
+          whileInView="shown"
+          viewport={{ once: true, amount: 0.6 }}
+          transition={{ delayChildren: i * 0.25 }}
+          className="relative flex gap-5 md:block md:pr-8"
+        >
           {i < steps.length - 1 && (
-            <span
-              aria-hidden="true"
-              className="absolute top-14 -bottom-10 left-7 w-px bg-line md:top-7 md:right-0 md:bottom-auto md:left-14 md:h-px md:w-auto"
-            />
+            <>
+              <m.span
+                aria-hidden="true"
+                variants={{ hidden: { scaleX: 0 }, shown: { scaleX: 1 } }}
+                transition={{ duration: 0.5, delay: i * 0.25 + 0.3 }}
+                className="absolute top-8 right-0 left-16 hidden h-px origin-left bg-accent md:block"
+              />
+              <m.span
+                aria-hidden="true"
+                variants={{ hidden: { scaleY: 0 }, shown: { scaleY: 1 } }}
+                transition={{ duration: 0.5, delay: 0.3 }}
+                className="absolute top-16 -bottom-12 left-8 w-px origin-top bg-accent md:hidden"
+              />
+            </>
           )}
-          <span className="relative grid size-14 shrink-0 place-items-center rounded-full border border-line bg-surface">
-            <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor"
+          <span className="relative grid size-16 shrink-0 place-items-center rounded-2xl border border-line bg-surface">
+            <svg viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor"
               strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d={step.icon} />
+              <m.path
+                d={step.icon}
+                variants={{ hidden: { pathLength: 0 }, shown: { pathLength: 1 } }}
+                transition={{ duration: 0.9, delay: i * 0.25 }}
+              />
             </svg>
           </span>
           <div>
-            <h3 className="text-xl font-semibold md:mt-5">{step.title}</h3>
+            <h3 className="text-xl font-semibold md:mt-6">{step.title}</h3>
             <p className="mt-2 text-muted">{step.text}</p>
           </div>
-        </li>
+        </m.li>
       ))}
     </ol>
   );

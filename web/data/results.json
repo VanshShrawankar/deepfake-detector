@@ -1,26 +1,262 @@
 {
-  "model": "wav2vec2 with its top 4 layers fine-tuned",
-  "eer": {
-    "asvspoof": null,
-    "inTheWild": null
+  "versions": {
+    "v1": {
+      "status": "done",
+      "name": "Version 1",
+      "cutoff": -12.212602,
+      "unsureLow": -12.212602,
+      "unsureHigh": -12.212602
+    },
+    "v2": {
+      "status": "training",
+      "name": "Version 2"
+    }
   },
-  "robustness": [
-    { "condition": "Clean audio", "eer": null },
-    { "condition": "Landline call", "eer": null },
-    { "condition": "2G mobile call", "eer": null },
-    { "condition": "Internet call", "eer": null },
-    { "condition": "Low-quality MP3", "eer": null },
-    { "condition": "Some background noise (20 dB)", "eer": null },
-    { "condition": "Loud background noise (5 dB)", "eer": null },
-    { "condition": "Noisy room, then a mobile call", "eer": null }
+  "tests": [
+    {
+      "id": "asvspoof",
+      "title": "ASVspoof 2019",
+      "about": "Studio-quality speech, with older fakes from the same benchmark the model trained on.",
+      "v1": {
+        "real": 7355,
+        "fake": 63882,
+        "eer": 0.031527,
+        "eerLow": 0.029491,
+        "eerHigh": 0.033965,
+        "auc": 0.995851,
+        "missedFakes": 0.117138,
+        "falseAlarms": 0.002175,
+        "unsure": 0.0
+      },
+      "v2": null
+    },
+    {
+      "id": "in_the_wild",
+      "title": "In-the-Wild",
+      "about": "Clips from the internet, from 16 speakers that neither version trained on.",
+      "v1": {
+        "real": 6618,
+        "fake": 2408,
+        "eer": 0.207987,
+        "eerLow": 0.19829,
+        "eerHigh": 0.220128,
+        "auc": 0.87821,
+        "missedFakes": 0.041528,
+        "falseAlarms": 0.56165,
+        "unsure": 0.0
+      },
+      "v2": null
+    },
+    {
+      "id": "my_fakes",
+      "title": "My 2026 fakes",
+      "about": "Voices I cloned with three current open-source tools, from 24 held-out speakers.",
+      "v1": {
+        "real": 360,
+        "fake": 360,
+        "eer": 0.480556,
+        "eerLow": 0.441597,
+        "eerHigh": 0.513958,
+        "auc": 0.575154,
+        "missedFakes": 0.616667,
+        "falseAlarms": 0.319444,
+        "unsure": 0.0,
+        "caught": {
+          "chatterbox": 0.266667,
+          "f5": 0.816667,
+          "qwen3": 0.066667
+        }
+      },
+      "v2": null
+    }
   ],
-  "comparison": {
-    "clips": null,
-    "rows": [
-      { "name": "Deepfake Detector", "ours": true, "accuracy": null, "missedFakes": null, "falseAlarms": null },
-      { "name": "Online detector A", "accuracy": null, "missedFakes": null, "falseAlarms": null },
-      { "name": "Online detector B", "accuracy": null, "missedFakes": null, "falseAlarms": null },
-      { "name": "Online detector C", "accuracy": null, "missedFakes": null, "falseAlarms": null }
-    ]
-  }
+  "robustness": [
+    {
+      "id": "clean",
+      "title": "Undamaged",
+      "about": "The original clips.",
+      "v1": {
+        "real": 1032,
+        "fake": 8968,
+        "eer": 0.031934,
+        "eerLow": 0.026105,
+        "eerHigh": 0.03774,
+        "auc": 0.995755,
+        "missedFakes": 0.123773,
+        "falseAlarms": 0.0,
+        "unsure": 0.0
+      },
+      "v2": null
+    },
+    {
+      "id": "resample_8k",
+      "title": "Phone-quality sound",
+      "about": "Everything above 4 kHz removed, with no codec.",
+      "v1": {
+        "real": 1032,
+        "fake": 8968,
+        "eer": 0.029961,
+        "eerLow": 0.025023,
+        "eerHigh": 0.035823,
+        "auc": 0.996082,
+        "missedFakes": 0.032003,
+        "falseAlarms": 0.028101,
+        "unsure": 0.0
+      },
+      "v2": null
+    },
+    {
+      "id": "g711_alaw_8k",
+      "title": "Landline call",
+      "about": "The G.711 codec of landline phones.",
+      "v1": {
+        "real": 1032,
+        "fake": 8968,
+        "eer": 0.041685,
+        "eerLow": 0.034071,
+        "eerHigh": 0.048313,
+        "auc": 0.993031,
+        "missedFakes": 0.022748,
+        "falseAlarms": 0.07655,
+        "unsure": 0.0
+      },
+      "v2": null
+    },
+    {
+      "id": "gsm_8k",
+      "title": "2G mobile call",
+      "about": "The GSM codec, at 13 kbps.",
+      "v1": {
+        "real": 1032,
+        "fake": 8968,
+        "eer": 0.102929,
+        "eerLow": 0.094902,
+        "eerHigh": 0.111424,
+        "auc": 0.964972,
+        "missedFakes": 0.004683,
+        "falseAlarms": 0.606589,
+        "unsure": 0.0
+      },
+      "v2": null
+    },
+    {
+      "id": "opus_voip",
+      "title": "Internet call",
+      "about": "The Opus codec, at about 14 kbps.",
+      "v1": {
+        "real": 1032,
+        "fake": 8968,
+        "eer": 0.076578,
+        "eerLow": 0.06872,
+        "eerHigh": 0.084572,
+        "auc": 0.980981,
+        "missedFakes": 0.005129,
+        "falseAlarms": 0.331395,
+        "unsure": 0.0
+      },
+      "v2": null
+    },
+    {
+      "id": "mp3_low",
+      "title": "Low-quality MP3",
+      "about": "A recording that was shared again, at 8 kbps.",
+      "v1": {
+        "real": 1032,
+        "fake": 8968,
+        "eer": 0.1416,
+        "eerLow": 0.132535,
+        "eerHigh": 0.149212,
+        "auc": 0.933288,
+        "missedFakes": 0.023863,
+        "falseAlarms": 0.594961,
+        "unsure": 0.0
+      },
+      "v2": null
+    },
+    {
+      "id": "noise_20db",
+      "title": "Light noise",
+      "about": "Background noise 20 dB below the voice.",
+      "v1": {
+        "real": 1032,
+        "fake": 8968,
+        "eer": 0.077509,
+        "eerLow": 0.069771,
+        "eerHigh": 0.089189,
+        "auc": 0.970714,
+        "missedFakes": 0.652654,
+        "falseAlarms": 0.0,
+        "unsure": 0.0
+      },
+      "v2": null
+    },
+    {
+      "id": "noise_10db",
+      "title": "Clear noise",
+      "about": "Background noise 10 dB below the voice.",
+      "v1": {
+        "real": 1032,
+        "fake": 8968,
+        "eer": 0.143572,
+        "eerLow": 0.132832,
+        "eerHigh": 0.154087,
+        "auc": 0.932931,
+        "missedFakes": 0.966994,
+        "falseAlarms": 0.0,
+        "unsure": 0.0
+      },
+      "v2": null
+    },
+    {
+      "id": "noise_5db",
+      "title": "Loud noise",
+      "about": "Background noise 5 dB below the voice.",
+      "v1": {
+        "real": 1032,
+        "fake": 8968,
+        "eer": 0.171617,
+        "eerLow": 0.159868,
+        "eerHigh": 0.18219,
+        "auc": 0.906457,
+        "missedFakes": 0.999777,
+        "falseAlarms": 0.0,
+        "unsure": 0.0
+      },
+      "v2": null
+    },
+    {
+      "id": "noise_0db",
+      "title": "Noise as loud as the voice",
+      "about": "0 dB: you have to strain to hear the words.",
+      "v1": {
+        "real": 1032,
+        "fake": 8968,
+        "eer": 0.223649,
+        "eerLow": 0.212201,
+        "eerHigh": 0.236682,
+        "auc": 0.845264,
+        "missedFakes": 1.0,
+        "falseAlarms": 0.0,
+        "unsure": 0.0
+      },
+      "v2": null
+    },
+    {
+      "id": "scam_call",
+      "title": "Scam call",
+      "about": "A noisy room, then a 2G mobile call.",
+      "v1": {
+        "real": 1032,
+        "fake": 8968,
+        "eer": 0.15699,
+        "eerLow": 0.149265,
+        "eerHigh": 0.170481,
+        "auc": 0.919391,
+        "missedFakes": 0.559657,
+        "falseAlarms": 0.0,
+        "unsure": 0.0
+      },
+      "v2": null
+    }
+  ]
 }

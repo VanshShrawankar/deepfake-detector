@@ -1,0 +1,65 @@
+{
+  "release": "samples-v1",
+  "clips": [
+    {
+      "id": "a",
+      "file": "a.wav",
+      "bytes": 256364,
+      "sha256": "5a3b0f9360a63f70a639bb3894917f7c35c3cd4b04b711c517f64dd4298d95a2",
+      "seconds": 8.0,
+      "truth": "REAL",
+      "speaker": "3575",
+      "maker": null
+    },
+    {
+      "id": "b",
+      "file": "b.wav",
+      "bytes": 143084,
+      "sha256": "235d15bf3596110bc1b2ff43a5d211fc6a898c2461b56a5f498da850ad8a5bc9",
+      "seconds": 4.5,
+      "truth": "FAKE",
+      "speaker": "84",
+      "maker": "Chatterbox"
+    },
+    {
+      "id": "c",
+      "file": "c.wav",
+      "bytes": 138284,
+      "sha256": "97ef018edfd40ed0883c82de8fe083de94b8a59842a2938efe8ef906852bf64a",
+      "seconds": 4.3,
+      "truth": "FAKE",
+      "speaker": "652",
+      "maker": "Qwen3-TTS"
+    },
+    {
+      "id": "d",
+      "file": "d.wav",
+      "bytes": 271724,
+      "sha256": "90cf64a02140891781dbc5b3902650ae4ab49707dc089980612499db8d63df04",
+      "seconds": 8.5,
+      "truth": "REAL",
+      "speaker": "7021",
+      "maker": null
+    },
+    {
+      "id": "e",
+      "file": "e.wav",
+      "bytes": 122924,
+      "sha256": "27a27fb42be03449df28b2046cc1bf2ce1e2d9d5d4d3b85eb1f06f07f33ec493",
+      "seconds": 3.8,
+      "truth": "FAKE",
+      "speaker": "908",
+      "maker": "Qwen3-TTS"
+    },
+    {
+      "id": "f",
+      "file": "f.wav",
+      "bytes": 107244,
+      "sha256": "d485974938d6f05f33c5cfbae0745d08751820c769088918465d6e06b3369904",
+      "seconds": 3.4,
+      "truth": "FAKE",
+      "speaker": "1580",
+      "maker": "Chatterbox"
+    }
+  ]
+}

@@ -292,8 +292,9 @@ uploaded, there are no analytics, and there is no server to pay for:
 | Running the model | the visitor's device | free |
 
 The first check downloads the model; the browser then keeps it. Audio is prepared exactly as in
-training, in the same 4-second windows. Each window's score is shown on a timeline, and their average
-gives the verdict, with the same cutoff and "unsure" band as in Python.
+training, in the same 4-second windows. The average of the windows gives
+the verdict, with the same cutoff and "unsure" band as in Python. Overlapping windows, one second
+apart, then fill in a timeline.
 
 ### Export and publish the model
 
@@ -333,6 +334,9 @@ To try an export before publishing it:
 MODEL_DIR=../build/web_model/v1 npm run dev
 ```
 
+The finished site is plain files (`out/`). `npm run build && npm run preview` serves them with the
+security headers of `web/vercel.json`, as visitors get them.
+
 ### Deploy the site on Vercel
 
 1. Import this GitHub repo in Vercel and set **Root Directory** to `web`. No settings or keys are needed.
@@ -342,9 +346,11 @@ MODEL_DIR=../build/web_model/v1 npm run dev
 
 ### Update the content
 
-- **Results:** replace each `null` in `web/data/results.json` with a percentage, such as `2.9`,
-  from `results/*.md`. `null` shows as "Pending". Rename the online detectors to those you test.
-- **Name and links:** `web/lib/site.ts`. The LinkedIn link appears once `linkedin` is filled in.
+- **Charts:** `python -m scripts.build_site_data` writes `web/data/results.json` and the thinned-out scores
+  behind the cutoff slider (`web/public/data/scores.json`) from saved evaluation results.
+- **Sample clips:** `python -m scripts.publish_samples` picks and converts them. They are stored in a
+  GitHub Release, like the model.
+- **Name and links:** `web/lib/site.ts`.
 
 ## Local API
 

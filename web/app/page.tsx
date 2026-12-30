@@ -1,132 +1,125 @@
+import Link from "next/link";
+import { CutoffExplorer } from "@/components/cutoff-explorer";
 import { Detector } from "@/components/detector";
-import { HeroGraphic } from "@/components/hero-graphic";
+import { HeroWave } from "@/components/hero-wave";
 import { HowItWorks } from "@/components/how-it-works";
-import { ResultsSection } from "@/components/results";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { Reveal } from "@/components/motion";
+import { AllNumbers, RobustnessExplorer, TestSets } from "@/components/results-charts";
+import { Section } from "@/components/section";
+import { v2Done } from "@/lib/results";
 import { site } from "@/lib/site";
-
-const nav = [
-  ["Try it", "#try"],
-  ["How it works", "#how"],
-  ["Results", "#results"],
-  ["Limits", "#limits"],
-];
 
 const limits = [
   {
-    title: "It makes mistakes",
-    text: "No detector is perfect. This is a research prototype, and new voice-cloning tools can fool it. Never use it as your only evidence.",
+    title: "It is not proof",
+    text: "No detector is perfect. Never use a result here as your only evidence, and don't accuse anyone because of one score. “Real” doesn't prove that a recording is genuine.",
   },
   {
-    title: "Bad audio makes it harder",
-    text: "Background noise, music, phone lines and very short clips all make a wrong answer more likely.",
+    title: "It ages",
+    text: "New voice-cloning tools appear all the time. Like antivirus software, a detector has to be retrained to keep up, and it is weakest against tools it hasn't trained on.",
+  },
+  {
+    title: "Bad audio confuses it",
+    text: "Noise, music, phone lines and heavy compression all make a wrong answer more likely, in both directions.",
   },
   {
     title: "Your audio stays with you",
-    text: "The detector runs inside your browser. Clips are never uploaded, and this site has no trackers or analytics.",
+    text: "The detector runs inside your browser. Clips are never uploaded, and this site has no analytics or trackers. Only check recordings you are allowed to use.",
   },
-  {
-    title: "Use it fairly",
-    text: "Only check recordings you're allowed to share. Don't accuse someone of faking a voice because of one result.",
-  },
+];
+
+const credits = [
+  ["ASVspoof 2019 LA", "https://datashare.ed.ac.uk/handle/10283/3336", "training and testing"],
+  ["In-the-Wild", "https://deepfake-total.com/in_the_wild", "training and testing; no clips are shown here"],
+  ["LibriSpeech", "https://www.openslr.org/12/", "real voices, CC BY 4.0"],
+  ["wav2vec 2.0", "https://huggingface.co/facebook/wav2vec2-base", "pretrained speech model, Apache 2.0"],
+  ["Chatterbox", "https://huggingface.co/ResembleAI/chatterbox", "cloned test voices, MIT"],
+  ["Qwen3-TTS", "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-Base", "cloned voices, Apache 2.0"],
+  ["F5-TTS", "https://huggingface.co/SWivid/F5-TTS", "cloned voices, CC BY-NC 4.0: non-commercial use only"],
 ];
 
 export default function Home() {
   return (
-    <>
-      <header className="sticky top-0 z-10 border-b border-line bg-page/90 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
-          <a href="#top" className="font-display text-lg font-bold">
-            {site.name}
-          </a>
-          <div className="flex items-center gap-6">
-            <nav aria-label="Sections" className="hidden gap-6 md:flex">
-              {nav.map(([label, href]) => (
-                <a key={href} href={href} className="text-muted hover:text-ink">
-                  {label}
-                </a>
-              ))}
-            </nav>
-            <ThemeToggle />
+    <main id="main">
+      <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 md:grid-cols-[1.1fr_1fr] md:py-28">
+        <div>
+          <h1 className="text-5xl leading-[1.03] font-bold tracking-tight sm:text-6xl lg:text-7xl">
+            Detect <span className="whitespace-nowrap">AI-cloned</span> voices
+          </h1>
+          <p className="mt-6 max-w-lg text-lg text-muted">{site.pitch}</p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <a href="#try" className="btn btn-main">Try it</a>
+            <Link href="/research" prefetch={false} className="btn">Read the research</Link>
           </div>
+          <p className="mt-6 text-sm text-muted">Runs in your browser · audio never leaves your device</p>
         </div>
-      </header>
+        <HeroWave />
+      </section>
 
-      <main id="top">
-        <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 md:grid-cols-2 md:py-24">
-          <div>
-            <h1 className="text-5xl leading-[1.05] font-bold tracking-tight sm:text-6xl">
-              Detect <span className="whitespace-nowrap">AI-cloned</span> voices
-            </h1>
-            <p className="mt-5 max-w-md text-lg text-muted">{site.pitch}</p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <a href="#try" className="rounded-full border border-ink bg-ink px-6 py-3 font-medium text-page">
-                Try it
-              </a>
-              <a
-                href={site.repo}
-                className="rounded-full border border-line px-6 py-3 font-medium hover:bg-surface"
-              >
-                View on GitHub
-              </a>
-            </div>
-          </div>
-          <HeroGraphic />
-        </section>
+      <section id="try" aria-labelledby="try-title" className="mx-auto max-w-3xl px-5 pb-24">
+        <h2 id="try-title" className="text-3xl font-bold tracking-tight md:text-4xl">Check a voice</h2>
+        <p className="mt-3 mb-8 text-muted">
+          The first check downloads the detector (135 MB), so use Wi-Fi on a phone.
+        </p>
+        <Detector />
+      </section>
 
-        <section id="try" aria-labelledby="try-title" className="mx-auto max-w-3xl px-5 pb-24">
-          <h2 id="try-title" className="mb-6 text-3xl font-bold">
-            Check a voice
-          </h2>
-          <Detector />
-        </section>
+      <Section id="how" title="How it works" intro="Four steps, all of them on your device.">
+        <HowItWorks />
+      </Section>
 
-        <Section id="how" title="How it works">
-          <HowItWorks />
-        </Section>
-        <Section id="results" title="Results">
-          <ResultsSection />
-        </Section>
-        <Section id="limits" title="Limits and responsible use">
-          <div className="grid gap-x-12 gap-y-8 sm:grid-cols-2">
-            {limits.map(({ title, text }) => (
-              <div key={title}>
-                <h3 className="text-xl font-semibold">{title}</h3>
-                <p className="mt-2 max-w-prose text-muted">{text}</p>
-              </div>
-            ))}
-          </div>
-        </Section>
-      </main>
-
-      <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8">
-          <p>Made by {site.author}</p>
-          <div className="flex gap-6">
-            <a href={site.github} className="underline underline-offset-4">
-              GitHub
-            </a>
-            {site.linkedin && (
-              <a href={site.linkedin} className="underline underline-offset-4">
-                LinkedIn
-              </a>
-            )}
-          </div>
+      <Section
+        id="results"
+        title="How good is it?"
+        intro={
+          <>
+            The equal error rate (EER) is where the detector misses as many fakes as it wrongly flags real
+            voices. Lower is better, and 50% is guessing.
+            {!v2Done && " Version 2 is still training, so only version 1 has numbers."}
+          </>
+        }
+      >
+        <TestSets />
+        <Reveal className="mt-20">
+          <h3 className="text-2xl font-bold tracking-tight">What bad audio does to it</h3>
+          <p className="mt-3 mb-8 max-w-2xl text-muted">
+            Real scams come through phone lines and noisy rooms. Pick what happens to the sound. Every
+            condition uses the same clips from ASVspoof 2019.
+          </p>
+          <RobustnessExplorer />
+        </Reveal>
+        <div className="mt-8">
+          <AllNumbers />
         </div>
-      </footer>
-    </>
-  );
-}
+      </Section>
 
-function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
-  return (
-    <section id={id} aria-labelledby={`${id}-title`} className="border-t border-line">
-      <div className="mx-auto max-w-6xl px-5 py-20">
-        <h2 id={`${id}-title`} className="mb-10 text-3xl font-bold">
-          {title}
-        </h2>
-        {children}
-      </div>
-    </section>
+      <Section
+        id="cutoff"
+        title="Move the cutoff yourself"
+        intro="The model only gives a score. Someone has to decide where “real” ends and “fake” begins, and every choice trades missed fakes against false alarms."
+      >
+        <CutoffExplorer />
+      </Section>
+
+      <Section id="limits" title="Limits and responsible use">
+        <div className="grid gap-x-12 gap-y-10 sm:grid-cols-2">
+          {limits.map(({ title, text }) => (
+            <Reveal key={title}>
+              <h3 className="text-xl font-semibold">{title}</h3>
+              <p className="mt-2 max-w-prose text-muted">{text}</p>
+            </Reveal>
+          ))}
+        </div>
+        <h3 className="mt-16 text-xl font-semibold">Data and models behind this</h3>
+        <ul className="mt-4 grid gap-x-12 sm:grid-cols-2">
+          {credits.map(([name, href, use]) => (
+            <li key={name} className="border-b border-line py-3">
+              <a href={href} className="link">{name}</a>
+              <span className="text-muted">: {use}</span>
+            </li>
+          ))}
+        </ul>
+      </Section>
+    </main>
   );
 }

@@ -1,0 +1,92 @@
+"""The numbers behind the website's charts must be those of the evaluation."""
+
+import csv
+import json
+
+import numpy as np
+import pytest
+
+from data.adapters import FAKE, REAL
+from data.splits import is_test_only
+from eval.metrics import compute_metrics
+from scripts.build_site_data import CONDITIONS, build, from_comparison, thin, write
+from utils.config import REPO_ROOT
+
+
+def make_comparison(folder, tests):
+    """A small output folder like that of eval.compare."""
+    rng, rows = np.random.default_rng(0), []
+    cutoffs = {"before": 0.0, "after": 0.5}
+    for test in tests:
+        for variant, cutoff in cutoffs.items():
+            labels = np.array([REAL] * 60 + [FAKE] * 90)
+            scores = np.where(labels == REAL, 1.5, -1.5) + rng.normal(0, 1.5, len(labels))
+            m = compute_metrics(labels, scores, cutoff, bootstrap=20, unsure=(cutoff, cutoff + 0.2))
+            rows.append({"test": test, "variant": variant, **m})
+            path = folder / "before_after_scores" / variant / f"{test}_0123456789.csv"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with open(path, "w", newline="") as f:
+                writer = csv.writer(f)
+                writer.writerow(["utt_id", "speaker", "attack", "label", "score"])
+                writer.writerows([i, f"speaker{i}", "none" if y == REAL else ("x", "y")[i % 2],
+                                  "REAL" if y == REAL else "FAKE", repr(float(s))]
+                                 for i, (y, s) in enumerate(zip(labels, scores)))
+    calibration = {v: {"threshold": c, "unsure_low": c, "unsure_high": c + 0.2}
+                   for v, c in cutoffs.items()}
+    (folder / "before_after.json").write_text(json.dumps(
+        {"rows": rows, "calibration": calibration, "skipped": []}))
+    return rows
+
+
+def test_comparison_becomes_chart_data(tmp_path):
+    rows = make_comparison(tmp_path, ["in_the_wild_test", "generated_fakes_test", "robustness_gsm_8k"])
+    results, scores = from_comparison(tmp_path)
+    assert [t["id"] for t in results["tests"]] == ["in_the_wild", "my_fakes"]  # skipped ones left out
+    assert [t["id"] for t in results["robustness"]] == ["gsm_8k"]
+    assert results["versions"]["v2"]["status"] == "done"
+    after = next(r for r in rows if r["test"] == "in_the_wild_test" and r["variant"] == "after")
+    assert results["tests"][0]["v2"]["eer"] == after["eer"]
+    assert set(results["tests"][1]["v2"]["caught"]) == {"x", "y"}
+    assert "caught" not in results["tests"][0]["v2"]
+    write(results, scores, tmp_path)
+    written = (tmp_path / "web/public/data/scores.json").read_text()
+    assert "speaker" not in written and set(json.loads(written)) == {"in_the_wild", "my_fakes", "gsm_8k"}
+
+
+def test_mismatched_scores_are_refused(tmp_path):
+    make_comparison(tmp_path, ["in_the_wild_test"])
+    report = json.loads((tmp_path / "before_after.json").read_text())
+    report["rows"][0]["eer"] += 0.01
+    (tmp_path / "before_after.json").write_text(json.dumps(report))
+    with pytest.raises(FileNotFoundError, match="No score file"):
+        from_comparison(tmp_path)
+
+
+def test_thinned_scores_keep_the_error_rates():
+    rng = np.random.default_rng(1)
+    labels = np.array([REAL] * 5000 + [FAKE] * 9000)
+    scores = np.concatenate([rng.normal(5, 6, 5000), rng.normal(-8, 6, 9000)])
+    small = thin(labels, scores)
+    assert len(small["real"]) == len(small["fake"]) == 400 and small["realClips"] == 5000
+    for cutoff in (-10, -3, 0, 5):
+        assert abs(np.mean(np.array(small["fake"]) > cutoff) - np.mean(scores[5000:] > cutoff)) < 0.003
+
+
+def test_published_site_data_is_consistent():
+    results = json.loads((REPO_ROOT / "web/data/results.json").read_text())
+    scores = json.loads((REPO_ROOT / "web/public/data/scores.json").read_text())
+    ids = [t["id"] for t in results["tests"] + results["robustness"]]
+    assert set(ids) == set(scores) and set(ids) >= {"asvspoof", "in_the_wild", "gsm_8k"}
+    for test in results["tests"] + results["robustness"]:
+        for version, found in ((v, test[v]) for v in ("v1", "v2") if test[v]):
+            cutoff = results["versions"][version]["cutoff"]
+            missed = np.mean(np.array(scores[test["id"]][version]["fake"]) > cutoff)
+            assert abs(missed - found["missedFakes"]) < 0.004, (test["id"], version)
+    assert build(results["versions"], {}, {})[0]["tests"] == [] and "clean" in CONDITIONS
+
+
+def test_samples_are_only_allowed_sources():
+    clips = json.loads((REPO_ROOT / "web/data/samples.json").read_text())["clips"]
+    assert {c["maker"] for c in clips} == {None, "Chatterbox", "Qwen3-TTS"}
+    assert all((c["truth"] == "REAL") == (c["maker"] is None) for c in clips)
+    assert is_test_only("chatterbox")
