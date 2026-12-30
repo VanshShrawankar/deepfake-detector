@@ -3,7 +3,7 @@
 import { m } from "framer-motion";
 import { percent, type VersionId } from "@/lib/results";
 
-const FILL = { v1: "bg-v1", v2: "bg-accent" };
+const FILL = { v1: "bg-v1", v2: "bg-accent", v3: "bg-v3" };
 
 /** One version's rate as a labelled bar. `max` is the rate that fills the whole width. */
 export function RateBar({
@@ -13,7 +13,7 @@ export function RateBar({
   range,
   training = false,
 }: {
-  version: VersionId;
+  version: VersionId | "v3";
   value: number | null;
   max: number;
   range?: [number, number] | null;

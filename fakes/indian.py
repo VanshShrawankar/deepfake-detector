@@ -114,6 +114,7 @@ def openslr(language: str, cache: Path) -> dict[str, list[dict]]:
                 text = z.read(next(n for n in z.namelist() if n.endswith("line_index.tsv"))).decode()
         for line in text.splitlines():
             clip, *_, sentence = (part.strip() for part in line.split("\t"))
+            clip = clip.removesuffix(".wav")
             if clip in members and usable(sentence):
                 speakers[f"{language}_{clip.split('_')[1]}"].append(
                     {"text": sentence, "archive": url, "member": members[clip]})

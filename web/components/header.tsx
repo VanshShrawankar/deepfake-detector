@@ -9,6 +9,8 @@ const nav = [
   ["How it works", "/#how"],
   ["Results", "/#results"],
   ["Cutoff", "/#cutoff"],
+  ["Indian voices", "/#indian"],
+  ["Attack lab", "/#attack"],
   ["Limits", "/#limits"],
   ["Research", "/research"],
 ];
@@ -38,7 +40,7 @@ export function Header() {
           </svg>
           {site.name}
         </Link>
-        <nav aria-label="Main" className="hidden gap-7 text-sm lg:flex">
+        <nav aria-label="Main" className="hidden gap-6 text-sm lg:flex">
           {links("text-muted transition-colors hover:text-ink")}
         </nav>
         <details ref={menu} className="group lg:hidden">

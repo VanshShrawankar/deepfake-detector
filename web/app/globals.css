@@ -12,6 +12,7 @@
   --color-fake: #f8605e;
   --color-unsure: #fbbf24;
   --color-v1: #8b99a8;
+  --color-v3: #a78bfa;
   --font-sans: var(--font-body), system-ui, sans-serif;
   --font-display: var(--font-heading), system-ui, sans-serif;
   --font-mono: var(--font-numbers), ui-monospace, monospace;

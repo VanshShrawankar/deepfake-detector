@@ -1,12 +1,15 @@
 import Link from "next/link";
+import { AttackLab } from "@/components/attack-lab";
 import { CutoffExplorer } from "@/components/cutoff-explorer";
 import { Detector } from "@/components/detector";
 import { HeroWave } from "@/components/hero-wave";
 import { HowItWorks } from "@/components/how-it-works";
+import { IndianVoices } from "@/components/indian-voices";
 import { Reveal } from "@/components/motion";
 import { AllNumbers, RobustnessExplorer, TestSets } from "@/components/results-charts";
 import { Section } from "@/components/section";
 import { Caveats, CloningTools } from "@/components/tools-and-caveats";
+import { v3Done } from "@/lib/lab";
 import { v2Done } from "@/lib/results";
 import { site } from "@/lib/site";
 
@@ -32,6 +35,11 @@ const limits = [
 const credits = [
   ["ASVspoof 2019 LA", "https://datashare.ed.ac.uk/handle/10283/3336", "training and testing"],
   ["In-the-Wild", "https://deepfake-total.com/in_the_wild", "training and testing; no clips are shown here"],
+  ["OpenSLR 37, 64, 65, 66, 78", "https://www.openslr.org/64/", "real Indian-language voices by Google, CC BY-SA 4.0"],
+  ["FLEURS", "https://huggingface.co/datasets/google/fleurs", "real Hindi voices, CC BY 4.0"],
+  ["CMU ARCTIC", "http://festvox.org/cmu_arctic/", "real Indian English voices, free licence"],
+  ["kNN-VC and OpenVoice V2", "https://github.com/bshall/knn-vc", "converted voices, MIT"],
+  ["MMS-TTS", "https://huggingface.co/facebook/mms-tts-hin", "sentences for the clones, CC BY-NC 4.0: non-commercial use only"],
   ["LibriSpeech", "https://www.openslr.org/12/", "real voices, CC BY 4.0"],
   ["wav2vec 2.0", "https://huggingface.co/facebook/wav2vec2-base", "pretrained speech model, Apache 2.0"],
   ["Chatterbox", "https://huggingface.co/ResembleAI/chatterbox", "cloned test voices, MIT"],
@@ -115,6 +123,42 @@ export default function Home() {
         intro="The model only gives a score. Someone has to decide where “real” ends and “fake” begins, and every choice trades missed fakes against false alarms."
       >
         <CutoffExplorer />
+      </Section>
+
+      <Section
+        id="indian"
+        title="Indian voices"
+        intro={
+          <>
+            Detectors are mostly trained and tested on English. So I built a test with real and cloned speech in
+            six Indian languages and Indian English.
+            {!v3Done && " Version 2, the one on this site, never trained on it."}
+          </>
+        }
+      >
+        <Reveal>
+          <IndianVoices />
+        </Reveal>
+        <p className="mt-6 max-w-3xl text-muted">
+          The clones come from three open-source tools and only copy speakers of public research datasets.
+          Chatterbox was never used in training. The clips stay private, so you can&apos;t play them here. The thin
+          line on a bar is the 95% range.
+        </p>
+      </Section>
+
+      <Section
+        id="attack"
+        title="Attack lab"
+        intro="A noisy phone line is bad luck. This is on purpose: the model file is public, so an attacker can compute exactly which tiny change to a clip flips the verdict."
+      >
+        <Reveal>
+          <AttackLab />
+        </Reveal>
+        <p className="mt-6 max-w-3xl text-muted">
+          The change is added to the sound itself and is different for every clip. Expect any detector whose model
+          is public to have this weakness, unless it was trained against it.
+          {!v3Done && " I have prepared a version 3 that is, but it isn't trained yet."}
+        </p>
       </Section>
 
       <Section id="limits" title="Limits and responsible use">
