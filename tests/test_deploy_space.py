@@ -31,7 +31,7 @@ class FakeHub:
         return SimpleNamespace(stage=stage)
 
     def space_info(self, repo):
-        return SimpleNamespace(host="https://someone-x.hf.space", private=True)
+        return SimpleNamespace(host="https://someone-x.hf.space", private=False)
 
 
 @pytest.fixture
@@ -39,18 +39,20 @@ def run(tmp_path, monkeypatch):
     (tmp_path / "run").mkdir()
     (tmp_path / "run" / "best.pt").write_bytes(b"model")
     build = deploy_space.build_space
-    monkeypatch.setattr(deploy_space, "build_space", lambda _, r: build(tmp_path / "space", r))
+    monkeypatch.setattr(deploy_space, "build_space", lambda _, r, **options: build(
+        tmp_path / "space", r, **options))
     monkeypatch.setattr(deploy_space.time, "sleep", lambda _: None)
     return tmp_path / "run"
 
 
-def test_new_space_is_private_and_waits_for_the_new_version(run, capsys, monkeypatch):
+def test_new_space_is_free_and_waits_for_the_new_version(run, capsys, monkeypatch):
     hub = FakeHub([("RUNNING", "old"), ("BUILDING", "old"), ("RUNNING", "new")])
     monkeypatch.setattr(deploy_space, "health", lambda url, token: {
         "model": "v1", "version": hub.version if hub.live == "new" else "an older one"})
     assert deploy_space.deploy(run, "x", api=hub) == "https://someone-x.hf.space"
-    assert hub.created == ("someone/x", {"repo_type": "space", "space_sdk": "docker", "private": True})
-    assert not hub.stages and "private" in capsys.readouterr().out
+    assert hub.created == ("someone/x", {"repo_type": "space", "space_sdk": "gradio", "private": False,
+                                         "space_hardware": "zero-a10g"})
+    assert not hub.stages and "PUBLIC" in capsys.readouterr().out
 
 
 def test_existing_space_keeps_its_visibility_and_errors_are_reported(run):

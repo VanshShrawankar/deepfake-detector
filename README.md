@@ -338,12 +338,13 @@ or logged.
 | `ALLOWED_ORIGINS` | `http://localhost:3000`, `http://127.0.0.1:3000` | comma-separated sites allowed to call the API |
 | `DEVICE` | `cpu` | `cpu`, `cuda`, `mps` or `auto` |
 
-### Deploy the API as a private Hugging Face Space
+### Deploy the API as a free Hugging Face Space
 
-> **Cost:** Hugging Face's CPU Basic hardware is free, but its
-> [docs](https://huggingface.co/docs/hub/spaces-overview) say that *creating* a Docker Space needs
-> a paid plan (PRO). The bundle is an ordinary Docker project, so any host that builds a
-> Dockerfile and offers at least 2 GB of memory works too. It listens on `PORT`, or 7860 if unset.
+> **Cost:** free, with no card. Hugging Face now asks for a paid plan to create an ordinary CPU
+> Space, public or private ([docs](https://huggingface.co/docs/hub/spaces-overview)). The exception
+> is a [ZeroGPU Space](https://huggingface.co/docs/hub/spaces-zerogpu), which borrows a shared GPU
+> for a few seconds per clip. Free accounts may have two, once the email address is verified and the
+> account is over 30 days old.
 
 ```bash
 hf auth login                      # once, with a token that has write access
@@ -353,9 +354,13 @@ python -m scripts.deploy_space     # builds, uploads, waits until it answers, pr
 **To change the live model,** edit the `MODEL_RUN` line at the top of `scripts/deploy_space.py` and
 run it again. The website needs no change.
 
-The Space is created private, so neither the model file nor the API is public. Free Spaces go to
-sleep when unused, so the first check after a quiet spell is slow. For another host, or to test
-the image with Docker first:
+- **The Space is public:** anyone who finds it can use the API and download the model file.
+- **Free GPU time is limited each day.** When it runs out, or no GPU is free, the Space's own
+  processor does the work: slower, with the same model.
+- **It sleeps when unused,** so the first check after a quiet spell is slow.
+
+Any other host that builds a Dockerfile and has at least 2 GB of memory works too. It listens on
+`PORT`, or 7860 if unset:
 
 ```bash
 python -m scripts.build_space --run runs/main_wav2vec2_finetune   # or --mock; writes build/space
@@ -377,7 +382,7 @@ token, so the token never reaches the browser.
 | Variable | Value |
 |---|---|
 | `API_URL` | the address that `deploy_space` printed |
-| `API_TOKEN` | a Hugging Face token that can only read that Space (type: fine-grained). Not needed for a public API |
+| `API_TOKEN` | leave out for a public Space. A private API needs a token that can read it |
 
 Vercel refuses requests over 4.5 MB, so the site shrinks bigger files in the browser first.
 
