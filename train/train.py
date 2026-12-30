@@ -26,6 +26,7 @@ from data.dataset import build_loader
 from eval.evaluate import add_common_args, score_loader
 from eval.held_out import DATA_FILE, check_held_out
 from eval.metrics import balanced_log_loss, compute_eer
+from models.adversarial import build_adversarial
 from models.calibration import fit_calibration
 from models.detector import (atomic_save, build_model, load_state, save_checkpoint,
                              trainable_state)
@@ -98,11 +99,14 @@ def save_split_files(cfg: dict, items: list[Utterance], run_dir: Path) -> None:
             shutil.copy2(resolve_path(split_file), run_dir / "splits" / f"{name}.csv")
 
 
-def train_one_epoch(model, loader, criterion, optimizer, grad_clip, device) -> float:
+def train_one_epoch(model, loader, criterion, optimizer, grad_clip, device,
+                    adversarial=None) -> float:
     model.train()
     total, count = 0.0, 0
     for waves, labels, metadata in log_progress(loader, "training"):
         waves, labels = waves.to(device), labels.to(device)
+        if adversarial is not None:
+            waves = adversarial(model, waves, labels)
         optimizer.zero_grad(set_to_none=True)
         loss = criterion(model(waves), labels, metadata)
         if not torch.isfinite(loss):
@@ -113,6 +117,23 @@ def train_one_epoch(model, loader, criterion, optimizer, grad_clip, device) -> f
         total += loss.item() * len(labels)
         count += len(labels)
     return total / count
+
+
+def start_from(model: nn.Module, cfg: dict, items: list[Utterance]) -> Path:
+    """Load the weights of an earlier run, from ``train.init_from`` (a run folder).
+
+    Nobody in ``items`` (this run's validation clips) may have been in that run's training data.
+    """
+    run_dir = resolve_path(cfg["train"]["init_from"])
+    if not (run_dir / "best.pt").exists():
+        raise FileNotFoundError(f"train.init_from: there is no best.pt in {run_dir}")
+    checkpoint = torch.load(run_dir / "best.pt", map_location="cpu", weights_only=True)
+    if checkpoint["config"]["model"] != cfg["model"]:
+        raise ValueError(f"{run_dir.name} has a different kind of model, so training can't start "
+                         "from it")
+    check_held_out(run_dir, cfg, items, parts=("train",))
+    load_state(model, checkpoint["state_dict"])
+    return run_dir
 
 
 def _comparable(cfg: dict) -> dict:
@@ -217,6 +238,10 @@ def train(cfg: dict, resume: bool = False, overwrite: bool = False) -> Path:
                      len(n["speakers"]))
     if augment:
         log.info("  augmentation: %.0f%% of training clips", 100 * augment.probability)
+    adversarial = build_adversarial(cfg)
+    if adversarial:
+        log.info("  adversarial training: %.0f%% of batches, %d steps, %s dB", 100 * adversarial.share,
+                 adversarial.steps, adversarial.snr_db)
 
     criterion = BalancedLoss(train_items, tcfg["class_weighted_loss"])
     optimizer = build_optimizer(model, cfg)
@@ -227,12 +252,14 @@ def train(cfg: dict, resume: bool = False, overwrite: bool = False) -> Path:
         train_loader.generator.set_state(saved["loader_rng"])
         set_rng_states(saved["rng"], device)
         log.info("Resuming after epoch %d", len(history))
+    elif tcfg.get("init_from"):
+        log.info("Starting from the weights of %s", start_from(model, cfg, dev_items).name)
 
     for epoch in range(len(history) + 1, tcfg["epochs"] + 1):
         start = time.time()
         train_loader.dataset.set_epoch(epoch)
         loss = train_one_epoch(model, train_loader, criterion, optimizer,
-                               tcfg["grad_clip"], device)
+                               tcfg["grad_clip"], device, adversarial)
         labels, scores, metadata = score_loader(model, dev_loader, device)
         datasets = np.array([m["dataset"] for m in metadata])
         eer, dev_loss, dataset_eers = validation_quality(labels, scores, datasets)

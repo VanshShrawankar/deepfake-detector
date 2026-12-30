@@ -1,0 +1,36 @@
+# Version 3: version 2, trained further on Indian voices and against deliberate attacks.
+base: main_wav2vec2_v2.yaml
+run_name: main_wav2vec2_v3
+
+data:
+  datasets:
+    indian_voices:                              # made by notebooks/make_indian_voices_kaggle.ipynb
+      adapter: real_fake_folder
+      root: data/raw/indian_voices
+      split_file: splits/indian_voices.csv      # taken over from the dataset's own splits.csv
+  train:
+    - {dataset: asvspoof2019_la, split: train, max_items: null}
+    - {dataset: in_the_wild, split: train, max_items: null, optional: true}
+    - {dataset: generated_fakes, split: train, max_items: null, optional: true}
+    - {dataset: indian_voices, split: train, max_items: null}
+  dev:
+    - {dataset: asvspoof2019_la, split: dev, max_items: null}
+    - {dataset: in_the_wild, split: val, max_items: null, optional: true}
+    - {dataset: generated_fakes, split: val, max_items: null, optional: true}
+    - {dataset: indian_voices, split: val, max_items: null}
+
+train:
+  init_from: runs/main_wav2vec2_v2              # start from version 2's weights
+  epochs: 5
+  lr: 0.0003                                    # lower than v2's: this continues, it does not start
+  adversarial:
+    share: 0.25                                 # of the batches
+    steps: 3
+    snr_db: [30, 60]                            # loudness of the change; lower is louder
+
+eval:
+  comparison:
+    - {dataset: indian_voices, split: test, max_items: null}
+    - {dataset: in_the_wild, split: test, max_items: null, optional: true}
+    - {dataset: generated_fakes, split: test, max_items: null, optional: true}
+    - {dataset: asvspoof2019_la, split: eval, max_items: null}

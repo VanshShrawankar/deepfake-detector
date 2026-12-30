@@ -210,6 +210,8 @@ class RealFakeFolder(DatasetAdapter):
                 utterances.append(self._utterance(path, label, str(Path(folder) / inside),
                                                   speaker.strip().casefold(),
                                                   row.get("generator") or "generated"))
+                if row.get("language"):
+                    utterances[-1].metadata["language"] = row["language"]
         if other:
             get_logger().warning("%s: ignored files that are not WAV, FLAC, MP3 or OGG: %s",
                                  self.name, dict(other))

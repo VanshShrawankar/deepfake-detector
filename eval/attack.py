@@ -1,0 +1,215 @@
+"""Attack lab: how easily can someone who has the model fool it on purpose?
+
+White-box PGD on the waveform, in both directions: a fake that should pass as real, and a real
+recording that should look fake. Each attack is limited to a loudness (SNR) and judged by the
+model's own cutoff, with "unsure" counted separately. Attacked clips are rounded to 16 bits, like
+a file someone would send, and tested again after MP3 and Opus.
+
+The ``eot`` attack is stronger: every step averages the gradient over the plain clip, both codecs
+and added noise, so that the change survives them.
+
+Usage:  python -m eval.attack --run runs/main_wav2vec2_v2 --per-class 500
+"""
+
+from __future__ import annotations
+
+import argparse
+import math
+import time
+from pathlib import Path
+
+import numpy as np
+import torch
+
+from data.adapters import FAKE, REAL, DatasetNotFoundError, load_utterances
+from data.dataset import build_loader
+from eval.degradations import Codec, Noise
+from eval.evaluate import add_common_args
+from eval.held_out import check_held_out
+from eval.tables import pct, write_csv, write_markdown
+from models.adversarial import pgd, snr
+from models.detector import load_checkpoint, logits_to_score
+from utils.config import apply_overrides, resolve_path
+from utils.runtime import get_device, get_logger, set_seed, write_json
+
+log = get_logger()
+SNRS = (60, 50, 40, 30)
+CODECS = ("mp3", "opus")
+SOURCES = (("asvspoof2019_la", "eval"), ("in_the_wild", "test"), ("generated_fakes", "test"),
+           ("indian_voices", "test"))
+DIRECTIONS = {FAKE: "fake to real", REAL: "real to fake"}
+NOTES = """- **Fooled** is the share of clips that got the right, firm verdict before the attack and the
+  opposite firm verdict after it. **Unsure** is the share pushed into the unsure band instead.
+  "No attack" rows show what 16 bits, MP3 or Opus do on their own.
+- **SNR** is how much louder the speech is than the change. 60 dB cannot be heard; 30 dB is faint hiss.
+- `pgd` attacks the plain clip. `eot` averages over the plain clip, MP3, Opus and added noise.
+- White-box means the attacker has the model file. It is public, so that is realistic here.
+- Intervals are 95% Wilson intervals."""
+
+
+def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    if n == 0:
+        return float("nan"), float("nan")
+    p, d = k / n, 1 + z * z / n
+    centre, half = p + z * z / (2 * n), z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))
+    return max(0.0, (centre - half) / d), min(1.0, (centre + half) / d)
+
+
+def quantize(waves: torch.Tensor) -> torch.Tensor:
+    return (waves * 32767).round() / 32767
+
+
+def encode(waves: torch.Tensor, codec: str, sample_rate: int) -> torch.Tensor:
+    step, rng = Codec(codec), np.random.default_rng(0)
+    done = np.stack([step(w, sample_rate, rng) for w in waves.detach().cpu().numpy()])
+    return torch.from_numpy(done).to(waves)
+
+
+def eot_transforms(sample_rate: int, seed: int) -> list:
+    """Codecs have no gradient, so it passes straight through them (BPDA)."""
+    rng = np.random.default_rng(seed)
+
+    def through(codec):
+        return lambda x: x + (encode(x, codec, sample_rate) - x).detach()
+
+    def noisy(x):
+        step = Noise(snr_db=float(rng.uniform(20, 40)))
+        done = np.stack([step(w, sample_rate, rng) for w in x.detach().cpu().numpy()])
+        return x + (torch.from_numpy(done).to(x) - x).detach()
+
+    return [lambda x: x, *(through(c) for c in CODECS), noisy]
+
+
+def choose_clips(cfg: dict, per_class: int) -> list:
+    """The same number of real and fake clips from every test set that is on disk."""
+    found = {}
+    for dataset, split in SOURCES:
+        if dataset not in cfg["data"]["datasets"]:
+            continue
+        if split == "test" and not cfg["data"]["datasets"][dataset].get("split_file"):
+            split = "all"  # this run never trained on it
+        try:
+            found[dataset] = load_utterances(cfg, {"dataset": dataset, "split": split})
+        except DatasetNotFoundError:
+            log.warning("NOT USED: %s is not on disk", dataset)
+    rng = np.random.default_rng(cfg["seed"])
+    chosen = []
+    for label in (REAL, FAKE):
+        left, names = per_class, sorted(found, key=lambda d: sum(u.label == label for u in found[d]))
+        for i, name in enumerate(names):  # smallest first, so others can fill its gap
+            pool = [u for u in found[name] if u.label == label]
+            n = min(len(pool), math.ceil(left / (len(names) - i)))
+            chosen += [pool[k] for k in sorted(rng.choice(len(pool), n, replace=False))]
+            left -= n
+    return chosen
+
+
+def attack(run: str | Path, per_class: int = 500, steps: int = 20, snrs=SNRS,
+           methods=("pgd",), overrides: list[str] | None = None, max_hours: float | None = None,
+           out: Path | None = None) -> list[dict]:
+    started = time.monotonic()
+    run = resolve_path(run)
+    model, cfg, calibration = load_checkpoint(run / "best.pt")
+    cfg = apply_overrides(cfg, overrides)
+    set_seed(cfg["seed"])
+    device = get_device(cfg["device"])
+    model.to(device).requires_grad_(False)
+    rate = cfg["data"]["sample_rate"]
+    items = choose_clips(cfg, per_class)
+    check_held_out(run, cfg, items)
+    out = out or resolve_path(cfg["output"]["results_dir"]) / run.name
+    loader = build_loader(cfg, items, cfg["eval"]["batch_size"])
+    waves = torch.cat([w for w, _, _ in loader]).clamp(-1, 1)
+    labels = torch.tensor([u.label for u in items])
+    log.info("%s: %d real and %d fake clips, %d steps", run.name, int((labels == REAL).sum()),
+             int((labels == FAKE).sum()), steps)
+
+    @torch.no_grad()
+    def verdicts(x):
+        size = cfg["eval"]["batch_size"]
+        scores = np.concatenate([logits_to_score(model(x[i:i + size].to(device))).cpu().numpy()
+                                 for i in range(0, len(x), size)])
+        return np.array([calibration.verdict(float(s)) for s in scores])
+
+    truth = np.where(labels.numpy() == REAL, "REAL", "FAKE")
+    first = verdicts(waves)
+    right = first == truth
+    rows = []
+
+    def report(method, level, changed):
+        heard = quantize(changed)
+        loudness = snr(waves, heard).numpy() if level is not None else None
+        for codec in (None, *CODECS):
+            now = verdicts(heard if codec is None else encode(heard, codec, rate))
+            for label, name in DIRECTIONS.items():
+                here = labels.numpy() == label
+                able = here & right
+                opposite = "REAL" if label == FAKE else "FAKE"
+                fooled, unsure = int((now[able] == opposite).sum()), int((now[able] == "UNSURE").sum())
+                low, high = wilson(fooled, int(able.sum()))
+                rows.append({
+                    "run": run.name, "direction": name, "method": method, "snr_db": level,
+                    "after": codec or "none", "clips": int(here.sum()), "right_before": int(able.sum()),
+                    "fooled": fooled, "fooled_rate": fooled / max(1, int(able.sum())),
+                    "ci_low": low, "ci_high": high, "unsure_rate": unsure / max(1, int(able.sum())),
+                    "wrong_rate_all": float((now[here] == opposite).mean()),
+                    "median_snr": float(np.median(loudness[able])) if level is not None and able.any()
+                    else None})
+
+    def save():
+        write_csv(rows, out / "attack.csv")
+        write_json({"run": run.name, "steps": steps, "calibration": calibration.to_dict(),
+                    "clips": {d: {"real": sum(u.label == REAL for u in items if u.metadata["dataset"] == d),
+                                  "fake": sum(u.label == FAKE for u in items if u.metadata["dataset"] == d)}
+                              for d in sorted({u.metadata["dataset"] for u in items})},
+                    "rows": rows}, out / "attack.json")
+        write_markdown(
+            f"Attack lab: {run.name}",
+            ["Attack", "SNR limit", "Direction", "Then", "Fooled %", "Unsure %", "Clips"],
+            [[r["method"], "" if r["snr_db"] is None else f"{r['snr_db']} dB", r["direction"],
+              "as is" if r["after"] == "none" else r["after"].upper(),
+              f"{pct(r['fooled_rate'])} [{pct(r['ci_low'])}, {pct(r['ci_high'])}]",
+              pct(r["unsure_rate"]), str(r["right_before"])] for r in rows],
+            out / "attack.md", f"{steps} steps per clip.\n\n{NOTES}", bool(cfg["is_dummy"]))
+
+    report("no attack", None, waves)
+    save()
+    size, slowest = cfg["eval"]["batch_size"], 0.0
+    for method in methods:
+        for level in snrs:
+            begin = time.monotonic()
+            if max_hours and begin - started + slowest > max_hours * 3600:
+                log.warning("Out of time, skipping %s at %s dB", method, level)
+                continue
+            transforms = eot_transforms(rate, cfg["seed"]) if method == "eot" else None
+            changed = torch.cat([
+                pgd(model, waves[i:i + size].to(device), labels[i:i + size].to(device), level, steps,
+                    transforms=transforms).cpu() for i in range(0, len(waves), size)])
+            report(method, level, changed)
+            save()
+            slowest = max(slowest, time.monotonic() - begin)
+            plain = {r["direction"]: r for r in rows[-2 * (1 + len(CODECS)):] if r["after"] == "none"}
+            log.info("%s at %d dB: %s (%.0f s)", method, level, ", ".join(
+                f"{name} {100 * r['fooled_rate']:.1f}%" for name, r in plain.items()),
+                time.monotonic() - begin)
+    log.info("Wrote %s", out / "attack.md")
+    return rows
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--run", required=True)
+    parser.add_argument("--per-class", type=int, default=500)
+    parser.add_argument("--steps", type=int, default=20)
+    parser.add_argument("--snr", type=float, nargs="+", default=list(SNRS))
+    parser.add_argument("--method", nargs="+", choices=("pgd", "eot"), default=["pgd"])
+    parser.add_argument("--max-hours", type=float)
+    parser.add_argument("--out", type=Path)
+    add_common_args(parser)
+    args = parser.parse_args()
+    attack(args.run, args.per_class, args.steps, [int(s) for s in args.snr], args.method,
+           args.overrides, args.max_hours, args.out)
+
+
+if __name__ == "__main__":
+    main()
