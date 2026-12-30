@@ -41,7 +41,8 @@ DIRECTIONS = {FAKE: "fake to real", REAL: "real to fake"}
 NOTES = """- **Fooled** is the share of clips that got the right, firm verdict before the attack and the
   opposite firm verdict after it. **Unsure** is the share pushed into the unsure band instead.
   "No attack" rows show what 16 bits, MP3 or Opus do on their own.
-- **SNR** is how much louder the speech is than the change. 60 dB cannot be heard; 30 dB is faint hiss.
+- **SNR** is how much louder the speech is than the change. At 60 dB the change has a millionth of the
+  speech's energy, at 30 dB a thousandth. Whether people hear it was not tested.
 - `pgd` attacks the plain clip. `eot` averages over the plain clip, MP3, Opus and added noise.
 - White-box means the attacker has the model file. It is public, so that is realistic here.
 - Intervals are 95% Wilson intervals."""
@@ -65,12 +66,27 @@ def encode(waves: torch.Tensor, codec: str, sample_rate: int) -> torch.Tensor:
     return torch.from_numpy(done).to(waves)
 
 
+def _smooth(x: torch.Tensor, width: int = 257) -> torch.Tensor:
+    """Moving average over frequencies."""
+    return torch.nn.functional.avg_pool1d(x[:, None], width, stride=1, padding=width // 2)[:, 0]
+
+
 def eot_transforms(sample_rate: int, seed: int) -> list:
-    """Codecs have no gradient, so it passes straight through them (BPDA)."""
+    """Codecs have no gradient, so a filter that keeps what the codec keeps stands in for them (BPDA).
+
+    Passing the gradient straight through instead makes the attack look weak: most of it lands on
+    frequencies that the codec removes.
+    """
     rng = np.random.default_rng(seed)
 
     def through(codec):
-        return lambda x: x + (encode(x, codec, sample_rate) - x).detach()
+        def transform(x):
+            done = encode(x, codec, sample_rate)
+            before, after = (torch.fft.rfft(w.detach().cpu()) for w in (x, done))
+            shared = _smooth((after * before.conj()).real) / _smooth(before.abs() ** 2).clamp_min(1e-9)
+            kept = torch.fft.irfft(torch.fft.rfft(x) * shared.clamp(0, 1).to(x), n=x.shape[1])
+            return done + (kept - kept.detach())
+        return transform
 
     def noisy(x):
         step = Noise(snr_db=float(rng.uniform(20, 40)))

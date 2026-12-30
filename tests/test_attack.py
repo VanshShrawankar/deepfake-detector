@@ -94,3 +94,32 @@ def test_wilson_interval():
     low, high = wilson(5, 10)
     assert 0.23 < low < 0.24 and 0.76 < high < 0.77
     assert wilson(0, 50)[0] == 0
+
+
+def test_codec_gradient_only_keeps_what_the_codec_keeps():
+    """Straight-through gradients put the attack where MP3 removes it, so it looked harmless."""
+    from eval.attack import eot_transforms
+
+    torch.manual_seed(0)
+    wave = (0.1 * torch.randn(1, 32000)).requires_grad_(True)
+    through_mp3 = eot_transforms(16000, 0)[1](wave)
+    grad = torch.autograd.grad((through_mp3 * torch.randn(1, 32000)).sum(), wave)[0]
+    energy = torch.fft.rfft(grad)[0].abs() ** 2
+    kept = torch.fft.rfft(through_mp3.detach())[0].abs() ** 2
+    silent = kept < 1e-4 * kept.max()
+    assert silent.any() and energy[silent].mean() < 0.01 * energy[~silent].mean()
+
+
+def test_every_transform_counts_equally():
+    """One transform with a huge gradient must not decide the direction alone."""
+    model = torch.nn.Sequential(torch.nn.Linear(100, 2, bias=False)).eval()
+    waves, labels = 0.1 * torch.randn(4, 100), torch.zeros(4, dtype=torch.long)
+    first, second = torch.zeros(100), torch.zeros(100)
+    first[:50], second[50:] = 1, 1
+
+    def attacked(size):
+        def louder(x):
+            return (x + (size - 1) * (x - x.detach())) * second
+        return pgd(model, waves, labels, 30, 1, transforms=[lambda x: x * first, louder])
+
+    assert torch.allclose(attacked(1), attacked(1000), atol=1e-6)

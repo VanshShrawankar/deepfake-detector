@@ -47,7 +47,7 @@ def pgd(model: torch.nn.Module, waves: torch.Tensor, labels: torch.Tensor, snr_d
     """Return changed ``waves`` whose verdict is pushed away from ``labels``.
 
     ``transforms`` turns this into an expectation-over-transformation (EOT) attack: every step
-    averages the gradient over all of them, so the change must work through each one. The best
+    averages the gradient direction over all of them, so the change must work through each one. The best
     step is kept per clip, judged by the average score over the transforms.
     """
     was_training = model.training
@@ -70,7 +70,8 @@ def pgd(model: torch.nn.Module, waves: torch.Tensor, labels: torch.Tensor, snr_d
             with torch.enable_grad():
                 part = direction * logits_to_score(model(transform(current))) / len(transforms)
                 if step < steps:
-                    grad += torch.autograd.grad(part.sum(), current)[0]
+                    found = torch.autograd.grad(part.sum(), current)[0]
+                    grad += found / _norm(found)  # or one codec's large gradient drowns the rest
             gain += part.detach()
         better = gain > best_gain
         best[better], best_gain[better] = current.detach()[better], gain[better]
