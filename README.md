@@ -51,6 +51,7 @@ waveform ─► LFCC ─► small CNN ─► REAL / FAKE                        
 | `train/` | training loop and augmentation |
 | `splits/` | which speaker is in train, val or test |
 | `eval/` | metrics, comparison tables, cross-dataset and robustness harnesses, calibration |
+| `fakes/` | builds a dataset of cloned voices |
 | `explain/` | spectrogram saliency |
 | `demo/` | Gradio app |
 | `api/` | FastAPI service behind the website, and its Dockerfile |
@@ -141,7 +142,14 @@ every robustness condition. Run it again after an interruption and it continues.
 **Your own fakes** go into `data/raw/generated_fakes/`, as `real/<speaker>/clip.wav` and
 `fake/<speaker>/clip.wav` (WAV, FLAC, MP3 or OGG). At least 3 speakers are needed. Use the same name
 for a person's real and cloned voice, and include real clips recorded in a similar way. A
-`meta.csv` with `file,speaker,label` columns can name the speakers instead of folders.
+`meta.csv` with `file,speaker,label` columns can name the speakers instead of folders; an optional
+`generator` column says which model made each fake.
+
+`notebooks/make_fakes_kaggle.ipynb` builds such a set: LibriSpeech speakers (CC BY 4.0), and optionally
+your own voice, cloned with Chatterbox (MIT), F5-TTS (weights CC BY-NC 4.0, so non-commercial use
+only) and Qwen3-TTS (Apache-2.0). The clones read neutral sentences from `fakes/sentences.txt`.
+VCTK is not used because ASVspoof 2019 was made from it. The set brings its own `splits.csv`, which
+version 2 follows.
 
 ### Cutoff and unsure
 
@@ -340,6 +348,15 @@ docker run -p 8000:7860 deepfake-detector-api
   as differing silence lengths. A low in-domain EER is weak evidence by itself.
 - **WaveFake is narrow.** The included part has one speaker (LJSpeech) and vocoded copies of real
   recordings rather than full text-to-speech.
+- **MP3 traces in generated fakes.** LibriSpeech was made from MP3 files and the clones were not. To
+  hide this, `fakes/package.py` gives the clones a similar first MP3 pass and then puts every clip
+  through the same resampling and MP3 step. In a test, a simple classifier could then no longer find
+  the earlier MP3 pass (52% right, 50% is guessing). Subtler differences may remain, such as the
+  room noise of real recordings.
+- **Chatterbox watermark.** Chatterbox puts an inaudible watermark in its output, which a detector
+  could learn instead of fake speech. Its clips are for testing only: the split files say so, and
+  they are never loaded for training or for choosing the cutoff. If the detector catches Chatterbox
+  less often than other models, that is a fair result, not an error.
 - **Few speakers.** The In-the-Wild test part has only 16 speakers. The intervals in the reports
   resample clips, not speakers, so they understate the uncertainty.
 - **Simulated calls.** The codecs are real encoders, but packet loss, echo and handset

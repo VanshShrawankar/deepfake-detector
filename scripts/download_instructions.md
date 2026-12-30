@@ -59,7 +59,7 @@ separate the classes by language or speaker instead of by spoofing.
 ## 4. Your own fakes (optional, version 2)
 
 Put them in `data/raw/generated_fakes/`. See "Version 2" in the [README](../README.md#version-2) for
-the layout. Only clone the voices of people who agreed to it.
+the layout. `notebooks/make_fakes_kaggle.ipynb` can make a set for you. Only clone the voices of people who agreed to it.
 
 ## Check that everything is found
 

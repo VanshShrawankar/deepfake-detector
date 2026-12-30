@@ -17,6 +17,7 @@
 - [x] 13. Kaggle notebook that tests a trained run (`notebooks/test_kaggle.ipynb`)
 - [x] 14. Version 2: augmentation, more datasets split by speaker, cutoff with an "unsure" band,
       before/after comparison and its notebook (`notebooks/train_v2_kaggle.ipynb`)
+- [x] 15. Notebook that builds a set of modern cloned voices (`notebooks/make_fakes_kaggle.ipynb`)
 
 ## Pending (needs the real corpora)
 - [x] Download ASVspoof 2019 LA and check it

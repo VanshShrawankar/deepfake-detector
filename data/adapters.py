@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
-from data.splits import SPLITS, speaker_split
+from data.splits import SPLITS, is_test_only, speaker_split
 from utils.config import resolve_path
 from utils.runtime import get_logger
 
@@ -72,11 +72,16 @@ class DatasetAdapter(ABC):
         if {"", "unknown"} & set(clips):
             raise ValueError(f"{self.name}: some clips have no speaker name, so they can't be split "
                              "by speaker")
-        align_with = self.options.get("align_with")
+        # A dataset may bring its own split. It was made with that split in mind, so keep it.
+        align_with = [self.root / "splits.csv"]
+        if self.options.get("align_with"):
+            align_with.append(resolve_path(self.options["align_with"]))
+        generators = {u.metadata["attack"] for u in utterances}
         assignment = speaker_split(resolve_path(self.options["split_file"]), clips,
                                    self.options.get("split_seed", 42),
-                                   resolve_path(align_with) if align_with else None)
-        return [u for u in utterances if assignment[u.metadata["speaker"]] == split]
+                                   align_with, generators)
+        return [u for u in utterances if assignment[u.metadata["speaker"]] == split
+                and (split == "test" or not is_test_only(u.metadata["attack"]))]
 
     def _require(self, path: Path) -> Path:
         if not path.exists():
@@ -172,19 +177,20 @@ class RealFakeFolder(DatasetAdapter):
 
     The speaker comes from a sub-folder, as in ``fake/alice/01.wav``, or from a ``meta.csv``
     with the In-the-Wild columns ``file,speaker,label``. A cloned voice belongs to the
-    person who was cloned, so use the same name under ``real/`` and ``fake/``.
+    person who was cloned, so use the same name under ``real/`` and ``fake/``. An optional
+    ``generator`` column (which model made the fake) is kept as the clip's attack type.
     """
 
     _labels = {"real": REAL, "fake": FAKE}
     _suffixes = {".wav", ".flac", ".mp3", ".ogg"}
 
     def _load(self, split: str) -> list[Utterance]:
-        speakers = {}
+        listed = {}
         meta = self.root / "meta.csv"
         if meta.exists():
             with open(meta, newline="") as f:
-                speakers = {(InTheWild._labels[row["label"].strip().lower()],
-                             Path(row["file"]).name): row["speaker"] for row in csv.DictReader(f)}
+                listed = {(InTheWild._labels[row["label"].strip().lower()],
+                           Path(row["file"]).name): row for row in csv.DictReader(f)}
         utterances, other = [], Counter()
         for folder, label in self._labels.items():
             for path in sorted(self._require(self.root / folder).rglob("*")):
@@ -194,14 +200,16 @@ class RealFakeFolder(DatasetAdapter):
                     other[path.suffix.lower() or path.name] += 1
                     continue
                 inside = path.relative_to(self.root / folder)
-                speaker = speakers.get((label, path.name)) or (
+                row = listed.get((label, path.name), {})
+                speaker = row.get("speaker") or (
                     inside.parts[0] if len(inside.parts) > 1 else "")
                 if not speaker.strip():
                     raise ValueError(f"{self.name}: no speaker for {path}. Put it in a folder named "
                                      f"after the speaker, such as {folder}/alice/{path.name}, or "
                                      "list it in meta.csv.")
                 utterances.append(self._utterance(path, label, str(Path(folder) / inside),
-                                                  speaker.strip().casefold(), "generated"))
+                                                  speaker.strip().casefold(),
+                                                  row.get("generator") or "generated"))
         if other:
             get_logger().warning("%s: ignored files that are not WAV, FLAC, MP3 or OGG: %s",
                                  self.name, dict(other))
