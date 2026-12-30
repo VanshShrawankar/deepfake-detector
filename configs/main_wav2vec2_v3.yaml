@@ -21,7 +21,7 @@ data:
 
 train:
   init_from: runs/main_wav2vec2_v2              # start from version 2's weights
-  epochs: 5
+  epochs: 4                                     # about an hour each on a T4
   lr: 0.0003                                    # lower than v2's: this continues, it does not start
   adversarial:
     share: 0.25                                 # of the batches

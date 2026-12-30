@@ -82,9 +82,11 @@ def test_train_from_earlier_run_then_attack(make_cfg, tmp_path):
     with pytest.raises(FileNotFoundError, match="init_from"):
         train(make_cfg("dummy_main", *common, "run_name=third", "train.init_from=nowhere"))
 
-    rows = attack(second, per_class=4, steps=2, snrs=(30,), methods=("pgd", "eot"))
+    rows = attack(second, per_class=4, steps=2, snrs=(30,), methods=("pgd", "eot"),
+                  eot_per_class=2, eot_steps=1)
     assert len(rows) == 3 * 2 * 3  # none, pgd, eot x directions x encodings
     saved = json.loads((tmp_path / "results" / "second" / "attack.json").read_text())
+    assert sum(n["real"] for n in saved["clips"]["eot"].values()) == 2
     assert saved["rows"][0]["method"] == "no attack" and saved["rows"][0]["fooled"] == 0
 
 

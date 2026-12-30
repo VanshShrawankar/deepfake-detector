@@ -1,0 +1,39 @@
+"""The terminal launcher keeps notebooks private and only turns the quick test off when asked."""
+
+import ast
+import json
+
+import pytest
+
+from scripts import kaggle_run as k
+from utils.config import resolve_path
+
+
+@pytest.mark.parametrize("step", k.SLUGS)
+def test_notebooks_switch_modes_and_need_a_t4(step):
+    quick, full = k.notebook(step, True), k.notebook(step, False)
+    assert "QUICK_TEST = True\\n" in quick and "QUICK_TEST = False\\n" in full
+    cells = ["".join(c["source"]) for c in json.loads(full)["cells"] if c["cell_type"] == "code"]
+    for cell in cells:
+        ast.parse(cell)
+    assert "nvidia-smi" in cells[0] and '"T4" not in' in cells[0]
+
+
+def test_metadata_is_private_and_attaches_what_a_step_needs():
+    datasets, kernels = ["me/generated-fakes", "me/other"], ["me/train-v2-kaggle", "me/attack-and-indian-test"]
+    info = k.metadata("train", "me", "train-deepfake-v3", None, None, datasets, kernels)
+    assert info["is_private"] is True and info["enable_gpu"] and info["enable_internet"]
+    assert "me/generated-fakes" in info["dataset_sources"] and "me/other" not in info["dataset_sources"]
+    assert info["kernel_sources"] == ["me/train-v2-kaggle", "me/make-indian-voices",
+                                      "me/attack-and-indian-test"]
+    with pytest.raises(SystemExit, match="--v2"):
+        k.metadata("test", "me", "x", None, None, datasets, ["me/unrelated"])
+    assert not k.metadata("make", "me", "x", None, None, [], [])["dataset_sources"]
+
+
+def test_no_token_is_a_clear_message(tmp_path, monkeypatch):
+    monkeypatch.setattr(k.Path, "home", lambda: tmp_path)
+    monkeypatch.setattr(k, "FOLDER", tmp_path / ".kaggle")
+    with pytest.raises(SystemExit, match="Create New Token"):
+        k.username()
+    assert resolve_path("notebooks").exists()

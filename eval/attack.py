@@ -21,7 +21,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from data.adapters import FAKE, REAL, DatasetNotFoundError, load_utterances
+from data.adapters import FAKE, REAL, DatasetNotFoundError, describe_items, load_utterances
 from data.dataset import build_loader
 from eval.degradations import Codec, Noise
 from eval.evaluate import add_common_args
@@ -106,7 +106,9 @@ def choose_clips(cfg: dict, per_class: int) -> list:
 
 def attack(run: str | Path, per_class: int = 500, steps: int = 20, snrs=SNRS,
            methods=("pgd",), overrides: list[str] | None = None, max_hours: float | None = None,
-           out: Path | None = None) -> list[dict]:
+           out: Path | None = None, eot_per_class: int | None = None,
+           eot_steps: int | None = None) -> list[dict]:
+    """``eot`` costs four times as much per step, so it may use fewer clips and its own step count."""
     started = time.monotonic()
     run = resolve_path(run)
     model, cfg, calibration = load_checkpoint(run / "best.pt")
@@ -115,28 +117,18 @@ def attack(run: str | Path, per_class: int = 500, steps: int = 20, snrs=SNRS,
     device = get_device(cfg["device"])
     model.to(device).requires_grad_(False)
     rate = cfg["data"]["sample_rate"]
-    items = choose_clips(cfg, per_class)
-    check_held_out(run, cfg, items)
+    size = cfg["eval"]["batch_size"]
     out = out or resolve_path(cfg["output"]["results_dir"]) / run.name
-    loader = build_loader(cfg, items, cfg["eval"]["batch_size"])
-    waves = torch.cat([w for w, _, _ in loader]).clamp(-1, 1)
-    labels = torch.tensor([u.label for u in items])
-    log.info("%s: %d real and %d fake clips, %d steps", run.name, int((labels == REAL).sum()),
-             int((labels == FAKE).sum()), steps)
 
     @torch.no_grad()
     def verdicts(x):
-        size = cfg["eval"]["batch_size"]
         scores = np.concatenate([logits_to_score(model(x[i:i + size].to(device))).cpu().numpy()
                                  for i in range(0, len(x), size)])
         return np.array([calibration.verdict(float(s)) for s in scores])
 
-    truth = np.where(labels.numpy() == REAL, "REAL", "FAKE")
-    first = verdicts(waves)
-    right = first == truth
-    rows = []
+    rows, used = [], {}
 
-    def report(method, level, changed):
+    def report(method, level, changed, waves, labels, right):
         heard = quantize(changed)
         loudness = snr(waves, heard).numpy() if level is not None else None
         for codec in (None, *CODECS):
@@ -158,11 +150,8 @@ def attack(run: str | Path, per_class: int = 500, steps: int = 20, snrs=SNRS,
 
     def save():
         write_csv(rows, out / "attack.csv")
-        write_json({"run": run.name, "steps": steps, "calibration": calibration.to_dict(),
-                    "clips": {d: {"real": sum(u.label == REAL for u in items if u.metadata["dataset"] == d),
-                                  "fake": sum(u.label == FAKE for u in items if u.metadata["dataset"] == d)}
-                              for d in sorted({u.metadata["dataset"] for u in items})},
-                    "rows": rows}, out / "attack.json")
+        write_json({"run": run.name, "steps": plan, "calibration": calibration.to_dict(),
+                    "clips": used, "rows": rows}, out / "attack.json")
         write_markdown(
             f"Attack lab: {run.name}",
             ["Attack", "SNR limit", "Direction", "Then", "Fooled %", "Unsure %", "Clips"],
@@ -170,12 +159,24 @@ def attack(run: str | Path, per_class: int = 500, steps: int = 20, snrs=SNRS,
               "as is" if r["after"] == "none" else r["after"].upper(),
               f"{pct(r['fooled_rate'])} [{pct(r['ci_low'])}, {pct(r['ci_high'])}]",
               pct(r["unsure_rate"]), str(r["right_before"])] for r in rows],
-            out / "attack.md", f"{steps} steps per clip.\n\n{NOTES}", bool(cfg["is_dummy"]))
+            out / "attack.md",
+            f"Steps per clip: {', '.join(f'{m} {n}' for m, n in plan.items())}.\n\n{NOTES}", bool(cfg["is_dummy"]))
 
-    report("no attack", None, waves)
-    save()
-    size, slowest = cfg["eval"]["batch_size"], 0.0
+    plan = {m: (eot_steps or steps) if m == "eot" else steps for m in methods}
     for method in methods:
+        items = choose_clips(cfg, (eot_per_class or per_class) if method == "eot" else per_class)
+        check_held_out(run, cfg, items)
+        used[method] = {name: {"real": n["real"], "fake": n["fake"]}
+                        for name, n in describe_items(items).items()}
+        waves = torch.cat([w for w, _, _ in build_loader(cfg, items, size)]).clamp(-1, 1)
+        labels = torch.tensor([u.label for u in items])
+        log.info("%s, %s: %d real and %d fake clips, %d steps", run.name, method,
+                 int((labels == REAL).sum()), int((labels == FAKE).sum()), plan[method])
+        right = verdicts(waves) == np.where(labels.numpy() == REAL, "REAL", "FAKE")
+        if method == methods[0]:
+            report("no attack", None, waves, waves, labels, right)
+            save()
+        slowest = 0.0
         for level in snrs:
             begin = time.monotonic()
             if max_hours and begin - started + slowest > max_hours * 3600:
@@ -183,9 +184,9 @@ def attack(run: str | Path, per_class: int = 500, steps: int = 20, snrs=SNRS,
                 continue
             transforms = eot_transforms(rate, cfg["seed"]) if method == "eot" else None
             changed = torch.cat([
-                pgd(model, waves[i:i + size].to(device), labels[i:i + size].to(device), level, steps,
-                    transforms=transforms).cpu() for i in range(0, len(waves), size)])
-            report(method, level, changed)
+                pgd(model, waves[i:i + size].to(device), labels[i:i + size].to(device), level,
+                    plan[method], transforms=transforms).cpu() for i in range(0, len(waves), size)])
+            report(method, level, changed, waves, labels, right)
             save()
             slowest = max(slowest, time.monotonic() - begin)
             plain = {r["direction"]: r for r in rows[-2 * (1 + len(CODECS)):] if r["after"] == "none"}
@@ -203,12 +204,14 @@ def main() -> None:
     parser.add_argument("--steps", type=int, default=20)
     parser.add_argument("--snr", type=float, nargs="+", default=list(SNRS))
     parser.add_argument("--method", nargs="+", choices=("pgd", "eot"), default=["pgd"])
+    parser.add_argument("--eot-per-class", type=int)
+    parser.add_argument("--eot-steps", type=int)
     parser.add_argument("--max-hours", type=float)
     parser.add_argument("--out", type=Path)
     add_common_args(parser)
     args = parser.parse_args()
     attack(args.run, args.per_class, args.steps, [int(s) for s in args.snr], args.method,
-           args.overrides, args.max_hours, args.out)
+           args.overrides, args.max_hours, args.out, args.eot_per_class, args.eot_steps)
 
 
 if __name__ == "__main__":
