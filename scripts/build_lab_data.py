@@ -80,6 +80,8 @@ def documents(lab: dict) -> dict[str, str]:
         found = lab["versions"][v]
         name = [v] if len(done) > 1 else []
         for group, title in lab["groups"].items():
+            if group == "language:en":
+                continue  # the same clips as "Indian English"
             g = found["indian"]["groups"][group]
             by_group.append([title, *name, f"{g['real']} / {g['fake']}",
                              with_range(g["eer"], g["eerLow"], g["eerHigh"]), f"{g['auc']:.3f}",

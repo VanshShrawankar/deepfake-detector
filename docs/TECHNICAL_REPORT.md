@@ -61,7 +61,8 @@ and scored again after low-bitrate MP3 and Opus. An attack counts as successful 
 verdict gets the opposite firm verdict; clips pushed into the unsure band are counted separately.
 
 The **stronger attack** averages each step over the plain clip, MP3, Opus and random noise (expectation over
-transformation, EOT; Athalye et al., 2018), so that the change survives them. Gradients pass straight through the codecs.
+transformation, EOT; Athalye et al., 2018), so that the change survives them. Codecs have no
+gradient, so a filter that keeps the same frequencies as the codec stands in for them (section 5).
 
 ## 4. Results: Indian voices
 
@@ -77,7 +78,6 @@ transformation, EOT; Athalye et al., 2018), so that the change survives them. Gr
 | Gujarati | 106 / 108 | 25.7% [15.1, 35.2] | 0.817 | 5.6% | 64.2% | 32.7% |
 | Bengali | 54 / 54 | 18.5% | 0.907 | 0.0% | 68.5% | 18.5% |
 | Hindi | 119 / 119 | 23.5% [18.1, 29.8] | 0.843 | 45.4% | 9.2% | 18.9% |
-| Indian English | 54 / 54 | 24.1% | 0.817 | 50.0% | 18.5% | 25.0% |
 | Chatterbox | 630 / 210 | 31.4% [26.0, 38.1] | 0.722 | 20.5% | 54.8% | 21.8% |
 | kNN-VC | 630 / 211 | 26.5% [21.4, 32.9] | 0.815 | 10.9% | 54.8% | 23.3% |
 | OpenVoice V2 | 630 / 211 | 29.4% [23.0, 35.5] | 0.796 | 12.3% | 54.8% | 23.8% |
@@ -155,14 +155,14 @@ attack is slow, so it ran on 32 of each (25 and 26 counted), with 30 steps.
 <!-- attack:end -->
 
 **Uncompressed, almost every verdict can be flipped.** At 40 dB the attack worked on 83 of 84 fakes and all 82 real clips.
-Averages hide little here: the unsure band catches some clips at 60 dB, and hardly any above that.
+The unsure band catches some clips at 60 dB, and hardly any above that.
 
 **Compression is not a defence.** The standard attack mostly breaks in MP3 or Opus. The stronger one does not: at 40 dB,
 36 to 58% of verdicts are flipped after compression, and at 30 dB 60 to 88%. Part of the fake-to-real rate after MP3 is not
 the attack at all, because MP3 alone already flips 11% of these fakes.
 
 **A warning about weak attacks.** My first version of the stronger attack was *weaker* than the standard one: at 60 dB it
-flipped 7% of the fakes instead of 73%. Two mistakes caused it. The gradient through MP3 was about 40 times larger than
+flipped 1 of 15 fakes, instead of 73%. Two mistakes caused it. The gradient through MP3 was about 40 times larger than
 the plain one and decided the direction alone. And it was passed straight through the codec, so it pointed at high
 frequencies that the codec removes. Now every transformation counts equally, and gradients are filtered by what each codec
 keeps. In a small check at 40 dB, an attack aimed only at MP3 then fooled the model on 7 of 8 clips after MP3, up from 2 of 8. Had I
@@ -188,7 +188,8 @@ the notebook `notebooks/train_v3_kaggle.ipynb` applies it.
 - **Language and source are mixed up** in the Indian set. The FLEURS check separates them for real voices only.
 - **Few speakers:** 19 named test speakers, two each for Bengali and Indian English.
 - **Mostly voice conversion.** Only 57 test clones come straight from text.
-- **The attack test is small:** 100 real and 100 fake clips, and 32 of each for the stronger attack. The planned Kaggle run uses 500 of each.
+- **The attack test is small:** 100 real and 100 fake clips, and 32 of each for the stronger attack. The planned Kaggle run uses 500 of
+  each, and 60 for the stronger one.
 - **Digital attacks only.** Playing an attacked clip over a loudspeaker or a real phone call was not tested.
 - **No claim about people hearing the changes.** The loudness is measured, but nobody was asked.
 
