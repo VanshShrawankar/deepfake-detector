@@ -1,13 +1,12 @@
-# Deepfake Detector, version 1
+# Deepfake Detector, version 2
 
 Listens to a short voice clip and scores whether it sounds like a **real person** or a
 **computer-made (synthesised or cloned) voice**. It is small enough to run inside a web browser, so the
 audio never has to leave the device. A student research project;
 [the code is on GitHub](https://github.com/VanshShrawankar/deepfake-detector).
 
-> **Never use it as proof that audio is real.** A "real" result only means that this model found no
-> traces it knows. It misses many fakes, above all when there is background noise. Don't use it as
-> proof that audio is fake either: it often mistakes compressed recordings of real people for fakes.
+> **Never use it as proof that audio is real,** and don't use it as proof that audio is fake either. A
+> verdict only means that this model did or didn't find traces it knows.
 
 ## Intended use
 
@@ -20,82 +19,92 @@ checks, or any decision about a person without human judgement.
 ## Model and training data
 
 [wav2vec2-base](https://huggingface.co/facebook/wav2vec2-base) with its top 4 of 12 layers fine-tuned, a
-learned mix of all layers, and a small classifier.
+learned mix of all layers, and a small classifier. Compared with version 1:
 
-It was trained only on the [ASVspoof 2019](https://www.asvspoof.org/index2019.html) logical access
-training set: studio-quality English speech, with fakes from six older speech synthesis and voice
-conversion systems. The cutoff was chosen on that dataset's development set. It never trained on
-In-the-Wild.
+- It also trained on part of [In-the-Wild](https://deepfake-total.com/in_the_wild) and on LibriSpeech
+  voices cloned with F5-TTS and Qwen3-TTS, next to
+  [ASVspoof 2019](https://www.asvspoof.org/index2019.html) logical access. The split is by speaker:
+  nobody in the tests below was heard in training. Chatterbox clones were kept for testing only.
+- Half of the training clips, real and fake alike, were damaged with noise, phone and internet codecs,
+  MP3 or a low sample rate.
+- Its cutoff was chosen on validation clips, and scores close to it are reported as "unsure".
 
 ## Results
 
-**In-the-Wild: audio from outside the training data**
+Both versions on exactly the same clips. Missed fakes and false alarms count every clip by the side it
+leans to.
 
-| Tested on | Real / fake clips | EER % [95% CI] | AUC | Accuracy % | Balanced accuracy % | Missed fakes % | False alarms % |
-|---|---|---|---|---|---|---|---|
-| ASVspoof 2019 LA eval | 7,355 / 63,882 | 3.15 [2.95, 3.40] | 0.9959 | 89.47 | 94.03 | 11.71 | 0.22 |
-| In-the-Wild | 19,963 / 11,816 | 23.54 [23.08, 24.04] | 0.8598 | 60.45 | 67.61 | 4.44 | 60.33 |
+| Test | EER v1 | EER v2 | Missed fakes v1 | Missed fakes v2 | False alarms v1 | False alarms v2 | Unsure v2 |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| ASVspoof 2019 | 3.2% | 3.0% | 11.7% | 6.3% | 0.2% | 1.0% | 6.0% |
+| In-the-Wild | 20.8% | 4.9% | 4.2% | 7.4% | 56.2% | 1.6% | 5.3% |
+| My 2026 fakes | 48.1% | 5.6% | 61.7% | 6.7% | 31.9% | 5.0% | 8.3% |
 
-**Voices cloned with 2026 tools** (LibriSpeech speakers, 360 real and 360 cloned clips): EER 48.1%
-[44.2, 51.4], which is **no better than guessing**. It caught 82% of the F5-TTS clones, 27% of the
-Chatterbox ones and 7% of the Qwen3-TTS ones, and called 32% of the real voices fake.
+**One cloning tool at a time** (my 2026 fakes, against the same 360 real clips)
 
-**Robustness: ASVspoof eval clips, damaged on purpose** (the same 1,032 real and 8,968 fake clips in
-every row)
+| Cloning tool | Clones | EER v1 | EER v2 [95% interval] | Missed v1 | Missed v2 | Unsure v2 |
+|---|--:|--:|--:|--:|--:|--:|
+| Chatterbox (**never trained on**) | 120 | 50.8% | 3.3% [1.7, 5.8] | 73.3% | 2.5% | 7.5% |
+| F5-TTS | 120 | 25.0% | 2.6% [1.5, 5.3] | 18.3% | 2.5% | 3.3% |
+| Qwen3-TTS | 120 | 59.2% | 8.3% [5.8, 11.7] | 93.3% | 15.0% | 16.7% |
 
-| Condition | EER % [95% CI] | Change (pp) | Missed fakes % | False alarms % |
-|---|---|---|---|---|
-| Original clips | 3.19 [2.61, 3.77] | - | 12.38 | 0.00 |
-| Resampled to 8 kHz, no codec | 3.00 [2.50, 3.58] | -0.20 | 3.20 | 2.81 |
-| Landline call (G.711) | 4.17 [3.41, 4.83] | +0.98 | 2.27 | 7.66 |
-| 2G mobile call (GSM) | 10.29 [9.49, 11.14] | +7.10 | 0.47 | 60.66 |
-| Low-quality MP3 (8 kbps) | 14.16 [13.25, 14.92] | +10.97 | 2.39 | 59.50 |
-| Internet call (Opus) | 7.66 [6.87, 8.46] | +4.46 | 0.51 | 33.14 |
-| Noise, 20 dB (light) | 7.75 [6.98, 8.92] | +4.56 | 65.27 | 0.00 |
-| Noise, 10 dB (clear) | 14.36 [13.28, 15.41] | +11.16 | 96.70 | 0.00 |
-| Noise, 5 dB (loud) | 17.16 [15.99, 18.22] | +13.97 | 99.98 | 0.00 |
-| Noise, 0 dB (as loud as the voice) | 22.36 [21.22, 23.67] | +19.17 | 100.00 | 0.00 |
-| Noisy room, then a 2G call | 15.70 [14.93, 17.05] | +12.51 | 55.97 | 0.00 |
+**ASVspoof eval clips, damaged on purpose**
 
-**In plain English,** version 1 is good on clean recordings but fails in two opposite ways:
+| Test | EER v1 | EER v2 | Missed fakes v1 | Missed fakes v2 | False alarms v1 | False alarms v2 | Unsure v2 |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| Undamaged | 3.2% | 2.8% | 12.4% | 6.4% | 0.0% | 1.1% | 5.8% |
+| Phone-quality sound | 3.0% | 4.3% | 3.2% | 10.2% | 2.8% | 0.7% | 12.4% |
+| Landline call | 4.2% | 5.3% | 2.3% | 10.4% | 7.7% | 1.3% | 12.4% |
+| 2G mobile call | 10.3% | 6.1% | 0.5% | 7.8% | 60.7% | 3.9% | 11.5% |
+| Internet call | 7.7% | 5.1% | 0.5% | 7.9% | 33.1% | 2.4% | 10.9% |
+| Low-quality MP3 | 14.2% | 7.4% | 2.4% | 14.4% | 59.5% | 3.4% | 23.4% |
+| Light noise | 7.8% | 3.8% | 65.3% | 5.3% | 0.0% | 2.3% | 7.2% |
+| Clear noise | 14.4% | 4.9% | 96.7% | 8.1% | 0.0% | 2.6% | 16.2% |
+| Loud noise | 17.2% | 7.6% | 100.0% | 11.8% | 0.0% | 5.3% | 36.0% |
+| Noise as loud as the voice | 22.4% | 18.1% | 100.0% | 24.4% | 0.0% | 12.9% | 78.5% |
+| Scam call | 15.7% | 6.4% | 56.0% | 15.3% | 0.0% | 1.2% | 26.6% |
+| Hiss | 14.8% | 6.8% | 100.0% | 2.0% | 0.0% | 17.7% | 8.5% |
 
-- **Compression makes real voices sound fake.** After a 2G call or a low-quality MP3, it calls about 6
-  in 10 real voices fake, and about 1 in 3 after an internet call. A landline call does much less harm.
-- **Noise makes fakes sound real.** Light background noise already lets about 2 in 3 fakes through, and
-  loud noise lets nearly all of them through. With noise *and* a 2G call, the noise wins: it misses more
-  than half of the fakes.
+Version 2 practised on similar damage, which flatters it here. "Hiss" (white noise) was left out of its
+training as a fairer check.
 
-The EER hides much of this, because it assumes the best cutoff for each condition. With one fixed cutoff,
-as in real use, compression pushes the scores towards fake and noise pushes them towards real.
+## Read these numbers with care
 
-In-the-Wild shows the first problem: 6 in 10 real voices are called fake. Those clips come from the
-internet, so compression is a likely reason, but this test can't prove it.
+- **In-the-Wild is no longer a new source for version 2.** It trained on 33 other speakers from the same collection. The test speakers were held out, but the recordings come from the same source, so expect worse results on audio from somewhere else. Version 1 never saw any of it.
+- **The In-the-Wild test has only 16 speakers.** The 95% intervals cover the luck of which clips were tested, not which speakers.
+- **My 2026 fakes were all made the same way,** in training and in the test. Only the speakers are new, and for Chatterbox also the cloning tool.
+- **About one point worse on clean phone sound.** The EER went from 3.0% to 4.3% with plain 8 kHz sound, and from 4.2% to 5.3% after a landline call (G.711).
+- **Noise as loud as the voice (0 dB) is still hard.** EER 22.4% to 18.1%, and version 2 is unsure about 78.5% of those clips.
+- **The 2% goal for missed fakes was not met on the tests.** The cutoff misses under 2% on validation clips, but 6 to 7% on the three test sets. I did not move it afterwards, because that would be tuning on test data.
 
 ## Limitations
 
-- **It doesn't transfer well** to audio unlike its training data, as the In-the-Wild row shows.
-- **It mostly fails on modern voice cloning,** which is not in its training data.
-- **English only.** Other languages, accents, children's voices and singing are untested.
+- **New voice-cloning tools appear all the time.** Expect it to miss more fakes from tools it hasn't
+  trained on.
+- **The set of 2026 fakes is small:** 24 test speakers and three cloning tools.
+- **Mostly English.** Other languages, children's voices and singing are untested.
 - **Benchmark shortcuts.** ASVspoof 2019 is known to have cues unrelated to synthesis, such as the
-  length of silences. The low error rate there is weak evidence by itself.
+  length of silences.
 - **The confidence shown is not a probability.** It is a rescaled score.
 
 ## This file
 
 `model.int8.onnx` (135 MB, int8 ONNX) is the version the website uses. It was compared with the original
-PyTorch model on a fixed sample, half real and half fake, using the first 4 seconds of each clip:
+PyTorch model on a fixed sample, half real and half fake, using the first 4 seconds of each clip. This
+only checks that the smaller file behaves the same: version 2 trained on some of these In-the-Wild speakers.
 
 | Checked on | Clips | EER, original | EER, this file | Same verdict |
 |---|---|---|---|---|
-| ASVspoof 2019 LA eval | 1,000 | 3.40% | 3.40% | 99.9% |
-| In-the-Wild | 1,000 | 21.00% | 21.00% | 99.7% |
+| ASVspoof 2019 LA eval | 1,000 | 2.60% | 2.60% | 100.0% |
+| In-the-Wild | 1,000 | 1.20% | 1.20% | 99.6% |
 
 **Input** `audio`: float32, shape (1, 64600), one window of 16 kHz mono audio. Shorter clips are repeated to
 fill it. Loudness is normalised inside the model. **Output** `score`: higher means more likely real. At or
-below -12.2126 the verdict is fake. For longer clips, average the scores of the windows.
-`model.json` holds these settings.
+below -3.6664 it leans fake. For longer clips, average the scores of the windows. `model.json` holds
+these settings and the "unsure" band.
 
 ## Licence
 
-CC BY-NC 4.0: free for non-commercial use, with credit. wav2vec2-base is Apache 2.0, and ASVspoof 2019 is
-available under ODC-By.
+CC BY-NC 4.0: free for non-commercial use, with credit. wav2vec2-base is Apache 2.0, ASVspoof 2019 is
+available under ODC-By, LibriSpeech is CC BY 4.0, and some training clips were made with F5-TTS, whose
+weights are CC BY-NC 4.0.
