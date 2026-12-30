@@ -300,9 +300,8 @@ gives the verdict, with the same cutoff and "unsure" band as in Python.
 ```bash
 pip install -r requirements-export.txt
 python -m scripts.sample_in_the_wild        # once: a fixed 1,000-clip sample instead of all 8 GB
-python -m scripts.export_web_model --run runs/main_wav2vec2_finetune --version v1
 gh auth login                               # once
-python -m scripts.publish_model --version v1
+python -m scripts.export_web_model --run runs/main_wav2vec2_finetune --version v1 --publish
 ```
 
 The export compares the smaller files with the original model on fixed clips from ASVspoof eval and

@@ -4,6 +4,8 @@ Scores the same fixed clips with PyTorch and with the smaller ONNX files. int8 i
 moves the EER by more than half a percentage point on any dataset; then fp16 is.
 
 Usage:  python -m scripts.export_web_model --run runs/main_wav2vec2_finetune --version v1
+        python -m scripts.export_web_model --run runs/main_wav2vec2_v2 --version v2 --publish
+        python -m scripts.export_web_model --run ... --version test --test-only --compare-all
 Needs:  pip install -r requirements-export.txt, and the In-the-Wild sample from
         python -m scripts.sample_in_the_wild
 Writes: build/web_model/<version>/ with the model file, model.json and check.json
@@ -71,7 +73,8 @@ def choose_precision(checks: dict[str, dict[str, dict]]) -> str:
 
 
 def export_web_model(run: Path, version: str, per_class: int = 500, test_only: bool = False,
-                     sources: dict = SOURCES, out: Path | None = None) -> dict:
+                     sources: dict = SOURCES, out: Path | None = None,
+                     compare_all: bool = False) -> dict:
     device = get_device("auto")
     model, cfg, calibration = load_checkpoint(run / "best.pt", "cpu")
     out = out or resolve_path("build/web_model") / version
@@ -93,7 +96,7 @@ def export_web_model(run: Path, version: str, per_class: int = 500, test_only: b
                 print(f"{precision}  {name}: EER {c['eer']:.2%} (PyTorch {c['eer_pytorch']:.2%}), "
                       f"same verdict {c['same_verdict']:.1%}, {files[precision].stat().st_size / 1e6:.0f} MB",
                       flush=True)
-            if choose_precision(checks) == precision:  # int8 passed, so fp16 isn't needed
+            if not compare_all and choose_precision(checks) == precision:  # int8 passed, so fp16 isn't needed
                 break
         chosen = choose_precision(checks)
         data = files[chosen].read_bytes()
@@ -117,8 +120,18 @@ def main() -> None:
     parser.add_argument("--per-class", type=int, default=500, help="real and fake clips to check")
     parser.add_argument("--test-only", action="store_true",
                         help="mark it as unfinished; it then can't be published")
+    parser.add_argument("--compare-all", action="store_true",
+                        help="check fp16 too, even if int8 is good enough")
+    parser.add_argument("--publish", action="store_true",
+                        help="then store it in a GitHub Release (scripts/publish_model.py)")
     args = parser.parse_args()
-    export_web_model(resolve_path(args.run), args.version, args.per_class, args.test_only)
+    if args.publish and args.test_only:
+        parser.error("--test-only models are never published")
+    export_web_model(resolve_path(args.run), args.version, args.per_class, args.test_only,
+                     compare_all=args.compare_all)
+    if args.publish:
+        from scripts.publish_model import publish
+        print("Published:", publish(args.version))
 
 
 if __name__ == "__main__":
