@@ -6,4 +6,6 @@ export const site = {
   github: "https://github.com/VanshShrawankar",
   repo: "https://github.com/VanshShrawankar/deepfake-detector",
   linkedin: "",
+  /** false = search engines are asked to stay away. Set to true at launch. */
+  launched: false,
 };

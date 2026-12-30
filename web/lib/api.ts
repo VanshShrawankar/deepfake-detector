@@ -17,22 +17,18 @@ export type Prediction = {
   is_dummy: boolean;
 };
 
-export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/+$/, "");
-export const MAX_BYTES = 10 * 1024 * 1024;
-export const MAX_SECONDS = 20;
 const TIMEOUT_MS = 180_000; // a sleeping server can take a while to start
 
 /** An error whose message is written for the person using the site. */
 export class FriendlyError extends Error {}
 
 export async function predict(file: File, signal: AbortSignal): Promise<Prediction> {
-  if (!API_URL) throw new FriendlyError("The detector isn't connected to this site yet.");
   const body = new FormData();
   body.append("file", file);
 
   let response: Response;
   try {
-    response = await fetch(`${API_URL}/predict`, {
+    response = await fetch("/api/predict", {
       method: "POST",
       body,
       signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]),
@@ -54,10 +50,9 @@ export async function predict(file: File, signal: AbortSignal): Promise<Predicti
 }
 
 /** Wakes a sleeping server early. Resolves to null when it can't be reached. */
-export async function health(signal: AbortSignal): Promise<{ mock: boolean } | null> {
-  if (!API_URL) return null;
+export async function health(signal: AbortSignal): Promise<{ connected: boolean; mock: boolean } | null> {
   try {
-    const response = await fetch(`${API_URL}/health`, { signal });
+    const response = await fetch("/api/health", { signal });
     return response.ok ? await response.json() : null;
   } catch {
     return null;

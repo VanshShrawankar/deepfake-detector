@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { API_URL, FriendlyError, health, MAX_SECONDS, predict, type Prediction } from "@/lib/api";
+import { FriendlyError, health, predict, type Prediction } from "@/lib/api";
 import { ACCEPT, loadClip, startRecording, type Clip, type Recording } from "@/lib/audio";
+import { MAX_SECONDS } from "@/lib/limits";
 import { ClipPlayer } from "./clip-player";
 import { Recorder } from "./recorder";
 import { ResultCard } from "./result-card";
@@ -19,6 +20,7 @@ export function Detector() {
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const [mock, setMock] = useState(false);
+  const [connected, setConnected] = useState(true);
 
   const input = useRef<HTMLInputElement>(null);
   const resultBox = useRef<HTMLDivElement>(null);
@@ -28,7 +30,11 @@ export function Detector() {
 
   useEffect(() => {
     const controller = new AbortController();
-    void health(controller.signal).then((status) => setMock(status?.mock ?? false));
+    void health(controller.signal).then((status) => {
+      if (!status) return;
+      setMock(status.mock);
+      setConnected(status.connected);
+    });
     return () => {
       controller.abort();
       request.current?.abort();
@@ -100,7 +106,7 @@ export function Detector() {
     setResult(null);
     const timer = setTimeout(() => setSlow(true), SLOW_AFTER_MS);
     try {
-      const prediction = await predict(clip.file, controller.signal);
+      const prediction = await predict(clip.upload, controller.signal);
       if (!controller.signal.aborted) setResult(prediction);
     } catch (problem) {
       if (!controller.signal.aborted) showError(problem);
@@ -112,9 +118,9 @@ export function Detector() {
 
   return (
     <div className="rounded-2xl border border-line bg-surface p-5 sm:p-8">
-      {!API_URL && (
+      {!connected && (
         <p className="mb-5 rounded-lg border border-line bg-page px-4 py-3 text-sm">
-          The detector isn&apos;t connected yet. Set <code>NEXT_PUBLIC_API_URL</code> and rebuild.
+          The detector isn&apos;t connected yet, so clips can&apos;t be checked. Please come back soon.
         </p>
       )}
       {mock && !result && (

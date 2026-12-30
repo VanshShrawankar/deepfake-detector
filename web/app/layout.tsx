@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   title: `${site.name}: detect AI-cloned voices`,
   description: site.pitch,
   openGraph: { title: "Detect AI-cloned voices", description: site.pitch, type: "website" },
+  robots: site.launched ? undefined : { index: false, follow: false },
 };
 
 // Runs before the first paint, so the page never flashes in the wrong theme.

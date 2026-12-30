@@ -338,40 +338,48 @@ or logged.
 | `ALLOWED_ORIGINS` | `http://localhost:3000`, `http://127.0.0.1:3000` | comma-separated sites allowed to call the API |
 | `DEVICE` | `cpu` | `cpu`, `cuda`, `mps` or `auto` |
 
-### Deploy the API as a Hugging Face Space
+### Deploy the API as a private Hugging Face Space
 
 > **Cost:** Hugging Face's CPU Basic hardware is free, but its
 > [docs](https://huggingface.co/docs/hub/spaces-overview) say that *creating* a Docker Space needs
-> a paid plan (PRO). The bundle below is an ordinary Docker project, so any host that builds a
+> a paid plan (PRO). The bundle is an ordinary Docker project, so any host that builds a
 > Dockerfile and offers at least 2 GB of memory works too. It listens on `PORT`, or 7860 if unset.
 
 ```bash
-python -m scripts.build_space --run runs/main_wav2vec2_finetune   # or --mock; writes build/space
-
-hf auth login
-hf repos create YOUR_NAME/deepfake-detector-api --type space --sdk docker
-hf upload YOUR_NAME/deepfake-detector-api build/space . --type space
+hf auth login                      # once, with a token that has write access
+python -m scripts.deploy_space     # builds, uploads, waits until it answers, prints the address
 ```
 
-A public Space also makes the trained model file public. In the Space's **Settings → Variables**,
-set `ALLOWED_ORIGINS` to the website's address (and `MOCK_MODE` to `1` if you used `--mock`). The
-API's address is then `https://YOUR_NAME-deepfake-detector-api.hf.space`. Free Spaces go to sleep
-when unused, so the first check after a quiet spell is slow.
+**To change the live model,** edit the `MODEL_RUN` line at the top of `scripts/deploy_space.py` and
+run it again. The website needs no change.
 
-With Docker installed, test the same image locally first:
+The Space is created private, so neither the model file nor the API is public. Free Spaces go to
+sleep when unused, so the first check after a quiet spell is slow. For another host, or to test
+the image with Docker first:
 
 ```bash
+python -m scripts.build_space --run runs/main_wav2vec2_finetune   # or --mock; writes build/space
 docker build -t deepfake-detector-api build/space
 docker run -p 8000:7860 deepfake-detector-api
 ```
 
 ### Deploy the site on Vercel
 
+The browser only talks to the site. The site's server passes clips on to the API and adds the access
+token, so the token never reaches the browser.
+
 1. Push this repo to GitHub, then import it in Vercel.
 2. Set **Root Directory** to `web`. Vercel detects the rest.
-3. Add the environment variable `NEXT_PUBLIC_API_URL` with the API's address, then deploy. It is
-   built into the site, so redeploy after changing it.
-4. Add the site's address to the API's `ALLOWED_ORIGINS`.
+3. Add the environment variables below, then redeploy.
+4. At launch, set `launched: true` in `web/lib/site.ts`. Until then, search engines are asked to stay
+   away.
+
+| Variable | Value |
+|---|---|
+| `API_URL` | the address that `deploy_space` printed |
+| `API_TOKEN` | a Hugging Face token that can only read that Space (type: fine-grained). Not needed for a public API |
+
+Vercel refuses requests over 4.5 MB, so the site shrinks bigger files in the browser first.
 
 ### Update the content
 

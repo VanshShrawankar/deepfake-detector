@@ -17,6 +17,7 @@ from __future__ import annotations
 import os
 import time
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request, Response, UploadFile
@@ -29,6 +30,8 @@ from api.detectors import Busy, MockDetector, ModelDetector
 
 MAX_BYTES = 10 * 1024 * 1024
 MULTIPART_OVERHEAD = 64 * 1024
+VERSION_FILE = Path(__file__).parent.parent / "VERSION"
+VERSION = VERSION_FILE.read_text().strip() if VERSION_FILE.exists() else "dev"
 
 # Starlette moves uploads over 1 MB to a temporary file. Requests are capped below this
 # value, so raising it keeps every clip in memory.
@@ -55,6 +58,7 @@ class PredictionResponse(BaseModel):
 
 class Health(BaseModel):
     status: Literal["ok"] = "ok"
+    version: str = Field(description="Set by scripts/deploy_space.py")
     model: str
     mock: bool
     is_dummy: bool
@@ -93,7 +97,7 @@ def create_app(detector=None) -> FastAPI:
     @app.get("/health")
     def health(request: Request) -> Health:
         d = request.app.state.detector
-        return Health(model=d.name, mock=d.mock, is_dummy=d.is_dummy)
+        return Health(version=VERSION, model=d.name, mock=d.mock, is_dummy=d.is_dummy)
 
     # A plain function, so the slow work runs in a worker thread and /health stays responsive.
     # The size limit is set here and not on the app, where refusals would miss their CORS header.
