@@ -288,7 +288,7 @@ uploaded, there are no analytics, and there is no server to pay for:
 | Part | Where | Cost |
 |---|---|---|
 | Website | Vercel, Hobby plan (non-commercial use) | free |
-| Model file | a public Hugging Face model repo | free |
+| Model file | stored in a GitHub Release, served by the website | free |
 | Running the model | the visitor's device | free |
 
 The first check downloads the model; the browser then keeps it. Audio is prepared exactly as in
@@ -301,13 +301,19 @@ gives the verdict, with the same cutoff and "unsure" band as in Python.
 pip install -r requirements-export.txt
 python -m scripts.sample_in_the_wild        # once: a fixed 1,000-clip sample instead of all 8 GB
 python -m scripts.export_web_model --run runs/main_wav2vec2_finetune --version v1
-hf auth login                               # once, with a write token
+gh auth login                               # once
 python -m scripts.publish_model --version v1
 ```
 
 The export compares the smaller files with the original model on fixed clips from ASVspoof eval and
 In-the-Wild. It uses int8 (8-bit weights), or fp16 if int8 moves the EER by more than 0.5 percentage
 points on either. The model card is `cards/v1.md`.
+
+The browser can't read a GitHub Release directly, because GitHub sends no CORS header for it. So the
+site's build downloads the model from there (`web/scripts/fetch-model.mjs`), checks it and serves it
+in 16 MB pieces from the site's own address. The model is not in git, which has a 100 MB file limit.
+Vercel's free plan includes 100 GB of traffic a month, or roughly 700 first visits; return visits use
+the browser's copy.
 
 **To switch the site to version 2,** export and publish it as `v2`, with a card in `cards/v2.md`, then change
 one line in `web/lib/model.json`: `"version": "v2"`. Commit and push.
@@ -322,11 +328,10 @@ npm install
 npm run dev                    # http://localhost:3000
 ```
 
-To try an export before publishing it, serve its folder and point the site at it:
+To try an export before publishing it:
 
 ```bash
-python -m scripts.serve_model --version v1                                   # from the repo root
-NEXT_PUBLIC_MODEL_URL=http://localhost:8001 npm run dev                      # from web/
+MODEL_DIR=../build/web_model/v1 npm run dev
 ```
 
 ### Deploy the site on Vercel

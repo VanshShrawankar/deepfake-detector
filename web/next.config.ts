@@ -1,15 +1,5 @@
 import type { NextConfig } from "next";
 
-// The browser itself enforces "no audio is sent anywhere": pages may only connect to this site
-// and to Hugging Face, where the model file comes from.
-const connect = [
-  "'self'",
-  "https://huggingface.co",
-  "https://*.huggingface.co",
-  "https://*.hf.co",
-  process.env.NEXT_PUBLIC_MODEL_URL && new URL(process.env.NEXT_PUBLIC_MODEL_URL).origin,
-].filter(Boolean);
-
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   agentRules: false, // no generated AGENTS.md
@@ -27,11 +17,16 @@ const nextConfig: NextConfig = {
           // Together these let the model use several processor cores.
           { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
           { key: "Cross-Origin-Embedder-Policy", value: "require-corp" },
+          // The browser itself enforces "no audio is sent anywhere": pages may only contact this site.
           ...(process.env.NODE_ENV === "production"
-            ? [{ key: "Content-Security-Policy", value: `connect-src ${connect.join(" ")}` }]
+            ? [{ key: "Content-Security-Policy", value: "connect-src 'self'" }]
             : []),
           { key: "Permissions-Policy", value: "microphone=(self), camera=(), geolocation=()" },
         ],
+      },
+      {
+        source: "/model/:hash/:part", // the address changes with the content
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
     ];
   },

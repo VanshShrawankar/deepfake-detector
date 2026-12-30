@@ -1,15 +1,6 @@
-import config from "./model.json";
 import { judge, mean, type Calibration, type Judged } from "./verdict";
 
 export const SAMPLE_RATE = 16000;
-
-/**
- * Folder with model.json and the model file. It comes from lib/model.json, where changing
- * "version" switches the site to another model. NEXT_PUBLIC_MODEL_URL replaces it for testing.
- */
-export const MODEL_URL =
-  process.env.NEXT_PUBLIC_MODEL_URL ||
-  (config.repo && `https://huggingface.co/${config.repo}/resolve/main/${config.version}`);
 
 /** Written by scripts/export_web_model.py. */
 export type ModelInfo = {
@@ -25,8 +16,8 @@ export type ModelInfo = {
 };
 
 export type ToWorker =
-  | { type: "load"; base: string }
-  | { type: "check"; base: string; id: number; wave: Float32Array };
+  | { type: "load" }
+  | { type: "check"; id: number; wave: Float32Array };
 
 export type ToPage =
   | { type: "download"; loaded: number; total: number }
@@ -99,14 +90,11 @@ export function onStatus(update: (status: Status) => void): () => void {
 
 /** Starts the download early, while someone is still recording or listening to their clip. */
 export function prepare() {
-  if (MODEL_URL) send({ type: "load", base: MODEL_URL });
+  send({ type: "load" });
 }
 
 /** Scores a mono clip at SAMPLE_RATE. It stays on this device. */
 export function check(wave: Float32Array): Promise<Prediction> {
-  if (!MODEL_URL) {
-    return Promise.reject(new FriendlyError("The detector isn't available yet. Please come back soon."));
-  }
   const id = nextId++;
   return new Promise((resolve, reject) => {
     const hear = (message: ToPage) => {
@@ -138,6 +126,6 @@ export function check(wave: Float32Array): Promise<Prediction> {
       });
     };
     listeners.add(hear);
-    send({ type: "check", base: MODEL_URL, id, wave });
+    send({ type: "check", id, wave });
   });
 }

@@ -12,7 +12,6 @@ import {
 import {
   check,
   FriendlyError,
-  MODEL_URL,
   onStatus,
   prepare,
   type Prediction,
@@ -114,11 +113,6 @@ export function Detector() {
 
   return (
     <div className="rounded-2xl border border-line bg-surface p-5 sm:p-8">
-      {!MODEL_URL && (
-        <p className="mb-5 rounded-lg border border-line bg-page px-4 py-3 text-sm">
-          The detector isn&apos;t connected yet, so clips can&apos;t be checked. Please come back soon.
-        </p>
-      )}
       {/* Outside the drop area, so choosing another clip works from every state. */}
       <input
         ref={input}

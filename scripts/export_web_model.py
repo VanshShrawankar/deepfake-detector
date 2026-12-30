@@ -93,6 +93,8 @@ def export_web_model(run: Path, version: str, per_class: int = 500, test_only: b
                 print(f"{precision}  {name}: EER {c['eer']:.2%} (PyTorch {c['eer_pytorch']:.2%}), "
                       f"same verdict {c['same_verdict']:.1%}, {files[precision].stat().st_size / 1e6:.0f} MB",
                       flush=True)
+            if choose_precision(checks) == precision:  # int8 passed, so fp16 isn't needed
+                break
         chosen = choose_precision(checks)
         data = files[chosen].read_bytes()
     for old in out.glob("*.onnx"):
@@ -111,7 +113,7 @@ def export_web_model(run: Path, version: str, per_class: int = 500, test_only: b
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--run", required=True)
-    parser.add_argument("--version", required=True, help="folder name on Hugging Face, e.g. v1")
+    parser.add_argument("--version", required=True, help="name for this version, e.g. v1")
     parser.add_argument("--per-class", type=int, default=500, help="real and fake clips to check")
     parser.add_argument("--test-only", action="store_true",
                         help="mark it as unfinished; it then can't be published")

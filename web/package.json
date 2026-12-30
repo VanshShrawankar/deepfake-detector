@@ -7,8 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "predev": "node scripts/copy-ort.mjs",
-    "prebuild": "node scripts/copy-ort.mjs"
+    "predev": "node scripts/copy-ort.mjs && node scripts/fetch-model.mjs",
+    "prebuild": "node scripts/copy-ort.mjs && node scripts/fetch-model.mjs"
   },
   "dependencies": {
     "next": "16.5.3",

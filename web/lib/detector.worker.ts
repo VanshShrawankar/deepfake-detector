@@ -5,6 +5,8 @@ import { cutWindows } from "./preprocess";
 import type { ModelInfo, ToPage, ToWorker } from "./detector";
 
 const CACHE = "deepfake-detector-model";
+const FOLDER = "/model"; // filled by scripts/fetch-model.mjs
+type SiteModel = ModelInfo & { parts: { file: string; bytes: number }[] };
 const post = (message: ToPage) => self.postMessage(message);
 
 ort.env.wasm.wasmPaths = "/ort/"; // served by this site, copied by scripts/copy-ort.mjs
@@ -17,8 +19,8 @@ async function openCache(): Promise<Cache | null> {
   return caches.open(CACHE).catch(() => null); // refused in some private windows
 }
 
-async function getInfo(base: string, cache: Cache | null): Promise<ModelInfo> {
-  const url = `${base}/model.json`;
+async function getInfo(cache: Cache | null): Promise<SiteModel> {
+  const url = `${FOLDER}/model.json`;
   try {
     const response = await fetch(url, { cache: "no-cache" });
     if (!response.ok) throw new Error(`model.json: ${response.status}`);
@@ -36,35 +38,53 @@ async function hasChecksum(bytes: Uint8Array<ArrayBuffer>, expected: string): Pr
   return Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("") === expected;
 }
 
-async function getModel(base: string, info: ModelInfo, cache: Cache | null) {
-  const url = `${base}/${info.file}?sha256=${info.sha256}`;
-  const saved = await cache?.match(url);
+/** Downloads one piece into its place. Tries again if the connection drops. */
+async function getPart(file: string, into: Uint8Array, progress: (loaded: number) => void) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const response = await fetch(`${FOLDER}/${file}`);
+      if (!response.ok || !response.body) throw new Error(`${file}: ${response.status}`);
+      const reader = response.body.getReader();
+      let loaded = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (loaded + value.length > into.length) throw new Error(`${file}: larger than expected`);
+        into.set(value, loaded);
+        loaded += value.length;
+        progress(loaded);
+      }
+      if (loaded !== into.length) throw new Error(`${file}: incomplete`);
+      return;
+    } catch (error) {
+      if (attempt === 4) throw error;
+      await new Promise((resolve) => setTimeout(resolve, attempt * 1000));
+    }
+  }
+}
+
+async function getModel(info: SiteModel, cache: Cache | null) {
+  const key = `${FOLDER}/${info.sha256}`;
+  const saved = await cache?.match(key);
   if (saved) {
     const bytes = new Uint8Array(await saved.arrayBuffer());
     if (bytes.length === info.bytes) return bytes;
   }
-  const response = await fetch(url);
-  if (!response.ok || !response.body) throw new Error(`model: ${response.status}`);
   const bytes = new Uint8Array(info.bytes);
-  let loaded = 0;
-  const reader = response.body.getReader();
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (loaded + value.length > info.bytes) throw new Error("model: larger than expected");
-    bytes.set(value, loaded);
-    loaded += value.length;
-    post({ type: "download", loaded, total: info.bytes });
+  let start = 0;
+  for (const part of info.parts) {
+    await getPart(part.file, bytes.subarray(start, start + part.bytes), (loaded) =>
+      post({ type: "download", loaded: start + loaded, total: info.bytes }),
+    );
+    start += part.bytes;
   }
-  if (loaded !== info.bytes || !(await hasChecksum(bytes, info.sha256))) {
-    throw new Error("model: damaged download");
-  }
+  if (!(await hasChecksum(bytes, info.sha256))) throw new Error("model: damaged download");
   if (cache) {
     try {
       for (const old of await cache.keys()) {
-        if (!old.url.startsWith(`${base}/`)) await cache.delete(old); // an earlier version
+        if (!old.url.endsWith("/model.json")) await cache.delete(old); // an earlier version
       }
-      await cache.put(url, new Response(bytes));
+      await cache.put(key, new Response(bytes));
     } catch {
       // No room to keep it. It is downloaded again next time.
     }
@@ -95,10 +115,10 @@ async function run(session: ort.InferenceSession, samples: Float32Array): Promis
   return Number((await score.getData())[0]);
 }
 
-async function load(base: string): Promise<Loaded> {
+async function load(): Promise<Loaded> {
   const cache = await openCache();
-  const info = await getInfo(base, cache);
-  const bytes = await getModel(base, info, cache);
+  const info = await getInfo(cache);
+  const bytes = await getModel(info, cache);
   post({ type: "starting" });
   return { ...(await start(bytes, info)), info };
 }
@@ -106,7 +126,7 @@ async function load(base: string): Promise<Loaded> {
 let queue: Promise<void> = Promise.resolve();
 
 self.onmessage = ({ data }: MessageEvent<ToWorker>) => {
-  loading ??= load(data.base).catch((error) => {
+  loading ??= load().catch((error) => {
     loading = null; // so the next try starts again
     throw error;
   });

@@ -23,6 +23,9 @@
 # copied from node_modules by scripts/copy-ort.mjs
 /public/ort
 
+# downloaded by scripts/fetch-model.mjs
+/public/model
+
 # misc
 .DS_Store
 *.pem

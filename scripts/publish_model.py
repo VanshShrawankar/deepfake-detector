@@ -1,25 +1,22 @@
-"""Put an exported model in a free public Hugging Face model repo, for the website to download.
+"""Store an exported model in a GitHub Release, where the website's build picks it up.
 
-Usage:  hf auth login                                  # once, with a write token
+Usage:  gh auth login                                  # once
         python -m scripts.publish_model --version v1
 
-Each version has its own folder there, so publishing v2 doesn't change a site that uses v1.
-To switch the site, change "version" in web/lib/model.json.
+Each version is its own release, model-<version>, with its model card as the description. To switch
+the site to another one, change "version" in web/lib/model.json, commit and push.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
-from huggingface_hub import HfApi
-from huggingface_hub.errors import HfHubHTTPError, LocalTokenNotFoundError
-
 from utils.config import resolve_path
-
-SITE_CONFIG = "web/lib/model.json"
 
 
 def check_table(checks: dict, precision: str) -> str:
@@ -33,7 +30,7 @@ def check_table(checks: dict, precision: str) -> str:
 def model_card(card: str, folder: Path) -> str:
     info = json.loads((folder / "model.json").read_text())
     checks = json.loads((folder / "check.json").read_text())
-    values = {"FILE": f"{folder.name}/{info['file']}", "SIZE": f"{info['bytes'] / 1e6:.0f} MB",
+    values = {"FILE": info["file"], "SIZE": f"{info['bytes'] / 1e6:.0f} MB",
               "PRECISION": info["precision"], "CHECK": check_table(checks, info["precision"]),
               "THRESHOLD": f"{info['calibration']['threshold']:.4f}"}
     for key, value in values.items():
@@ -41,40 +38,42 @@ def model_card(card: str, folder: Path) -> str:
     return card
 
 
-def publish(version: str, name: str, api: HfApi | None = None, folder: Path | None = None,
-            site_config: Path | None = None) -> str:
+def gh(*args: str, check: bool = True) -> subprocess.CompletedProcess:
+    return subprocess.run(["gh", *args], check=check, text=True, capture_output=True)
+
+
+def publish(version: str, folder: Path | None = None, repo: str | None = None, run=gh) -> str:
     folder = folder or resolve_path("build/web_model") / version
-    site_config = site_config or resolve_path(SITE_CONFIG)
+    repo = repo or json.loads(resolve_path("web/lib/model.json").read_text())["repo"]
     card = resolve_path(f"cards/{version}.md")
     for needed in (folder / "model.json", card):
         if not needed.exists():
             raise FileNotFoundError(f"{needed} is missing")
-    if json.loads((folder / "model.json").read_text())["test_only"]:
+    info = json.loads((folder / "model.json").read_text())
+    if info["test_only"]:
         raise ValueError("This export is marked as test-only, so it isn't published.")
-    api = api or HfApi()
-    repo = f"{api.whoami()['name']}/{name}"
-    api.create_repo(repo, repo_type="model", private=False, exist_ok=True)
-    api.upload_folder(repo_id=repo, folder_path=folder, path_in_repo=version,
-                      commit_message=f"Add {version}")
-    api.upload_file(repo_id=repo, path_in_repo="README.md",
-                    path_or_fileobj=model_card(card.read_text(), folder).encode(),
-                    commit_message=f"Model card for {version}")
-    site = json.loads(site_config.read_text())
-    if site["repo"] != repo:
-        site_config.write_text(json.dumps({**site, "repo": repo}, indent=2) + "\n")
-    return f"https://huggingface.co/{repo}"
+    tag = f"model-{version}"
+    if run("release", "view", tag, "--repo", repo, check=False).returncode == 0:
+        # The site's address for a version must keep meaning the same model.
+        raise ValueError(f"{tag} already exists. Export under a new version name instead.")
+    with tempfile.TemporaryDirectory() as tmp:
+        notes = Path(tmp) / "card.md"
+        notes.write_text(model_card(card.read_text(), folder))
+        done = run("release", "create", tag, "--repo", repo, "--title", f"Model {version}",
+                   "--notes-file", str(notes), *(str(folder / name) for name in
+                                                 (info["file"], "model.json", "check.json")))
+    return done.stdout.strip()
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--version", required=True)
-    parser.add_argument("--name", default="deepfake-detector", help="name of the model repo")
     args = parser.parse_args()
     try:
-        print("Published:", publish(args.version, args.name))
-    except LocalTokenNotFoundError:
-        sys.exit("Log in first: hf auth login")
-    except (HfHubHTTPError, FileNotFoundError, ValueError) as err:
+        print("Published:", publish(args.version))
+    except subprocess.CalledProcessError as err:
+        sys.exit(err.stderr)
+    except (FileNotFoundError, ValueError) as err:
         sys.exit(str(err))
 
 
