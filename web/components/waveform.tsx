@@ -13,7 +13,7 @@ export function Waveform({
     <svg
       viewBox={`0 0 ${peaks.length * 4} 64`}
       preserveAspectRatio="none"
-      className="h-16 w-full"
+      className={`h-20 w-full ${scanning ? "wave-live" : ""}`}
       role="img"
       aria-label="Waveform of your clip"
     >
@@ -26,7 +26,7 @@ export function Waveform({
             y={32 - height / 2}
             width={2.5}
             height={height}
-            className={i / peaks.length < progress ? "fill-accent" : "fill-muted/60"}
+            className={i / peaks.length < progress ? "fill-accent" : scanning ? "fill-accent/50" : "fill-muted/60"}
           />
         );
       })}

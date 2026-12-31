@@ -2,9 +2,10 @@
 
 import { m } from "framer-motion";
 import { useState } from "react";
-import { LAB_VERSIONS, lab, v3Done } from "@/lib/lab";
+import { LAB_NEWEST, LAB_VERSIONS, lab, v3Done } from "@/lib/lab";
 import { count, outOf100, percent } from "@/lib/results";
 import { RateBar } from "./rate-bar";
+import { TrainingNote } from "./training-note";
 
 const METRICS = [
   { key: "eer", title: "Error rate (EER)", max: 0.5 },
@@ -19,7 +20,7 @@ const tools = Object.keys(groups).filter((g) => g.startsWith("tool:"));
 export function IndianVoices() {
   const [key, setKey] = useState<(typeof METRICS)[number]["key"]>("eer");
   const metric = METRICS.find((one) => one.key === key)!;
-  const newest = lab.versions[v3Done ? "v3" : "v2"]!.indian.groups.all;
+  const newest = lab.versions[LAB_NEWEST]!.indian.groups.all;
   const rows = (names: string[]) =>
     names.map((group) => (
       <div key={group}>
@@ -53,7 +54,7 @@ export function IndianVoices() {
         {METRICS.map((one) => (
           <label
             key={one.key}
-            className="rounded-lg border border-line px-4 py-2.5 text-sm text-muted transition-colors hover:text-ink has-checked:border-accent has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-accent"
+            className="chip"
           >
             <input
               type="radio"
@@ -66,6 +67,7 @@ export function IndianVoices() {
           </label>
         ))}
       </fieldset>
+      {!v3Done && <TrainingNote />}
       <div className="mt-8 grid gap-x-12 gap-y-10 lg:grid-cols-2">
         <div>
           <h3 className="mb-5 text-xl font-semibold">By language</h3>

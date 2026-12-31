@@ -5,6 +5,7 @@ import type { Prediction } from "@/lib/detector";
 import { confidenceLabel, explain, warning } from "@/lib/explain";
 import type { Sample } from "@/lib/samples";
 import { Gauge } from "./gauge";
+import { Strictness } from "./strictness";
 import { Timeline } from "./timeline";
 
 const LOOKS = {
@@ -32,10 +33,10 @@ export function ResultCard({ result, sample }: { result: Prediction; sample: Sam
           <strong>Test model:</strong> it is not the finished detector, so don&apos;t rely on this verdict.
         </p>
       )}
-      <div className="grid items-center gap-6 sm:grid-cols-2">
+      <div className="grid items-center gap-6 rounded-card border border-line bg-page/60 p-5 sm:grid-cols-2 sm:p-8">
         <m.div initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }}>
           <p className="text-muted">{unsure ? "The detector is" : "This voice sounds"}</p>
-          <p className={`mt-1 flex items-center gap-3 font-display text-6xl font-bold tracking-tight ${color}`}>
+          <p className={`mt-1 flex items-center gap-3 font-display text-5xl font-bold tracking-tight sm:text-6xl ${color}`}>
             <svg viewBox="0 0 24 24" className="size-11 shrink-0" fill="none" stroke="currentColor"
               strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <m.path
@@ -69,22 +70,33 @@ export function ResultCard({ result, sample }: { result: Prediction; sample: Sam
 
       {sample && <Truth sample={sample} result={result} />}
 
-      <div className="max-w-prose space-y-3">
-        {explain(result).map((line) => (
-          <p key={line}>{line}</p>
-        ))}
-      </div>
-
       <Timeline key={result.id} result={result} />
 
-      <div className="rounded-lg bg-raised px-5 py-4">
-        <h3 className="font-semibold">Why this can be wrong</h3>
-        <p className="mt-1 text-muted">
-          The model only knows the kinds of fakes it has trained on, and it hasn&apos;t trained on every
-          voice-cloning tool. Noise, compression and phone lines confuse it too. Confidence is a rescaled
-          score, not the chance that it is right.
-        </p>
-      </div>
+      <details open className="group rounded-card border border-line">
+        <summary className="flex list-none items-center justify-between gap-4 px-5 py-4 font-display text-lg font-semibold [&::-webkit-details-marker]:hidden">
+          Explain this result
+          <svg viewBox="0 0 20 20" className="size-5 transition-transform group-open:rotate-180" fill="none"
+            stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="m5 7.5 5 5 5-5" />
+          </svg>
+        </summary>
+        <div className="space-y-7 border-t border-line px-5 py-6">
+          <div className="max-w-prose space-y-3">
+            {explain(result).map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </div>
+          <Strictness key={result.id} result={result} />
+          <div>
+            <h3 className="font-semibold">Why this can be wrong</h3>
+            <p className="mt-1 max-w-prose text-muted">
+              The model only knows the kinds of fakes it has trained on, and it hasn&apos;t trained on every
+              voice-cloning tool. Noise, compression and phone lines confuse it too. Confidence is a rescaled
+              score, not the chance that it is right.
+            </p>
+          </div>
+        </div>
+      </details>
 
       <p className="font-mono text-xs leading-relaxed text-muted">
         {result.seconds.toFixed(1)} s checked in {(result.ms / 1000).toFixed(1)} s on your{" "}

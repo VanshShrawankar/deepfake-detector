@@ -11,9 +11,13 @@ const body = Inter({ variable: "--font-body", subsets: ["latin"] });
 const numbers = JetBrains_Mono({ variable: "--font-numbers", subsets: ["latin"], preload: false });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(site.url),
   title: { default: `${site.name}: detect AI-cloned voices`, template: `%s | ${site.name}` },
-  description: site.pitch,
-  openGraph: { title: "Detect AI-cloned voices", description: site.pitch, type: "website" },
+  description: site.about,
+  applicationName: site.name,
+  authors: [{ name: site.author, url: site.github }],
+  openGraph: { title: "Detect AI-cloned voices", description: site.about, type: "website", siteName: site.name, url: "/", locale: "en" },
+  twitter: { card: "summary_large_image", title: "Detect AI-cloned voices", description: site.about },
   robots: site.launched ? undefined : { index: false, follow: false },
 };
 

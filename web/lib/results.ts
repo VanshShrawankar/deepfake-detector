@@ -1,7 +1,8 @@
 import data from "@/data/results.json";
+import model from "./model.json";
 import type { Calibration } from "./verdict";
 
-export type VersionId = "v1" | "v2";
+export type VersionId = "v1" | "v2" | "v3";
 export type Version =
   | { status: "training"; name: string }
   | { status: "done"; name: string; cutoff: number; unsureLow: number; unsureHigh: number };
@@ -30,9 +31,7 @@ export type Test = {
   id: string;
   title: string;
   about: string;
-  v1: Measured | null;
-  v2: Measured | null;
-};
+} & Partial<Record<VersionId, Measured | null>>;
 export type Results = {
   versions: Record<VersionId, Version>;
   tests: Test[];
@@ -40,9 +39,18 @@ export type Results = {
 };
 
 /** Written by scripts/build_site_data.py. */
-export const results = data as unknown as Results;
-export const VERSIONS: VersionId[] = ["v1", "v2"];
-export const v2Done = results.versions.v2.status === "done";
+const written = data as unknown as Results;
+export const results: Results = {
+  ...written,
+  // Version 3 shows as "training" until results.json has it. Then its numbers appear everywhere.
+  versions: { ...written.versions, v3: written.versions.v3 ?? { status: "training", name: "Version 3" } },
+};
+export const VERSIONS: VersionId[] = ["v1", "v2", "v3"];
+export const isTraining = (v: VersionId) => results.versions[v].status === "training";
+export const v2Done = !isTraining("v2");
+/** The version that runs on this site. */
+export const LIVE = model.version as VersionId;
+export const nameOf = (v: VersionId) => results.versions[v].name.toLowerCase();
 
 export const percent = (share: number, digits = 1) => `${(share * 100).toFixed(digits)}%`;
 /** "about 61 of 100", without rounding a small rate to none or a large one to all. */

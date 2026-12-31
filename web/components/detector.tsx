@@ -20,6 +20,9 @@ import { ClipPlayer } from "./clip-player";
 import { Progress } from "./progress";
 import { Recorder } from "./recorder";
 import { sampleFile, samples, type Sample } from "@/lib/samples";
+import { useCanRecord, useSupported } from "@/lib/support";
+import { ErrorBox, type Problem } from "./error-box";
+import { HeroWave } from "./hero-wave";
 import { ResultCard, summary } from "./result-card";
 
 export function Detector() {
@@ -29,7 +32,9 @@ export function Detector() {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<Status>({ step: "idle" });
   const [result, setResult] = useState<Prediction | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Problem | null>(null);
+  const supported = useSupported();
+  const canRecord = useCanRecord();
   const [sample, setSample] = useState<Sample | null>(null);
   const [dragging, setDragging] = useState(false);
 
@@ -50,9 +55,11 @@ export function Detector() {
     if (result) resultBox.current?.scrollIntoView({ block: "start" });
   }, [result]);
 
-  function showError(problem: unknown) {
+  function showError(problem: unknown, retry?: () => void) {
     setError(
-      problem instanceof FriendlyError ? problem.message : "Something went wrong. Please try again.",
+      problem instanceof FriendlyError
+        ? { message: problem.message, retry: problem.canRetry ? retry : undefined }
+        : { message: "Something went wrong. Please try again.", retry },
     );
   }
 
@@ -87,7 +94,12 @@ export function Detector() {
       await choose(file);
       if (latest.current === id + 1) setSample(chosen); // nothing else was chosen meanwhile
     } catch {
-      if (id === latest.current) setError("Couldn't load that sample. Check your connection and try again.");
+      if (id === latest.current) {
+        setError({
+          message: "Couldn't load that sample. Check your connection and try again.",
+          retry: () => void trySample(chosen),
+        });
+      }
     }
   }
 
@@ -119,14 +131,26 @@ export function Detector() {
       const prediction = await check(clip.wave);
       if (id === latest.current) setResult(prediction);
     } catch (problem) {
-      if (id === latest.current) showError(problem);
+      if (id === latest.current) showError(problem, () => void analyse());
     } finally {
       if (id === latest.current) setBusy(false);
     }
   }
 
+  if (!supported) {
+    return (
+      <div className="card stage p-6 sm:p-10">
+        <h2 className="text-heading font-semibold">This browser is too old for the detector</h2>
+        <p className="mt-3 max-w-prose text-muted">
+          The detector runs on your own device, and this browser is missing a part it needs. Please open this page in a
+          current version of Chrome, Edge, Safari or Firefox. The results further down work here too.
+        </p>
+      </div>
+    );
+  }
+
   return (
-    <div className="card p-5 sm:p-8">
+    <div className="card stage p-4 sm:p-8">
       {/* Outside the drop area, so choosing another clip works from every state. */}
       <input
         ref={input}
@@ -175,9 +199,10 @@ export function Detector() {
             setDragging(false);
             void choose(e.dataTransfer.files[0]);
           }}
-          className={`flex flex-col items-center gap-5 rounded-xl border-2 border-dashed px-4 py-14 text-center transition-colors ${dragging ? "border-accent bg-raised" : "border-line"}`}
+          className={`flex flex-col items-center gap-5 rounded-card border border-dashed px-4 pt-6 pb-8 text-center transition-colors ${dragging ? "border-accent bg-accent/5" : "border-edge bg-page/60"}`}
         >
-          <p className="font-display text-2xl font-semibold">Drop a voice clip here</p>
+          <HeroWave />
+          <p className="font-display text-heading font-semibold">{dragging ? "Let go to load it" : "Drop a voice clip here"}</p>
           <div className="flex flex-wrap justify-center gap-3">
             <button
               type="button"
@@ -189,14 +214,15 @@ export function Detector() {
             <button
               type="button"
               onClick={record}
-              disabled={starting}
+              disabled={starting || !canRecord}
               className="btn"
             >
               {starting ? "Waiting for microphone…" : "Record my voice"}
             </button>
           </div>
-          <p className="text-sm text-muted">
-            WAV, MP3, M4A or WebM, up to {MAX_SECONDS} seconds. Your audio never leaves this device.
+          <p className="max-w-md text-sm text-balance text-muted">
+            WAV, MP3, M4A or WebM, up to {MAX_SECONDS} seconds. The first check downloads the detector (135 MB, once).
+            {!canRecord && " This browser can't record here, so please upload a file."}
           </p>
         </div>
       )}
@@ -209,11 +235,7 @@ export function Detector() {
       <p className="sr-only" aria-live="polite">
         {busy ? "Checking your clip" : result ? `Verdict: ${summary(result)}` : ""}
       </p>
-      {error && (
-        <p role="alert" className="mt-5 rounded-lg border border-fake px-4 py-3">
-          {error}
-        </p>
-      )}
+      {error && <ErrorBox problem={error} />}
       {result && (
         <div
           ref={resultBox}
@@ -227,7 +249,7 @@ export function Detector() {
 
       {!recording && (
         <div className="mt-8 border-t border-line pt-6">
-          <h3 className="font-semibold">Or try a sample: person or clone?</h3>
+          <h2 className="font-semibold">Or try a sample: person or clone?</h2>
           <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
             {samples.map((s) => (
               <button
@@ -235,7 +257,7 @@ export function Detector() {
                 type="button"
                 aria-pressed={sample?.id === s.id}
                 onClick={() => trySample(s)}
-                className="btn flex-col gap-0 px-2 aria-pressed:border-accent"
+                className="btn flex-col gap-0 border-line bg-page/60 px-2 aria-pressed:border-accent aria-pressed:text-accent"
               >
                 Voice {s.id.toUpperCase()}
                 <span className="font-mono text-xs font-normal text-muted">{s.seconds.toFixed(1)} s</span>

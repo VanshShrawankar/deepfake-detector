@@ -1,8 +1,8 @@
-import Link from "next/link";
 import { AttackLab } from "@/components/attack-lab";
 import { CutoffExplorer } from "@/components/cutoff-explorer";
 import { Detector } from "@/components/detector";
-import { HeroWave } from "@/components/hero-wave";
+import { Findings } from "@/components/findings";
+import { HeadlineNumbers } from "@/components/headline-numbers";
 import { HowItWorks } from "@/components/how-it-works";
 import { IndianVoices, RecordingCheck } from "@/components/indian-voices";
 import { Reveal } from "@/components/motion";
@@ -10,7 +10,7 @@ import { AllNumbers, RobustnessExplorer, TestSets } from "@/components/results-c
 import { Section } from "@/components/section";
 import { Caveats, CloningTools } from "@/components/tools-and-caveats";
 import { v3Done } from "@/lib/lab";
-import { v2Done } from "@/lib/results";
+import { isTraining, v2Done } from "@/lib/results";
 import { site } from "@/lib/site";
 
 const limits = [
@@ -25,6 +25,14 @@ const limits = [
   {
     title: "Bad audio confuses it",
     text: "Noise, music, phone lines and heavy compression all make a wrong answer more likely, in both directions.",
+  },
+  {
+    title: "Whose voices were used",
+    text: "The clones I made copy only speakers of public research datasets whose licences allow it. They were made for testing and training, and stay private except for the few LibriSpeech-based samples above.",
+  },
+  {
+    title: "It can be attacked",
+    text: "The model file is public, so a skilled attacker can prepare a clip that fools it. Don't use it as a security gate.",
   },
   {
     title: "Your audio stays with you",
@@ -50,27 +58,22 @@ const credits = [
 export default function Home() {
   return (
     <main id="main">
-      <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 md:grid-cols-[1.1fr_1fr] md:py-28">
-        <div>
-          <h1 className="text-5xl leading-[1.03] font-bold tracking-tight sm:text-6xl lg:text-7xl">
+      <section className="mx-auto max-w-6xl px-5 pt-14 pb-section md:pt-20">
+        <div className="mx-auto max-w-3xl text-center">
+          <h1 className="text-display font-bold">
             Detect <span className="whitespace-nowrap">AI-cloned</span> voices
           </h1>
-          <p className="mt-6 max-w-lg text-lg text-muted">{site.pitch}</p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <a href="#try" className="btn btn-main">Try it</a>
-            <Link href="/research" prefetch={false} className="btn">Read the research</Link>
-          </div>
-          <p className="mt-6 text-sm text-muted">Runs in your browser · audio never leaves your device</p>
+          <p className="mx-auto mt-5 max-w-xl text-lead text-muted">{site.pitch}</p>
         </div>
-        <HeroWave />
-      </section>
-
-      <section id="try" aria-labelledby="try-title" className="mx-auto max-w-3xl px-5 pb-24">
-        <h2 id="try-title" className="text-3xl font-bold tracking-tight md:text-4xl">Check a voice</h2>
-        <p className="mt-3 mb-8 text-muted">
-          The first check downloads the detector (135 MB), so use Wi-Fi on a phone.
-        </p>
-        <Detector />
+        <div id="try" className="mx-auto mt-10 max-w-3xl scroll-mt-24 md:mt-12">
+          <Detector />
+          <p className="mt-4 text-center text-sm text-muted">
+            Runs in your browser. Your audio never leaves this device.
+          </p>
+        </div>
+        <div className="mt-16 md:mt-24">
+          <HeadlineNumbers />
+        </div>
       </section>
 
       <Section id="how" title="How it works" intro="Four steps, all of them on your device.">
@@ -84,24 +87,24 @@ export default function Home() {
           <>
             The equal error rate (EER) is where the detector misses as many fakes as it wrongly flags real
             voices. Lower is better, and 50% is guessing.
-            {!v2Done && " Version 2 is still training, so only version 1 has numbers."}
+            {isTraining("v3") && " Version 3 is training, so its bars are empty for now."}
           </>
         }
       >
         <TestSets />
         {v2Done && (
-          <Reveal className="mt-20">
-            <h3 className="text-2xl font-bold tracking-tight">Which cloning tools fool it?</h3>
+          <Reveal className="mt-20 md:mt-24">
+            <h3 className="text-heading font-bold">Which cloning tools fool it?</h3>
             <p className="mt-3 mb-8 max-w-2xl text-muted">
               Error rate (EER) on my 2026 fakes, one cloning tool at a time.
             </p>
             <CloningTools />
           </Reveal>
         )}
-        <Reveal className="mt-20">
-          <h3 className="text-2xl font-bold tracking-tight">What bad audio does to it</h3>
+        <Reveal className="mt-20 md:mt-24">
+          <h3 className="text-heading font-bold">What bad audio does to it</h3>
           <p className="mt-3 mb-8 max-w-2xl text-muted">
-            Real scams come through phone lines and noisy rooms. Pick what happens to the sound. Every
+            Real scams come through phone lines and noisy rooms. Each dot is one version of the detector. Pick a row for the details. Every
             condition uses the same clips from ASVspoof 2019.
           </p>
           <RobustnessExplorer />
@@ -111,7 +114,7 @@ export default function Home() {
         </div>
         {v2Done && (
           <Reveal className="mt-20 max-w-3xl">
-            <h3 className="mb-6 text-2xl font-bold tracking-tight">Read these numbers with care</h3>
+            <h3 className="mb-6 text-heading font-bold">Read these numbers with care</h3>
             <Caveats />
           </Reveal>
         )}
@@ -144,8 +147,8 @@ export default function Home() {
           Chatterbox was never used in training. The clips stay private, so you can&apos;t play them here. The thin
           line on a bar is the 95% range.
         </p>
-        <Reveal className="mt-20">
-          <h3 className="text-2xl font-bold tracking-tight">Is it the language? No, the recordings</h3>
+        <Reveal className="mt-20 md:mt-24">
+          <h3 className="text-heading font-bold">Is it the language? No, the recordings</h3>
           <p className="mt-3 mb-8 max-w-3xl text-muted">
             Version 2 calls most real voices in this set fake, so I checked why. Real speakers of the same
             languages from another collection, FLEURS, almost always pass. The trouble comes with the OpenSLR
@@ -166,11 +169,23 @@ export default function Home() {
         <p className="mt-6 max-w-3xl text-muted">
           The change is added to the sound itself and is different for every clip. Expect any detector whose model
           is public to have this weakness, unless it was trained against it.
-          {!v3Done && " I have prepared a version 3 that is, but it isn't trained yet."}
+          {!v3Done && " Version 3 is, and it is in training now."}
         </p>
       </Section>
 
-      <Section id="limits" title="Limits and responsible use">
+      <Section
+        id="findings"
+        title="What I found"
+        intro="Five things I would tell anyone who wants to rely on a deepfake detector, including this one."
+      >
+        <Findings />
+      </Section>
+
+      <Section
+        id="limits"
+        title="Responsible use and limits"
+        intro="Please don't use a result as sole evidence, for or against anyone."
+      >
         <div className="grid gap-x-12 gap-y-10 sm:grid-cols-2">
           {limits.map(({ title, text }) => (
             <Reveal key={title}>
@@ -188,6 +203,26 @@ export default function Home() {
             </li>
           ))}
         </ul>
+      </Section>
+
+      <Section id="about" title="About">
+        <div className="grid gap-10 md:grid-cols-[1.35fr_1fr] md:gap-16">
+          <div className="max-w-prose space-y-4 text-lead">
+            <p>
+              I&apos;m {site.author}. I built this detector, its tests and this site to find out whether a deepfake
+              detector that looks great on a benchmark survives the real world.
+            </p>
+            <p className="text-muted">
+              Mostly it didn&apos;t, so each version is trained on what broke the last one. The code, notebooks and
+              every result table are open.
+            </p>
+          </div>
+          <div className="flex flex-col items-start gap-3">
+            <a href={site.repo} className="btn">Code on GitHub</a>
+            <a href={site.report} className="btn">Technical report (PDF)</a>
+            <a href={site.linkedin} className="btn">LinkedIn</a>
+          </div>
+        </div>
       </Section>
     </main>
   );

@@ -1,15 +1,16 @@
 "use client";
 
+import { m } from "framer-motion";
 import { useState } from "react";
-import { count, outOf100, percent, results, v2Done, VERSIONS, type Test } from "@/lib/results";
+import { count, isTraining, LIVE, nameOf, outOf100, percent, results, VERSIONS, type Test, type VersionId } from "@/lib/results";
 import { RateBar } from "./rate-bar";
 
-const range = (test: Test, v: "v1" | "v2"): [number, number] | null => {
+const range = (test: Test, v: VersionId): [number, number] | null => {
   const found = test[v];
   return found?.eerLow != null && found.eerHigh != null ? [found.eerLow, found.eerHigh] : null;
 };
 
-/** Error rate on each test set, version 1 next to version 2. */
+/** Error rate on each test set, one bar per version. */
 export function TestSets({ stacked = false }: { stacked?: boolean }) {
   return (
     <div className={`grid gap-5 ${stacked ? "" : "lg:grid-cols-3"}`}>
@@ -19,13 +20,14 @@ export function TestSets({ stacked = false }: { stacked?: boolean }) {
           <p className="mt-2 mb-6 text-muted">{test.about}</p>
           <div className="mt-auto space-y-3">
             {VERSIONS.map((v) => (
-              <RateBar key={v} version={v} value={test[v]?.eer ?? null} max={0.5} range={range(test, v)} training={!v2Done} />
+              <RateBar key={v} version={v} value={test[v]?.eer ?? null} max={0.5} range={range(test, v)} training={isTraining(v)} />
             ))}
             <div className="grid grid-cols-[1.75rem_1fr_4.5rem] gap-3 text-xs text-muted" aria-hidden="true">
               <span />
-              <span className="flex justify-between">
-                <span>perfect</span>
-                <span>guessing</span>
+              <span className="relative h-4">
+                <span className="absolute left-0">0%</span>
+                <span className="absolute left-1/2 -translate-x-1/2">25%</span>
+                <span className="absolute right-0">50%</span>
               </span>
             </div>
           </div>
@@ -46,23 +48,40 @@ const METRICS = [
   { key: "falseAlarms", title: "Real voices called fake", max: 1 },
 ] as const;
 
-/** Pick what happens to the sound, and see what that does to each version. */
+const DOT = { v1: "bg-v1", v2: "bg-accent", v3: "bg-v3" };
+const TOP = 0.25; // the axis of the overview ends here
+const done = VERSIONS.filter((v) => !isTraining(v));
+
+/** All kinds of damage at a glance. Picking a row shows its details. */
 export function RobustnessExplorer() {
   const [id, setId] = useState("gsm_8k");
   const { robustness } = results;
   const chosen = robustness.find((c) => c.id === id) ?? robustness[0];
-  const newest = v2Done && chosen.v2 ? "v2" : "v1";
-  const shown = chosen[newest];
+  const shown = chosen[LIVE];
+  const at = (share: number) => `${Math.min(1, share / TOP) * 100}%`;
 
   return (
-    <div className="card grid overflow-hidden lg:grid-cols-[20rem_1fr]">
-      <fieldset className="border-line p-4 max-lg:border-b lg:border-r">
+    <div className="card grid overflow-hidden lg:grid-cols-[1.35fr_1fr]">
+      <fieldset className="min-w-0 border-line p-4 max-lg:border-b sm:p-6 lg:border-r">
         <legend className="sr-only">What happens to the sound</legend>
-        <div className="grid grid-cols-2 gap-1 lg:grid-cols-1">
-          {robustness.map((condition) => (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-3 text-sm text-muted">
+          <span>Error rate (EER), lower is better</span>
+          <span className="flex gap-4 font-mono text-xs">
+            {VERSIONS.map((v) => (
+              <span key={v} className="flex items-center gap-1.5">
+                <span className={`size-2.5 rounded-full ${DOT[v]} ${isTraining(v) ? "opacity-40" : ""}`} aria-hidden="true" />
+                {v}
+                {isTraining(v) && " training"}
+              </span>
+            ))}
+          </span>
+        </div>
+        {robustness.map((condition) => {
+          const values = done.flatMap((v) => (condition[v] ? [condition[v].eer] : []));
+          return (
             <label
               key={condition.id}
-              className="rounded-lg px-3 py-2.5 text-sm text-muted transition-colors hover:text-ink has-checked:bg-raised has-checked:text-ink has-checked:shadow-[inset_2px_0_0_var(--color-accent)] sm:text-base"
+              className="grid grid-cols-1 items-center gap-x-4 rounded-lg px-3 py-2 text-sm text-muted transition-colors hover:text-ink has-checked:bg-raised has-checked:text-ink sm:grid-cols-[11rem_1fr] sm:py-2.5"
             >
               <input
                 type="radio"
@@ -72,31 +91,61 @@ export function RobustnessExplorer() {
                 onChange={() => setId(condition.id)}
                 className="sr-only"
               />
-              {condition.title}
+              <span>{condition.title}</span>
+              <span className="relative mx-1.5 block h-5" aria-hidden="true">
+                <span className="absolute inset-x-0 top-1/2 h-px bg-line" />
+                {values.length > 1 && (
+                  <m.span
+                    className="absolute top-1/2 h-0.5 origin-left -translate-y-1/2 bg-edge"
+                    style={{ left: at(Math.min(...values)), width: `calc(${at(Math.max(...values))} - ${at(Math.min(...values))})` }}
+                    initial={{ scaleX: 0 }}
+                    whileInView={{ scaleX: 1 }}
+                    viewport={{ once: true }}
+                  />
+                )}
+                {done.map(
+                  (v) =>
+                    condition[v] && (
+                      <span
+                        key={v}
+                        className={`absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-surface ${DOT[v]}`}
+                        style={{ left: at(condition[v].eer) }}
+                      />
+                    ),
+                )}
+              </span>
             </label>
-          ))}
+          );
+        })}
+        <div className="mt-1 grid px-3 sm:grid-cols-[11rem_1fr] sm:gap-x-4" aria-hidden="true">
+          <span className="mx-1.5 flex justify-between font-mono text-xs text-muted sm:col-start-2">
+            {[0, 5, 10, 15, 20, 25].map((tick) => (
+              <span key={tick} className="w-0 text-center">
+                <span className="-ml-3 inline-block w-6">{tick}%</span>
+              </span>
+            ))}
+          </span>
         </div>
       </fieldset>
-      <div className="p-6 md:p-8">
-        <h4 className="font-display text-2xl font-semibold">{chosen.title}</h4>
+      <div className="min-w-0 p-6 md:p-8">
+        <h4 className="font-display text-heading font-semibold">{chosen.title}</h4>
         <p className="mt-1 text-muted">{chosen.about}</p>
-        <div className="mt-8 space-y-7">
+        <div className="mt-7 space-y-6">
           {METRICS.map(({ key, title, max }) => (
             <div key={key}>
               <p className="mb-2 font-medium">{title}</p>
               <div className="space-y-2">
                 {VERSIONS.map((v) => (
-                  <RateBar key={v} version={v} value={chosen[v]?.[key] ?? null} max={max} training={!v2Done} />
+                  <RateBar key={v} version={v} value={chosen[v]?.[key] ?? null} max={max} training={isTraining(v)} />
                 ))}
               </div>
             </div>
           ))}
         </div>
         {shown && (
-          <p className="mt-8 border-t border-line pt-5" aria-live="polite">
-            Out of 100 fakes, {newest === "v1" ? "version 1" : "version 2"} misses{" "}
-            <strong>{outOf100(shown.missedFakes)}</strong>. Out of 100 real voices, it calls{" "}
-            <strong>{outOf100(shown.falseAlarms)}</strong> fake.
+          <p className="mt-7 border-t border-line pt-5" aria-live="polite">
+            Out of 100 fakes, {nameOf(LIVE)} misses <strong>{outOf100(shown.missedFakes)}</strong>. Out of 100 real
+            voices, it calls <strong>{outOf100(shown.falseAlarms)}</strong> fake.
           </p>
         )}
       </div>
@@ -106,7 +155,7 @@ export function RobustnessExplorer() {
 
 /** Every number behind the charts. */
 export function AllNumbers() {
-  const versions = VERSIONS.filter((v) => results.versions[v].status === "done");
+  const versions = done;
   return (
     <details>
       <summary className="py-2 text-muted underline underline-offset-4">Show every number as a table</summary>

@@ -1,17 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { count, percent, results, VERSIONS, type Scores, type VersionId } from "@/lib/results";
+import { count, isTraining, LIVE, percent, results, VERSIONS, type Scores, type VersionId } from "@/lib/results";
+import { HIGH, loadScores, LOW, mistakes } from "@/lib/scores";
 
 const BINS = 56;
-const LOW = -32; // scores outside are drawn in the first or last column
-const HIGH = 32;
 const options = [
   { label: "Test sets", tests: results.tests },
   { label: "Damaged audio", tests: results.robustness.filter((r) => r.id !== "clean") },
 ];
-
-const share = (values: number[], test: (v: number) => boolean) => values.filter(test).length / values.length;
 
 /** Heights from 0 to 1, from most real (left) to most fake (right). */
 function histogram(values: number[]): number[] {
@@ -29,7 +26,7 @@ export function CutoffExplorer() {
   const [scores, setScores] = useState<Scores | null>(null);
   const [failed, setFailed] = useState(false);
   const [testId, setTestId] = useState("asvspoof");
-  const [version, setVersion] = useState<VersionId>(results.versions.v2.status === "done" ? "v2" : "v1");
+  const [version, setVersion] = useState<VersionId>(LIVE);
   const settings = results.versions[version];
   const usual = settings.status === "done" ? settings.cutoff : 0;
   const [chosen, setChosen] = useState<number | null>(null); // null = the detector's own cutoff
@@ -41,8 +38,7 @@ export function CutoffExplorer() {
       ([entry]) => {
         if (!entry.isIntersecting) return;
         observer.disconnect();
-        fetch("/data/scores.json")
-          .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+        loadScores()
           .then(setScores)
           .catch(() => setFailed(true));
       },
@@ -55,8 +51,7 @@ export function CutoffExplorer() {
   const data = scores?.[testId]?.[version];
   const bars = useMemo(() => data && { real: histogram(data.real), fake: histogram(data.fake) }, [data]);
 
-  const missed = data ? share(data.fake, (s) => s > cutoff) : 0;
-  const alarms = data ? share(data.real, (s) => s <= cutoff) : 0;
+  const { missed, alarms } = data ? mistakes(data, cutoff) : { missed: 0, alarms: 0 };
   const x = ((HIGH - cutoff) / (HIGH - LOW)) * 100;
 
   function balance() {
@@ -64,7 +59,8 @@ export function CutoffExplorer() {
     let best = usual;
     let gap = Infinity;
     for (let c = LOW; c <= HIGH; c += 0.1) {
-      const difference = Math.abs(share(data.fake, (s) => s > c) - share(data.real, (s) => s <= c));
+      const found = mistakes(data, c);
+      const difference = Math.abs(found.missed - found.alarms);
       if (difference < gap) [best, gap] = [c, difference];
     }
     setChosen(Number(best.toFixed(1)));
@@ -92,7 +88,7 @@ export function CutoffExplorer() {
         <fieldset className="flex gap-1 rounded-lg border border-line p-1">
           <legend className="sr-only">Version of the detector</legend>
           {VERSIONS.map((v) => {
-            const ready = results.versions[v].status === "done";
+            const ready = !isTraining(v);
             return (
               <label key={v} className={`rounded-md px-4 py-2 font-mono text-sm has-checked:bg-raised has-checked:text-accent ${ready ? "" : "text-muted"}`}>
                 <input

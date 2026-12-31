@@ -11,7 +11,7 @@ the time, so the failure follows the recordings and not the languages. I then at
 weights. A change with a millionth of the voice's energy (60 dB) flips 82% of correct verdicts on fakes and 83% on real
 clips; at 40 dB it is 99%. MP3 and Opus appear to stop this attack, but an attack built for them still flips 36
 to 58% at 40 dB. A third version, trained on Indian voices and attacked clips, is prepared together with a release rule
-that was fixed in advance. It has not been trained yet.
+that was fixed in advance. It is in training, so this report has no results for it yet.
 
 ## 1. Introduction
 
@@ -26,8 +26,7 @@ that. This report asks two further questions about the repaired model, **version
 It then describes **version 3**, a training run meant to fix both, and the rule that decides whether it may replace
 version 2.
 
-> **Status.** The data, code and notebooks for version 3 are ready and tested, but it has **not been trained yet**: that
-> needs a GPU session on Kaggle. Every number below is about version 2 (and version 1 where it says so).
+> **Status.** Version 3 is **in training** on Kaggle and has no results yet. Every number below is about version 2 (and version 1 where it says so).
 
 ## 2. Data
 

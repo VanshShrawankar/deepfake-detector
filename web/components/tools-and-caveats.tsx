@@ -1,4 +1,4 @@
-import { outOf100, percent, results, VERSIONS } from "@/lib/results";
+import { isTraining, outOf100, percent, results, VERSIONS } from "@/lib/results";
 import { RateBar } from "./rate-bar";
 
 const TOOLS = [
@@ -28,6 +28,7 @@ export function CloningTools({ stacked = false }: { stacked?: boolean }) {
                     version={v}
                     value={found?.eer ?? null}
                     max={0.6}
+                    training={isTraining(v)}
                     range={found?.eerLow != null && found.eerHigh != null ? [found.eerLow, found.eerHigh] : null}
                   />
                 );

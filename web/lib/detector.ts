@@ -54,7 +54,15 @@ export type Status =
   | { step: "checking"; done: number; total: number };
 
 /** An error whose message is written for the person using the site. */
-export class FriendlyError extends Error {}
+export class FriendlyError extends Error {
+  constructor(
+    message: string,
+    /** Trying the same thing again may help. */
+    readonly canRetry = false,
+  ) {
+    super(message);
+  }
+}
 
 let worker: Worker | null = null;
 let nextId = 1;
@@ -132,8 +140,9 @@ export function check(wave: Float32Array): Promise<Prediction> {
         reject(
           new FriendlyError(
             message.reason === "download"
-              ? "Couldn't download the detector. Check your connection and try again."
+              ? "The detector didn't finish downloading. Check your connection and try again. Your clip is still here."
               : "The detector couldn't run in this browser. Try a newer browser, or a computer instead of a phone.",
+            message.reason === "download",
           ),
         );
         return;

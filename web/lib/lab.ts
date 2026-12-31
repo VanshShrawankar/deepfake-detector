@@ -52,3 +52,5 @@ type Lab = {
 export const lab = data as unknown as Lab;
 export const LAB_VERSIONS = (["v2", "v3"] as const).filter((v) => lab.versions[v]);
 export const v3Done = lab.versions.v3 !== null;
+/** The newest version with lab results. */
+export const LAB_NEWEST: LabVersion = v3Done ? "v3" : "v2";

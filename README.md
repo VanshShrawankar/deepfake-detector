@@ -188,10 +188,10 @@ the verdict flips. "SNR" is how much quieter the change is than the voice: at 40
   an earlier test with only about 25 clips each.
 - Whether people can hear the changes was not tested.
 
-## Version 3: prepared, not trained yet
+## Version 3: in training
 
-Version 3 adds the Indian training speakers and practises on attacked clips. The data, code and notebook are ready, but it
-needs a GPU session that hasn't happened yet. It replaces version 2 only if it is better on Indian voices **and** against
+Version 3 adds the Indian training speakers and practises on attacked clips. It is training
+on Kaggle, so it has no results yet. It replaces version 2 only if it is better on Indian voices **and** against
 attacks, and at most 0.5 EER points worse elsewhere. That rule was fixed before training (`eval/gate.py`).
 
 ## How it works

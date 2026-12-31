@@ -12,13 +12,13 @@ export function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="border-t border-line">
-      <div className="mx-auto max-w-6xl px-5 py-20 md:py-28">
+    <section id={id} aria-labelledby={`${id}-title`} className="border-t border-line/70">
+      <div className="mx-auto max-w-6xl px-5 py-section">
         <Reveal>
-          <h2 id={`${id}-title`} className="text-3xl font-bold tracking-tight md:text-4xl">
+          <h2 id={`${id}-title`} className="max-w-3xl text-title font-bold">
             {title}
           </h2>
-          {intro && <p className="mt-4 max-w-2xl text-lg text-muted">{intro}</p>}
+          {intro && <p className="mt-5 max-w-2xl text-lead text-muted">{intro}</p>}
         </Reveal>
         <div className="mt-12">{children}</div>
       </div>

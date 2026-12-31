@@ -2,8 +2,9 @@
 
 import { m } from "framer-motion";
 import { useState } from "react";
-import { type Direction, LAB_VERSIONS, lab, type LabVersion } from "@/lib/lab";
+import { type Direction, LAB_VERSIONS, lab, type LabVersion, v3Done } from "@/lib/lab";
 import { percent } from "@/lib/results";
+import { TrainingNote } from "./training-note";
 
 const rowsOf = (v: LabVersion) => lab.versions[v]!.attack.rows;
 const levels = [...new Set(rowsOf("v2").flatMap((r) => (r.snr === null ? [] : [r.snr])))].sort((a, b) => b - a);
@@ -47,7 +48,7 @@ export function AttackLab() {
         {VIEWS.map((v) => (
           <label
             key={v.id}
-            className="rounded-lg border border-line px-4 py-2.5 text-sm text-muted transition-colors hover:text-ink has-checked:border-accent has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-accent"
+            className="chip"
           >
             <input
               type="radio"
@@ -60,6 +61,7 @@ export function AttackLab() {
           </label>
         ))}
       </fieldset>
+      {!v3Done && <TrainingNote />}
       <div className="mt-10 grid gap-12 lg:grid-cols-2">
         {DIRECTIONS.map(({ id: direction, title, about }) => (
           <figure key={direction}>

@@ -19,8 +19,19 @@ export function Progress({ status }: { status: Status }) {
       : status.step === "starting"
         ? "Starting the detector…"
         : "Getting ready…";
+  const now = downloading ? 0 : status.step === "starting" ? 1 : status.step === "checking" ? 2 : -1;
   return (
-    <div>
+    <div className="rounded-card border border-line bg-page/60 p-5">
+      <ol className="mb-5 flex gap-2 text-xs sm:text-sm" aria-hidden="true">
+        {["Download", "Start", "Listen", "Verdict"].map((step, i) => (
+          <li
+            key={step}
+            className={`flex-1 border-t-2 pt-2 transition-colors ${i < now ? "border-accent/50 text-muted" : i === now ? "border-accent text-ink" : "border-line text-muted"}`}
+          >
+            {step}
+          </li>
+        ))}
+      </ol>
       <p className="mb-2 font-mono text-sm">{label}</p>
       <div
         role="progressbar"

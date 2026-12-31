@@ -21,9 +21,15 @@ export function RateBar({
 }) {
   const at = (share: number) => `${Math.min(100, (share / max) * 100)}%`;
   return (
-    <div className="grid grid-cols-[1.75rem_1fr_4.5rem] items-center gap-3">
+    <div className="group/bar relative grid grid-cols-[1.75rem_1fr_4.5rem] items-center gap-3">
+      {value !== null && (
+        <span className="tip" aria-hidden="true">
+          Version {version.slice(1)}: {percent(value, 2)}
+          {range && <span className="block text-muted">95% range {percent(range[0])} to {percent(range[1])}</span>}
+        </span>
+      )}
       <span className="font-mono text-sm text-muted">{version}</span>
-      <div className="relative h-3 rounded-r-sm bg-raised">
+      <div className={`relative h-3 rounded-r-sm ${value === null ? "border border-dashed border-edge" : "bg-raised"}`}>
         {value !== null && (
           <m.span
             className={`absolute inset-y-0 left-0 min-w-0.5 rounded-r-sm ${FILL[version]}`}
@@ -36,13 +42,12 @@ export function RateBar({
         )}
         {range && (
           <span
-            title={`95% range: ${percent(range[0])} to ${percent(range[1])}`}
             className="absolute top-1/2 h-px -translate-y-1/2 bg-ink"
             style={{ left: at(range[0]), width: `calc(${at(range[1])} - ${at(range[0])})` }}
           />
         )}
       </div>
-      <span className="text-right font-mono text-sm">
+      <span className={`text-right font-mono text-sm ${value === null ? "text-muted" : ""}`}>
         {value !== null ? percent(value) : training ? "training" : "not tested"}
       </span>
     </div>

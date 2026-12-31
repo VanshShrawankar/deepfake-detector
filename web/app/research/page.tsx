@@ -7,7 +7,7 @@ import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "The research",
-  description: "How the detector was built and tested, where version 1 fails, and what version 2 changes.",
+  description: "How the detector was built and tested, where version 1 fails, and what versions 2 and 3 change.",
 };
 
 const contents = [
@@ -32,7 +32,7 @@ export default function Research() {
 
   return (
     <main id="main" className="mx-auto max-w-6xl px-5 py-16 md:py-24">
-      <h1 className="max-w-3xl text-4xl leading-tight font-bold tracking-tight md:text-6xl">
+      <h1 className="max-w-4xl text-display font-bold">
         3% error in the lab. What happens outside it?
       </h1>
       <p className="mt-6 max-w-2xl text-lg text-muted">
@@ -225,7 +225,7 @@ export default function Research() {
 function Part({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
     <section aria-labelledby={id} className="max-w-3xl space-y-5">
-      <h2 id={id} className="scroll-mt-24 text-3xl font-bold tracking-tight">
+      <h2 id={id} className="scroll-mt-24 text-title font-bold">
         {title}
       </h2>
       {children}

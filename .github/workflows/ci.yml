@@ -47,3 +47,4 @@ jobs:
       - run: npm run lint
       - run: npm run build  # also downloads and checks the published model and samples
       - run: npm run typecheck
+      - run: npm run test:ui  # Chrome is already on GitHub's machines

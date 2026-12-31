@@ -5,14 +5,14 @@ import { useRef } from "react";
 import { site } from "@/lib/site";
 
 const nav = [
-  ["Try it", "/#try"],
+  ["Detector", "/#try"],
   ["How it works", "/#how"],
   ["Results", "/#results"],
-  ["Cutoff", "/#cutoff"],
   ["Indian voices", "/#indian"],
   ["Attack lab", "/#attack"],
-  ["Limits", "/#limits"],
+  ["Responsible use", "/#limits"],
   ["Research", "/research"],
+  ["About", "/#about"],
 ];
 
 export function Header() {
@@ -30,9 +30,9 @@ export function Header() {
       </Link>
     ));
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-page/90 backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-line/70 bg-page/85 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
-        <Link href="/#top" prefetch={false} className="flex items-center gap-2.5 font-display text-lg font-bold">
+        <Link href="/#top" prefetch={false} className="flex items-center gap-2.5 py-2 font-display text-lg font-bold whitespace-nowrap">
           <svg viewBox="0 0 24 24" className="size-6" fill="none" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
             <path d="M3 10v4M7.5 7v10" stroke="currentColor" />
             <path d="M12 4v16" className="stroke-accent" />
@@ -40,8 +40,8 @@ export function Header() {
           </svg>
           {site.name}
         </Link>
-        <nav aria-label="Main" className="hidden gap-6 text-sm lg:flex">
-          {links("text-muted transition-colors hover:text-ink")}
+        <nav aria-label="Main" className="hidden gap-5 text-sm lg:flex xl:gap-7">
+          {links("py-2 text-muted whitespace-nowrap transition-colors hover:text-ink")}
         </nav>
         <details ref={menu} className="group lg:hidden">
           <summary className="btn min-h-11 list-none px-4 py-2 text-sm [&::-webkit-details-marker]:hidden">
