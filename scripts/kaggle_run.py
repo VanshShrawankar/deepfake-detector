@@ -37,7 +37,7 @@ NOTEBOOKS = {"make": "make_indian_voices_kaggle", "test": "attack_and_indian_tes
 PUBLIC_DATA = ["awsaf49/asvpoof-2019-dataset", "abdallamohamed312/in-the-wild-audio-deepfake"]
 INDIAN = "indian-voices"
 # A hung notebook must not use up the week's GPU hours. Well above what each step should need.
-MAX_HOURS = {"make": 3.25, "test": 2.75, "train": 11.5}
+MAX_HOURS = {"make": 3.25, "test": 2.75, "train": 8.25}
 QUICK_HOURS = 0.75
 FOLDER = Path.home() / ".kaggle"
 

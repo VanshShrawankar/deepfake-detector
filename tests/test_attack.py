@@ -7,7 +7,7 @@ import pytest
 import torch
 
 from data.adapters import FAKE, REAL
-from eval.attack import attack, eot_transforms, wilson
+from eval.attack import attack, eot_transforms, join, wilson
 from models.adversarial import AdversarialTraining, build_adversarial, pgd, snr
 from models.detector import build_model, logits_to_score
 from train.train import train
@@ -123,3 +123,23 @@ def test_every_transform_counts_equally():
         return pgd(model, waves, labels, 30, 1, transforms=[lambda x: x * first, louder])
 
     assert torch.allclose(attacked(1), attacked(1000), atol=1e-6)
+
+
+def test_join_takes_each_attack_from_its_own_file(tmp_path):
+    def result(eot_clips, run="m"):
+        rows = [{"direction": d, "method": m, "snr_db": level, "after": "none", "fooled_rate": 0.5, "ci_low": 0.1,
+                 "ci_high": 0.9, "unsure_rate": 0.0, "right_before": n}
+                for m, level, n in (("no attack", None, 9), ("pgd", 40, 9), ("eot", 40, eot_clips))
+                for d in ("fake to real", "real to fake")]
+        return {"run": run, "calibration": {"threshold": 0}, "steps": {"pgd": 20, "eot": eot_clips},
+                "clips": {"pgd": {}, "eot": {}}, "rows": rows}
+
+    a, b, c = (tmp_path / f"{n}.json" for n in "abc")
+    a.write_text(json.dumps(result(1)))
+    b.write_text(json.dumps(result(2)))
+    c.write_text(json.dumps(result(2, run="other")))
+    joined = join(a, b, tmp_path)
+    assert [(r["method"], r["right_before"]) for r in joined["rows"][::2]] == [("no attack", 9), ("pgd", 9), ("eot", 2)]
+    assert joined["steps"] == {"pgd": 20, "eot": 2} and (tmp_path / "attack.md").exists()
+    with pytest.raises(ValueError, match="same model"):
+        join(a, c, tmp_path)

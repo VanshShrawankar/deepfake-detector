@@ -14,6 +14,7 @@ Usage:  python -m eval.attack --run runs/main_wav2vec2_v2 --per-class 500
 from __future__ import annotations
 
 import argparse
+import json
 import math
 import time
 from pathlib import Path
@@ -120,6 +121,33 @@ def choose_clips(cfg: dict, per_class: int) -> list:
     return chosen
 
 
+def write_results(result: dict, out: Path, is_dummy: bool = False) -> None:
+    write_csv(result["rows"], out / "attack.csv")
+    write_json(result, out / "attack.json")
+    write_markdown(
+        f"Attack lab: {result['run']}",
+        ["Attack", "SNR limit", "Direction", "Then", "Fooled %", "Unsure %", "Clips"],
+        [[r["method"], "" if r["snr_db"] is None else f"{r['snr_db']} dB", r["direction"],
+          "as is" if r["after"] == "none" else r["after"].upper(),
+          f"{pct(r['fooled_rate'])} [{pct(r['ci_low'])}, {pct(r['ci_high'])}]",
+          pct(r["unsure_rate"]), str(r["right_before"])] for r in result["rows"]],
+        out / "attack.md",
+        f"Steps per clip: {', '.join(f'{m} {n}' for m, n in result['steps'].items())}.\n\n{NOTES}", is_dummy)
+
+
+def join(standard: Path, stronger: Path, out: Path) -> dict:
+    """One result from two attack.json files of the same model: ``pgd`` from the first, ``eot`` from the second."""
+    first, second = (json.loads(Path(p).read_text()) for p in (standard, stronger))
+    if first["run"] != second["run"] or first["calibration"] != second["calibration"]:
+        raise ValueError("These attacks were not made on the same model")
+    result = {"run": first["run"], "calibration": first["calibration"],
+              **{key: {"pgd": first[key]["pgd"], "eot": second[key]["eot"]} for key in ("steps", "clips")},
+              "rows": [r for r in first["rows"] if r["method"] != "eot"]
+              + [r for r in second["rows"] if r["method"] == "eot"]}
+    write_results(result, Path(out))
+    return result
+
+
 def attack(run: str | Path, per_class: int = 500, steps: int = 20, snrs=SNRS,
            methods=("pgd",), overrides: list[str] | None = None, max_hours: float | None = None,
            out: Path | None = None, eot_per_class: int | None = None,
@@ -165,18 +193,8 @@ def attack(run: str | Path, per_class: int = 500, steps: int = 20, snrs=SNRS,
                     else None})
 
     def save():
-        write_csv(rows, out / "attack.csv")
-        write_json({"run": run.name, "steps": plan, "calibration": calibration.to_dict(),
-                    "clips": used, "rows": rows}, out / "attack.json")
-        write_markdown(
-            f"Attack lab: {run.name}",
-            ["Attack", "SNR limit", "Direction", "Then", "Fooled %", "Unsure %", "Clips"],
-            [[r["method"], "" if r["snr_db"] is None else f"{r['snr_db']} dB", r["direction"],
-              "as is" if r["after"] == "none" else r["after"].upper(),
-              f"{pct(r['fooled_rate'])} [{pct(r['ci_low'])}, {pct(r['ci_high'])}]",
-              pct(r["unsure_rate"]), str(r["right_before"])] for r in rows],
-            out / "attack.md",
-            f"Steps per clip: {', '.join(f'{m} {n}' for m, n in plan.items())}.\n\n{NOTES}", bool(cfg["is_dummy"]))
+        write_results({"run": run.name, "steps": plan, "calibration": calibration.to_dict(),
+                       "clips": used, "rows": rows}, out, bool(cfg["is_dummy"]))
 
     plan = {m: (eot_steps or steps) if m == "eot" else steps for m in methods}
     for method in methods:
