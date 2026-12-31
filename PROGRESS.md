@@ -37,8 +37,9 @@
 - [ ] Download In-the-Wild and WaveFake + LJSpeech; run `scripts/check_data.py`
 - [x] Run `make finalize` with version 2: exported, published and live
 - [x] Export and publish version 1, deploy the website (not announced until version 2)
-- [ ] Train version 3 on Kaggle (`python -m scripts.kaggle_run train`, needs an API token)
-- [ ] Repeat the attack lab on 500 real and 500 fake clips (`python -m scripts.kaggle_run test`)
+- [ ] Train version 3 on Kaggle (`python -m scripts.kaggle_run train`)
+- [x] Build the Indian set, test version 2 on it and attack it with 500 real and 500 fake clips on Kaggle
+- [ ] Repeat the stronger (EOT) attack at 50, 40 and 30 dB on more clips; the Kaggle run stopped at its time limit
 - [ ] Test the website in Safari, also on an iPhone
 - [x] Fill in the website's results for version 1 and the LinkedIn link
 - [ ] Fine-tune XLS-R on a cloud GPU (`main_xlsr_finetune`; not run yet)

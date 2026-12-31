@@ -94,7 +94,7 @@ def documents(lab: dict) -> dict[str, str]:
         for method, snr in sorted({(m, s) for m, _, s, _ in rows if s is not None}, key=lambda k: (k[0] != "pgd", -k[1])):
             for direction, title in (("fakeToReal", "fake to real"), ("realToFake", "real to fake")):
                 plain = rows[method, direction, snr, "none"]
-                attacks.append([f"{'Standard' if method == 'pgd' else 'Stronger (EOT)'}, {snr} dB", *name, title,
+                attacks.append([f"{'Standard' if method == 'pgd' else 'Stronger (EOT)'}, {snr} dB", *name, title, str(plain["clips"]),
                                 with_range(plain["fooled"], plain["low"], plain["high"]), percent(plain["unsure"]),
                                 *(percent(rows[method, direction, snr, c]["fooled"]) for c in ("mp3", "opus"))])
     version = ["Version"] if len(done) > 1 else []
@@ -110,7 +110,7 @@ def documents(lab: dict) -> dict[str, str]:
         "indian": table(["Clips", *version, "Real / fake", "EER [95%]", "AUC", "Missed fakes", "False alarms",
                          "Unsure"], by_group),
         "indian-damage": table(["Sound", *version, "EER [95%]", "Missed fakes", "False alarms", "Unsure"], damaged),
-        "attack": table(["Attack", *version, "Direction", "Fooled [95%]", "Pushed to unsure", "Fooled after MP3",
+        "attack": table(["Attack", *version, "Direction", "Clips", "Fooled [95%]", "Pushed to unsure", "Fooled after MP3",
                          "Fooled after Opus"], attacks)}
 
 

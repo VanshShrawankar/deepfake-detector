@@ -23,6 +23,12 @@ const DIRECTIONS: { id: Direction; title: string; about: string }[] = [
   { id: "fakeToReal", title: "Making a fake pass as real", about: "What a scammer wants." },
   { id: "realToFake", title: "Making a real voice look fake", about: "What someone wants who needs to discredit a real recording." },
 ];
+/** The louder EOT attacks were tested on fewer clips, so this can be a range. */
+const clipsUsed = (method: string, direction: Direction) => {
+  const counts = rowsOf("v2").filter((r) => r.method === method && r.direction === direction).map((r) => r.clips);
+  const [least, most] = [Math.min(...counts), Math.max(...counts)];
+  return least === most ? `${most}` : `${least} to ${most}`;
+};
 const FILL = { v2: "bg-accent", v3: "bg-v3" };
 
 /** How often a deliberate attack flips the verdict, by how loud the change may be. */
@@ -95,8 +101,8 @@ export function AttackLab() {
         ))}
       </div>
       <p className="mt-8 text-sm text-muted">
-        Share of clips whose correct verdict became the opposite one, out of {find("v2", "fakeToReal", levels[0])?.clips ?? 0} fakes and{" "}
-        {find("v2", "realToFake", levels[0])?.clips ?? 0} real clips. The number of dB says how much quieter the added change is than the
+        Share of clips whose correct verdict became the opposite one, out of {clipsUsed(view.method, "fakeToReal")} fakes and{" "}
+        {clipsUsed(view.method, "realToFake")} real clips. The number of dB says how much quieter the added change is than the
         voice, and the fraction is its share of the voice&apos;s energy, so further right is louder.
         {view.after !== "none" && ` ${view.after === "mp3" ? "MP3" : "Opus"} alone, without any attack, flips ${percent(untouched("fakeToReal", view.after), 0)} of the fakes and ${percent(untouched("realToFake", view.after), 0)} of the real clips for version 2.`}
         {LAB_VERSIONS.length > 1 && " Teal is version 2, violet is version 3."}

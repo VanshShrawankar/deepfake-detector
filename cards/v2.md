@@ -83,10 +83,10 @@ training as a fairer check.
   trained on.
 - **The set of 2026 fakes is small:** 24 test speakers and three cloning tools.
 - **Unreliable on some new sources.** On a set of Indian voices (630 real and 632 fake test clips) it has a 29% EER and
-  calls 55% of real voices fake. The cause is the kind of recording, not the language: real speakers of the same
+  calls 56% of real voices fake. The cause is the kind of recording, not the language: real speakers of the same
   languages from another collection mostly pass.
 - **It can be fooled on purpose.** Someone with this file can add a computed change with 1/10,000 of the voice's energy
-  (40 dB) and flip nearly every correct verdict, in both directions (84 fake and 82 real clips). An attack made for
+  (40 dB) and flip nearly every correct verdict, in both directions (419 fake and 417 real clips). An attack made for
   compression still flips 36 to 58% after MP3 or Opus (26 and 25 clips).
 - **Children's voices and singing** are untested.
 - **Benchmark shortcuts.** ASVspoof 2019 is known to have cues unrelated to synthesis, such as the

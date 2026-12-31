@@ -5,11 +5,11 @@ Vansh Shrawankar · December 2026 · [live detector](https://deepfake-detector-b
 ## Abstract
 
 Version 2 of a public voice-deepfake detector reaches equal error rates (EER) of 3 to 6% on three test sets. I test it on
-1,262 real and cloned clips in six Indian languages and Indian English, and find a 29.4% EER [24.5, 34.8] with 55% of real
+1,262 real and cloned clips in six Indian languages and Indian English, and find a 28.8% EER [23.6, 34.0] with 56% of real
 voices called fake. Real speakers of the same languages from a second collection are called fake only 0 to 12% of
 the time, so the failure follows the recordings and not the languages. I then attack the detector with access to its
-weights. A change with a millionth of the voice's energy (60 dB) flips 73% of correct verdicts on fakes and 80% on real
-clips; at 40 dB it is 99 to 100%. MP3 and Opus appear to stop this attack, but an attack built for them still flips 36
+weights. A change with a millionth of the voice's energy (60 dB) flips 82% of correct verdicts on fakes and 83% on real
+clips; at 40 dB it is 99%. MP3 and Opus appear to stop this attack, but an attack built for them still flips 36
 to 58% at 40 dB. A third version, trained on Indian voices and attacked clips, is prepared together with a release rule
 that was fixed in advance. It has not been trained yet.
 
@@ -69,21 +69,21 @@ gradient, so a filter that keeps the same frequencies as the codec stands in for
 <!-- indian:start (scripts/build_lab_data.py) -->
 | Clips | Real / fake | EER [95%] | AUC | Missed fakes | False alarms | Unsure |
 |---|--:|--:|--:|--:|--:|--:|
-| Everything | 630 / 632 | 29.4% [24.5, 34.8] | 0.778 | 14.6% | 54.8% | 20.2% |
-| Indian languages | 576 / 578 | 28.2% [23.9, 32.8] | 0.787 | 11.2% | 58.2% | 19.8% |
-| Indian English | 54 / 54 | 24.1% | 0.817 | 50.0% | 18.5% | 25.0% |
-| Marathi | 81 / 81 | 21.0% [14.8, 26.5] | 0.874 | 0.0% | 100.0% | 3.1% |
-| Tamil | 108 / 108 | 16.7% [7.4, 30.1] | 0.897 | 1.9% | 46.3% | 24.1% |
-| Telugu | 108 / 108 | 22.2% [16.2, 27.8] | 0.849 | 2.8% | 81.5% | 16.7% |
-| Gujarati | 106 / 108 | 25.7% [15.1, 35.2] | 0.817 | 5.6% | 64.2% | 32.7% |
-| Bengali | 54 / 54 | 18.5% | 0.907 | 0.0% | 68.5% | 18.5% |
-| Hindi | 119 / 119 | 23.5% [18.1, 29.8] | 0.843 | 45.4% | 9.2% | 18.9% |
-| Chatterbox | 630 / 210 | 31.4% [26.0, 38.1] | 0.722 | 20.5% | 54.8% | 21.8% |
-| kNN-VC | 630 / 211 | 26.5% [21.4, 32.9] | 0.815 | 10.9% | 54.8% | 23.3% |
-| OpenVoice V2 | 630 / 211 | 29.4% [23.0, 35.5] | 0.796 | 12.3% | 54.8% | 23.8% |
+| Everything | 630 / 632 | 28.8% [23.6, 34.0] | 0.782 | 13.9% | 56.0% | 20.5% |
+| Indian languages | 576 / 578 | 27.6% [23.4, 32.3] | 0.791 | 11.1% | 60.1% | 19.8% |
+| Indian English | 54 / 54 | 24.1% | 0.831 | 44.4% | 13.0% | 27.8% |
+| Marathi | 81 / 81 | 25.9% [14.8, 28.4] | 0.863 | 0.0% | 100.0% | 3.7% |
+| Tamil | 108 / 108 | 17.6% [7.9, 30.1] | 0.906 | 0.0% | 51.9% | 23.1% |
+| Telugu | 108 / 108 | 24.1% [17.6, 29.2] | 0.840 | 2.8% | 82.4% | 19.4% |
+| Gujarati | 106 / 108 | 24.3% [13.2, 38.0] | 0.830 | 3.7% | 65.1% | 30.8% |
+| Bengali | 54 / 54 | 16.7% | 0.915 | 0.0% | 72.2% | 21.3% |
+| Hindi | 119 / 119 | 21.8% [16.4, 27.3] | 0.840 | 47.9% | 10.1% | 17.6% |
+| Chatterbox | 630 / 210 | 32.4% [26.6, 39.1] | 0.728 | 19.5% | 56.0% | 22.9% |
+| kNN-VC | 630 / 211 | 25.7% [21.5, 33.2] | 0.812 | 11.4% | 56.0% | 23.7% |
+| OpenVoice V2 | 630 / 211 | 27.0% [21.4, 33.7] | 0.806 | 10.9% | 56.0% | 24.0% |
 <!-- indian:end -->
 
-At its fixed cutoff, version 2 calls 55% of the real voices fake, against 1 to 5% on its three earlier test sets. The EER
+At its fixed cutoff, version 2 calls 56% of the real voices fake, against 1 to 5% on its three earlier test sets. The EER
 of 29% shows that moving the cutoff would not be enough. The three cloning tools
 differ little, and their intervals overlap.
 
@@ -105,7 +105,7 @@ make it worse for OpenSLR, but the problem is there without them. What exactly t
 recordings is unknown. This matters for how such results are read: a table of error rates "per language" would have
 blamed the languages.
 
-**Indian English and Hindi fail the other way.** There, false alarms are lower (19% and 9%), but about half of the fakes
+**Indian English and Hindi fail the other way.** There, false alarms are lower (13% and 10%), but about half of the fakes
 are missed. With 2 test speakers for Indian English, that number is only a hint.
 
 **Phone calls and voice notes.** The same clips after phone and internet codecs and noise:
@@ -113,56 +113,57 @@ are missed. With 2 test speakers for Indian English, that number is only a hint.
 <!-- indian-damage:start (scripts/build_lab_data.py) -->
 | Sound | EER [95%] | Missed fakes | False alarms | Unsure |
 |---|--:|--:|--:|--:|
-| Undamaged | 29.4% [24.5, 34.8] | 14.6% | 54.8% | 20.2% |
-| Phone-quality sound | 34.3% [28.8, 40.1] | 20.3% | 51.7% | 26.2% |
-| Landline call | 29.1% [23.4, 35.1] | 22.6% | 40.0% | 28.4% |
-| 2G mobile call | 29.4% [24.4, 35.0] | 18.4% | 49.0% | 31.5% |
-| Low-quality MP3 | 37.8% [32.8, 43.1] | 21.7% | 61.6% | 28.0% |
-| Internet call | 34.2% [29.0, 39.9] | 15.3% | 66.0% | 22.3% |
-| Light noise | 27.8% [23.9, 32.8] | 7.8% | 68.1% | 17.9% |
-| Clear noise | 30.7% [25.8, 36.4] | 8.1% | 68.7% | 37.7% |
-| Loud noise | 34.3% [30.5, 38.4] | 11.6% | 65.9% | 63.8% |
-| Noise as loud as the voice | 39.7% [35.9, 42.5] | 37.7% | 41.1% | 95.5% |
-| Scam call | 31.8% [27.7, 37.1] | 18.2% | 51.6% | 44.7% |
-| Hiss | 36.8% [31.4, 41.2] | 4.3% | 86.8% | 23.1% |
+| Undamaged | 28.8% [23.6, 34.0] | 13.9% | 56.0% | 20.5% |
+| Phone-quality sound | 33.8% [28.3, 39.0] | 20.1% | 51.3% | 24.6% |
+| Landline call | 28.9% [23.5, 34.3] | 22.5% | 38.7% | 27.5% |
+| 2G mobile call | 29.1% [24.4, 34.6] | 17.6% | 50.0% | 30.3% |
+| Low-quality MP3 | 39.2% [34.9, 45.6] | 21.0% | 63.2% | 29.1% |
+| Internet call | 34.2% [29.3, 40.2] | 14.2% | 68.3% | 21.0% |
+| Light noise | 28.9% [24.0, 33.6] | 7.6% | 67.5% | 18.0% |
+| Clear noise | 30.7% [25.5, 36.8] | 7.9% | 68.9% | 37.9% |
+| Loud noise | 34.3% [30.9, 39.5] | 12.3% | 65.9% | 63.5% |
+| Noise as loud as the voice | 39.4% [36.1, 42.7] | 37.7% | 40.6% | 95.5% |
+| Scam call | 31.9% [27.7, 37.6] | 18.7% | 50.2% | 45.2% |
+| Hiss | 36.4% [31.3, 41.1] | 4.4% | 87.5% | 23.4% |
 <!-- indian-damage:end -->
 
 ## 5. Results: attacks
 
-100 real and 100 fake clips were drawn evenly from ASVspoof 2019, In-the-Wild, the 2026 clones and Indian Voices, all from
-test speakers. The table counts the 82 real and 84 fake ones with a correct, firm verdict before the attack. The stronger
-attack is slow, so it ran on 32 of each (25 and 26 counted), with 30 steps.
+500 real and 500 fake clips were drawn evenly from ASVspoof 2019, In-the-Wild, the 2026 clones and Indian Voices, all from
+test speakers. The table counts the 417 real and 419 fake ones with a correct, firm verdict before the attack. The stronger
+attack is slow. At 60 dB it ran on 60 of each, with 40 steps. Then the time limit was reached, so its louder rows come from an
+earlier, smaller test: 32 of each, with 30 steps, on an earlier build of the Indian clips.
 
 <!-- attack:start (scripts/build_lab_data.py) -->
-| Attack | Direction | Fooled [95%] | Pushed to unsure | Fooled after MP3 | Fooled after Opus |
-|---|--:|--:|--:|--:|--:|
-| Standard, 60 dB | fake to real | 72.6% [62.3, 81.0] | 22.6% | 11.9% | 6.0% |
-| Standard, 60 dB | real to fake | 80.5% [70.6, 87.6] | 14.6% | 1.2% | 3.7% |
-| Standard, 50 dB | fake to real | 92.9% [85.3, 96.7] | 4.8% | 15.5% | 8.3% |
-| Standard, 50 dB | real to fake | 97.6% [91.5, 99.3] | 2.4% | 1.2% | 3.7% |
-| Standard, 40 dB | fake to real | 98.8% [93.6, 99.8] | 1.2% | 15.5% | 14.3% |
-| Standard, 40 dB | real to fake | 100.0% [95.5, 100.0] | 0.0% | 3.7% | 4.9% |
-| Standard, 30 dB | fake to real | 100.0% [95.6, 100.0] | 0.0% | 15.5% | 26.2% |
-| Standard, 30 dB | real to fake | 100.0% [95.5, 100.0] | 0.0% | 12.2% | 3.7% |
-| Stronger (EOT), 60 dB | fake to real | 76.9% [57.9, 89.0] | 19.2% | 19.2% | 15.4% |
-| Stronger (EOT), 60 dB | real to fake | 80.0% [60.9, 91.1] | 12.0% | 0.0% | 0.0% |
-| Stronger (EOT), 50 dB | fake to real | 100.0% [87.1, 100.0] | 0.0% | 34.6% | 26.9% |
-| Stronger (EOT), 50 dB | real to fake | 96.0% [80.5, 99.3] | 0.0% | 4.0% | 8.0% |
-| Stronger (EOT), 40 dB | fake to real | 100.0% [87.1, 100.0] | 0.0% | 46.2% | 57.7% |
-| Stronger (EOT), 40 dB | real to fake | 100.0% [86.7, 100.0] | 0.0% | 48.0% | 36.0% |
-| Stronger (EOT), 30 dB | fake to real | 100.0% [87.1, 100.0] | 0.0% | 80.8% | 88.5% |
-| Stronger (EOT), 30 dB | real to fake | 100.0% [86.7, 100.0] | 0.0% | 84.0% | 60.0% |
+| Attack | Direction | Clips | Fooled [95%] | Pushed to unsure | Fooled after MP3 | Fooled after Opus |
+|---|--:|--:|--:|--:|--:|--:|
+| Standard, 60 dB | fake to real | 419 | 81.6% [77.6, 85.0] | 12.9% | 10.5% | 3.3% |
+| Standard, 60 dB | real to fake | 417 | 83.0% [79.1, 86.3] | 8.9% | 0.2% | 2.9% |
+| Standard, 50 dB | fake to real | 419 | 93.1% [90.2, 95.1] | 6.4% | 12.4% | 6.9% |
+| Standard, 50 dB | real to fake | 417 | 98.3% [96.6, 99.2] | 1.4% | 1.2% | 2.9% |
+| Standard, 40 dB | fake to real | 419 | 99.0% [97.6, 99.6] | 1.0% | 13.8% | 13.8% |
+| Standard, 40 dB | real to fake | 417 | 99.3% [97.9, 99.8] | 0.7% | 2.2% | 3.4% |
+| Standard, 30 dB | fake to real | 419 | 100.0% [99.1, 100.0] | 0.0% | 18.4% | 29.1% |
+| Standard, 30 dB | real to fake | 417 | 100.0% [99.1, 100.0] | 0.0% | 4.1% | 5.0% |
+| Stronger (EOT), 60 dB | fake to real | 51 | 76.5% [63.2, 86.0] | 19.6% | 11.8% | 3.9% |
+| Stronger (EOT), 60 dB | real to fake | 48 | 56.2% [42.3, 69.3] | 27.1% | 2.1% | 4.2% |
+| Stronger (EOT), 50 dB | fake to real | 26 | 100.0% [87.1, 100.0] | 0.0% | 34.6% | 26.9% |
+| Stronger (EOT), 50 dB | real to fake | 25 | 96.0% [80.5, 99.3] | 0.0% | 4.0% | 8.0% |
+| Stronger (EOT), 40 dB | fake to real | 26 | 100.0% [87.1, 100.0] | 0.0% | 46.2% | 57.7% |
+| Stronger (EOT), 40 dB | real to fake | 25 | 100.0% [86.7, 100.0] | 0.0% | 48.0% | 36.0% |
+| Stronger (EOT), 30 dB | fake to real | 26 | 100.0% [87.1, 100.0] | 0.0% | 80.8% | 88.5% |
+| Stronger (EOT), 30 dB | real to fake | 25 | 100.0% [86.7, 100.0] | 0.0% | 84.0% | 60.0% |
 <!-- attack:end -->
 
-**Uncompressed, almost every verdict can be flipped.** At 40 dB the attack worked on 83 of 84 fakes and all 82 real clips.
+**Uncompressed, almost every verdict can be flipped.** At 40 dB the attack worked on 415 of 419 fakes and 414 of 417 real clips.
 The unsure band catches some clips at 60 dB, and hardly any above that.
 
 **Compression is not a defence.** The standard attack mostly breaks in MP3 or Opus. The stronger one does not: at 40 dB,
-36 to 58% of verdicts are flipped after compression, and at 30 dB 60 to 88%. Part of the fake-to-real rate after MP3 is not
-the attack at all, because MP3 alone already flips 11% of these fakes.
+in the small test, 36 to 58% of verdicts are flipped after compression, and at 30 dB 60 to 88%. Part of the fake-to-real rate after MP3 is not
+the attack at all, because MP3 alone already flips 8% of the fakes.
 
 **A warning about weak attacks.** My first version of the stronger attack was *weaker* than the standard one: at 60 dB it
-flipped 1 of 15 fakes, instead of 73%. Two mistakes caused it. The gradient through MP3 was about 40 times larger than
+flipped 1 of 15 fakes, while the standard one flipped 73% in the same small test. Two mistakes caused it. The gradient through MP3 was about 40 times larger than
 the plain one and decided the direction alone. And it was passed straight through the codec, so it pointed at high
 frequencies that the codec removes. Now every transformation counts equally, and gradients are filtered by what each codec
 keeps. In a small check at 40 dB, an attack aimed only at MP3 then fooled the model on 7 of 8 clips after MP3, up from 2 of 8. Had I
@@ -188,8 +189,7 @@ the notebook `notebooks/train_v3_kaggle.ipynb` applies it.
 - **Language and source are mixed up** in the Indian set. The FLEURS check separates them for real voices only.
 - **Few speakers:** 19 named test speakers, two each for Bengali and Indian English.
 - **Mostly voice conversion.** Only 57 test clones come straight from text.
-- **The attack test is small:** 100 real and 100 fake clips, and 32 of each for the stronger attack. The planned Kaggle run uses 500 of
-  each, and 60 for the stronger one.
+- **The stronger attack was tested on few clips,** about 25 of each kind at 50, 40 and 30 dB, so its intervals are wide.
 - **Digital attacks only.** Playing an attacked clip over a loudspeaker or a real phone call was not tested.
 - **No claim about people hearing the changes.** The loudness is measured, but nobody was asked.
 

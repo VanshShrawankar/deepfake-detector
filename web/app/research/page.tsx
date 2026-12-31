@@ -193,7 +193,7 @@ export default function Research() {
             {v2Done && <Caveats />}
             <ul className="list-disc space-y-3 pl-6 marker:text-accent">
               <li>
-                On my set of Indian voices, version 2 calls 55% of real people fake. The recordings cause that, not
+                On my set of Indian voices, version 2 calls 56% of real people fake. The recordings cause that, not
                 the languages: see <Link href="/#indian" className="link">Indian voices</Link>. Children&apos;s voices are
                 untested.
               </li>
