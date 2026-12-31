@@ -1,13 +1,14 @@
 """Run the version 3 notebooks on Kaggle from the terminal, privately and on a T4.
 
-Needs ``pip install kaggle`` and your API token: kaggle.com > Settings > API > Create New Token.
-A kaggle.json in ~/Downloads is moved to ~/.kaggle/ for you. It is never printed or uploaded.
+Needs ``pip install kaggle`` and your API token in ~/.kaggle/access_token (kaggle.com > Settings > API).
+An older kaggle.json works too. Tokens are never printed or uploaded.
 
   python -m scripts.kaggle_run upload            the Indian set built on this computer, as a private dataset
   python -m scripts.kaggle_run make [--quick]    or build that set on Kaggle instead
   python -m scripts.kaggle_run test              version 2 on Indian voices, and the attack lab
   python -m scripts.kaggle_run train             version 3
   python -m scripts.kaggle_run status make       is it done?
+  python -m scripts.kaggle_run quota             GPU hours left this week
   python -m scripts.kaggle_run download train    fetch the results to build/kaggle/output/
 
 ``test`` and ``train`` need the earlier outputs. They look for your version 2 notebook by name; if that
@@ -21,6 +22,7 @@ import argparse
 import csv
 import io
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -32,22 +34,23 @@ T4 = "NvidiaTeslaT4"
 SLUGS = {"make": "make-indian-voices", "test": "attack-and-indian-test", "train": "train-deepfake-v3"}
 NOTEBOOKS = {"make": "make_indian_voices_kaggle", "test": "attack_and_indian_test_kaggle",
              "train": "train_v3_kaggle"}
-PUBLIC_DATA = ["awsaf/asvpoof-2019-dataset", "abdallamohamed312/in-the-wild-audio-deepfake"]
+PUBLIC_DATA = ["awsaf49/asvpoof-2019-dataset", "abdallamohamed312/in-the-wild-audio-deepfake"]
 INDIAN = "indian-voices"
+# A hung notebook must not use up the week's GPU hours. Well above what each step should need.
+MAX_HOURS = {"make": 3.25, "test": 2.75, "train": 11.5}
+QUICK_HOURS = 0.75
 FOLDER = Path.home() / ".kaggle"
 
 
 def username() -> str:
-    token = FOLDER / "kaggle.json"
-    download = Path.home() / "Downloads" / "kaggle.json"
-    if not token.exists() and download.exists():
-        FOLDER.mkdir(exist_ok=True)
-        shutil.move(download, token)
-    if not token.exists():
-        sys.exit("No Kaggle token. On kaggle.com open Settings > API > Create New Token, leave kaggle.json "
-                 "in Downloads, and run this again.")
-    token.chmod(0o600)
-    return json.loads(token.read_text())["username"]
+    for name in ("access_token", "kaggle.json"):
+        if (FOLDER / name).exists():
+            (FOLDER / name).chmod(0o600)
+    found = re.search(r"^- username: (\S+)$", kaggle("config", "view", capture=True), re.M)
+    if not found or found[1] == "None":
+        sys.exit("No Kaggle token. On kaggle.com open Settings > API, create a token, save it as "
+                 "~/.kaggle/access_token, and run this again.")
+    return found[1]
 
 
 def kaggle(*arguments, capture: bool = False) -> str:
@@ -64,7 +67,7 @@ def mine(kind: str) -> list[str]:
 
 
 def metadata(step: str, user: str, slug: str, v2: str | None, indian: str | None,
-             datasets: list[str], kernels: list[str]) -> dict:
+             datasets: list[str], kernels: list[str], quick: bool = False) -> dict:
     """The kernel-metadata.json for one step, always private."""
     data, outputs = [], []
     if step != "make":
@@ -78,7 +81,9 @@ def metadata(step: str, user: str, slug: str, v2: str | None, indian: str | None
         if indian:
             data.append(indian)
         else:
-            outputs.append(f"{user}/{SLUGS['make']}")
+            made = f"{user}/{SLUGS['make']}"
+            # A quick test can use the quick set, so it doesn't have to wait for the full one.
+            outputs.append(made if made in kernels or not quick else f"{made}-quick")
         if step == "train" and f"{user}/{SLUGS['test']}" in kernels:
             outputs.append(f"{user}/{SLUGS['test']}")
     return {"id": f"{user}/{slug}", "title": slug, "code_file": "notebook.ipynb", "language": "python",
@@ -109,13 +114,16 @@ def upload(user: str) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
-    parser.add_argument("action", choices=(*SLUGS, "upload", "status", "download"))
+    parser.add_argument("action", choices=(*SLUGS, "upload", "status", "download", "quota"))
     parser.add_argument("step", nargs="?", choices=tuple(SLUGS))
     parser.add_argument("--quick", action="store_true")
     parser.add_argument("--v2")
     parser.add_argument("--indian")
     args = parser.parse_args()
     user = username()
+    if args.action == "quota":
+        kaggle("quota")
+        return
     if args.action == "upload":
         upload(user)
         return
@@ -135,11 +143,12 @@ def main() -> None:
     folder.mkdir(parents=True, exist_ok=True)
     needs = step != "make"
     info = metadata(step, user, slug, args.v2, args.indian, mine("datasets") if needs else [],
-                    mine("kernels") if needs else [])
+                    mine("kernels") if needs else [], args.quick)
     (folder / "notebook.ipynb").write_text(notebook(step, args.quick))
     (folder / "kernel-metadata.json").write_text(json.dumps(info, indent=2))
     print("Attaching:", ", ".join(info["dataset_sources"] + info["kernel_sources"]) or "nothing")
-    kaggle("kernels", "push", "-p", folder, "--accelerator", T4)
+    kaggle("kernels", "push", "-p", folder, "--accelerator", T4,
+           "--timeout", int(3600 * (QUICK_HOURS if args.quick else MAX_HOURS[step])))
     print(f"Check on it: python -m scripts.kaggle_run status {step}{' --quick' if args.quick else ''}")
 
 

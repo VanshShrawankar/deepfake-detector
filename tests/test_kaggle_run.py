@@ -6,7 +6,6 @@ import json
 import pytest
 
 from scripts import kaggle_run as k
-from utils.config import resolve_path
 
 
 @pytest.mark.parametrize("step", k.SLUGS)
@@ -46,9 +45,21 @@ def test_upload_is_private(tmp_path, monkeypatch):
     assert calls[0][:2] == ("datasets", "create") and not {"-u", "--public"} & set(map(str, calls[0]))
 
 
-def test_no_token_is_a_clear_message(tmp_path, monkeypatch):
-    monkeypatch.setattr(k.Path, "home", lambda: tmp_path)
-    monkeypatch.setattr(k, "FOLDER", tmp_path / ".kaggle")
-    with pytest.raises(SystemExit, match="Create New Token"):
+def test_quick_test_uses_the_quick_set_until_the_full_one_exists():
+    datasets, kernels = [], ["me/trainv2"]
+    quick = k.metadata("test", "me", "x", None, None, datasets, kernels, quick=True)
+    assert quick["kernel_sources"] == ["me/trainv2", "me/make-indian-voices-quick"]
+    full = k.metadata("test", "me", "x", None, None, datasets, kernels)
+    assert full["kernel_sources"] == ["me/trainv2", "me/make-indian-voices"]
+
+
+def test_username_comes_from_the_kaggle_tool(tmp_path, monkeypatch):
+    monkeypatch.setattr(k, "FOLDER", tmp_path)
+    token = tmp_path / "access_token"
+    token.write_text("x")
+    token.chmod(0o644)
+    monkeypatch.setattr(k, "kaggle", lambda *a, **_: "- username: me\n- auth_method: ACCESS_TOKEN\n")
+    assert k.username() == "me" and token.stat().st_mode & 0o077 == 0
+    monkeypatch.setattr(k, "kaggle", lambda *a, **_: "- username: None\n")
+    with pytest.raises(SystemExit, match="No Kaggle token"):
         k.username()
-    assert resolve_path("notebooks").exists()
