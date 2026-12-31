@@ -9,8 +9,8 @@ import { Reveal } from "@/components/motion";
 import { AllNumbers, RobustnessExplorer, TestSets } from "@/components/results-charts";
 import { Section } from "@/components/section";
 import { Caveats, CloningTools } from "@/components/tools-and-caveats";
-import { v3Done } from "@/lib/lab";
-import { isTraining, v2Done } from "@/lib/results";
+import { BySource, ReleaseRule } from "@/components/version-three";
+import { v2Done } from "@/lib/results";
 import { site } from "@/lib/site";
 
 const limits = [
@@ -87,7 +87,8 @@ export default function Home() {
           <>
             The equal error rate (EER) is where the detector misses as many fakes as it wrongly flags real
             voices. Lower is better, and 50% is guessing.
-            {isTraining("v3") && " Version 3 is training, so its bars are empty for now."}
+            {" "}Version 2 runs on this site. Version 3 is an experiment:{" "}
+            <a href="#v3" className="link">why it stays one</a>.
           </>
         }
       >
@@ -135,7 +136,7 @@ export default function Home() {
           <>
             Detectors are mostly trained and tested on English. So I built a test with real and cloned speech in
             six Indian languages and Indian English.
-            {!v3Done && " Version 2, the one on this site, never trained on it."}
+            {" "}Version 2, the one on this site, never trained on them. Version 3 did, on other speakers.
           </>
         }
       >
@@ -152,7 +153,8 @@ export default function Home() {
           <p className="mt-3 mb-8 max-w-3xl text-muted">
             Version 2 calls most real voices in this set fake, so I checked why. Real speakers of the same
             languages from another collection, FLEURS, almost always pass. The trouble comes with the OpenSLR
-            recordings that this set is built on. Share of real voices called fake, about 60 clips per bar:
+            recordings that this set is built on. Version 3 trained on OpenSLR and accepts both kinds. Share of real
+            voices called fake, about 60 clips per bar:
           </p>
           <RecordingCheck />
         </Reveal>
@@ -168,15 +170,38 @@ export default function Home() {
         </Reveal>
         <p className="mt-6 max-w-3xl text-muted">
           The change is added to the sound itself and is different for every clip. Expect any detector whose model
-          is public to have this weakness, unless it was trained against it.
-          {!v3Done && " Version 3 is, and it is in training now."}
+          is public to have this weakness. Version 3 practised on attacks, which helps against the quietest changes and
+          hardly against louder ones.
         </p>
+      </Section>
+
+      <Section
+        id="v3"
+        title="Version 3: better in most tests, not released"
+        intro="Before training it, I fixed a rule: version 3 replaces version 2 only if it passes every check below. It passed seven of eight."
+      >
+        <Reveal>
+          <ReleaseRule />
+        </Reveal>
+        <p className="mt-6 max-w-3xl text-muted">
+          The attack rows are averages over four loudness levels. On In-the-Wild it got one point worse, twice what the rule
+          allows, and the 95% range of that change (0.5 to 1.5 points) says it isn&apos;t luck. I didn&apos;t change the rule
+          afterwards, so version 2 stays on this site.
+        </p>
+        <Reveal className="mt-20 md:mt-24">
+          <h3 className="text-heading font-bold">Did it learn Indian voices, or these recordings?</h3>
+          <p className="mt-3 mb-8 max-w-3xl text-muted">
+            Mostly the recordings. Split by collection, the error rate (EER) falls where version 3 had trained on other
+            speakers from the same source. On Hindi from FLEURS, which it had never seen, it doesn&apos;t.
+          </p>
+          <BySource />
+        </Reveal>
       </Section>
 
       <Section
         id="findings"
         title="What I found"
-        intro="Five things I would tell anyone who wants to rely on a deepfake detector, including this one."
+        intro="Six things I would tell anyone who wants to rely on a deepfake detector, including this one."
       >
         <Findings />
       </Section>
@@ -213,7 +238,7 @@ export default function Home() {
               detector that looks great on a benchmark survives the real world.
             </p>
             <p className="text-muted">
-              Mostly it didn&apos;t, so each version is trained on what broke the last one. The code, notebooks and
+              Mostly it didn&apos;t, so each version is trained on what broke the last one, and the last one wasn&apos;t good enough to release. The code, notebooks and
               every result table are open.
             </p>
           </div>

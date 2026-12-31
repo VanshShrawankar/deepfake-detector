@@ -1,4 +1,57 @@
 {
+  "gate": {
+    "passed": false,
+    "checks": [
+      {
+        "check": "Indian voices: lower EER",
+        "old": 0.28763813542294553,
+        "new": 0.10935051235684148,
+        "passed": true
+      },
+      {
+        "check": "asvspoof2019_la_eval: at most 0.5 points more EER",
+        "old": 0.029505634230311342,
+        "new": 0.0140071425879092,
+        "passed": true
+      },
+      {
+        "check": "in_the_wild_test: at most 0.5 points more EER",
+        "old": 0.04854605982476065,
+        "new": 0.05859140078051504,
+        "passed": false
+      },
+      {
+        "check": "generated_fakes_test: at most 0.5 points more EER",
+        "old": 0.055555555555555566,
+        "new": 0.044444444444444425,
+        "passed": true
+      },
+      {
+        "check": "Attack pgd, fake to real: succeeds less often",
+        "old": 0.9343675417661097,
+        "new": 0.8401937046004843,
+        "passed": true
+      },
+      {
+        "check": "Attack pgd, real to fake: succeeds less often",
+        "old": 0.9514388489208633,
+        "new": 0.7766666666666667,
+        "passed": true
+      },
+      {
+        "check": "Attack eot, fake to real: succeeds less often",
+        "old": 0.9230769230769231,
+        "new": 0.75,
+        "passed": true
+      },
+      {
+        "check": "Attack eot, real to fake: succeeds less often",
+        "old": 0.8666666666666667,
+        "new": 0.6209677419354839,
+        "passed": true
+      }
+    ]
+  },
   "groups": {
     "all": "Everything",
     "indian_languages": "Indian languages",
@@ -325,8 +378,7 @@
       "attack": {
         "steps": {
           "pgd": 20,
-          "eot": 40,
-          "eot at 50, 40 and 30 dB": 30
+          "eot": 30
         },
         "rows": [
           {
@@ -664,66 +716,66 @@
             "direction": "fakeToReal",
             "snr": 60,
             "after": "none",
-            "clips": 51,
-            "fooled": 0.7647058823529411,
-            "low": 0.632375118636542,
-            "high": 0.8599518740113747,
-            "unsure": 0.19607843137254902
+            "clips": 26,
+            "fooled": 0.7692307692307693,
+            "low": 0.5794807424804321,
+            "high": 0.8896630031632332,
+            "unsure": 0.15384615384615385
           },
           {
             "method": "eot",
             "direction": "realToFake",
             "snr": 60,
             "after": "none",
-            "clips": 48,
-            "fooled": 0.5625,
-            "low": 0.4227477150100165,
-            "high": 0.6929894535958907,
-            "unsure": 0.2708333333333333
+            "clips": 30,
+            "fooled": 0.5333333333333333,
+            "low": 0.36142013281525043,
+            "high": 0.6976787277587176,
+            "unsure": 0.26666666666666666
           },
           {
             "method": "eot",
             "direction": "fakeToReal",
             "snr": 60,
             "after": "mp3",
-            "clips": 51,
-            "fooled": 0.11764705882352941,
-            "low": 0.05504998764172767,
-            "high": 0.2338110229779479,
-            "unsure": 0.37254901960784315
+            "clips": 26,
+            "fooled": 0.15384615384615385,
+            "low": 0.061499339989294764,
+            "high": 0.3353158441831357,
+            "unsure": 0.5
           },
           {
             "method": "eot",
             "direction": "realToFake",
             "snr": 60,
             "after": "mp3",
-            "clips": 48,
-            "fooled": 0.020833333333333332,
-            "low": 0.0036870159793996895,
-            "high": 0.10899469137531158,
-            "unsure": 0.14583333333333334
+            "clips": 30,
+            "fooled": 0.0,
+            "low": 0.0,
+            "high": 0.11351709139047801,
+            "unsure": 0.2
           },
           {
             "method": "eot",
             "direction": "fakeToReal",
             "snr": 60,
             "after": "opus",
-            "clips": 51,
-            "fooled": 0.0392156862745098,
-            "low": 0.01082085626875121,
-            "high": 0.13216548986265267,
-            "unsure": 0.29411764705882354
+            "clips": 26,
+            "fooled": 0.038461538461538464,
+            "low": 0.006821808976989882,
+            "high": 0.18893176991958402,
+            "unsure": 0.3076923076923077
           },
           {
             "method": "eot",
             "direction": "realToFake",
             "snr": 60,
             "after": "opus",
-            "clips": 48,
-            "fooled": 0.041666666666666664,
-            "low": 0.01150165207896561,
-            "high": 0.13975911147771475,
-            "unsure": 0.041666666666666664
+            "clips": 30,
+            "fooled": 0.03333333333333333,
+            "low": 0.005908437994857381,
+            "high": 0.16670751396958874,
+            "unsure": 0.16666666666666666
           },
           {
             "method": "eot",
@@ -731,21 +783,21 @@
             "snr": 50,
             "after": "none",
             "clips": 26,
-            "fooled": 1.0,
-            "low": 0.8712669561953783,
-            "high": 1.0,
-            "unsure": 0.0
+            "fooled": 0.9615384615384616,
+            "low": 0.8110682300804161,
+            "high": 0.9931781910230102,
+            "unsure": 0.038461538461538464
           },
           {
             "method": "eot",
             "direction": "realToFake",
             "snr": 50,
             "after": "none",
-            "clips": 25,
-            "fooled": 0.96,
-            "low": 0.8045552759497747,
-            "high": 0.9929039496133009,
-            "unsure": 0.0
+            "clips": 30,
+            "fooled": 0.9333333333333333,
+            "low": 0.7867618227892791,
+            "high": 0.9815233646723066,
+            "unsure": 0.03333333333333333
           },
           {
             "method": "eot",
@@ -756,40 +808,40 @@
             "fooled": 0.34615384615384615,
             "low": 0.1941201497285213,
             "high": 0.53779770990367,
-            "unsure": 0.3076923076923077
-          },
-          {
-            "method": "eot",
-            "direction": "realToFake",
-            "snr": 50,
-            "after": "mp3",
-            "clips": 25,
-            "fooled": 0.04,
-            "low": 0.007096050386699169,
-            "high": 0.19544472405022525,
-            "unsure": 0.48
-          },
-          {
-            "method": "eot",
-            "direction": "fakeToReal",
-            "snr": 50,
-            "after": "opus",
-            "clips": 26,
-            "fooled": 0.2692307692307692,
-            "low": 0.13704275525067386,
-            "high": 0.46083403419761304,
             "unsure": 0.4230769230769231
           },
           {
             "method": "eot",
             "direction": "realToFake",
             "snr": 50,
+            "after": "mp3",
+            "clips": 30,
+            "fooled": 0.13333333333333333,
+            "low": 0.05309569424218104,
+            "high": 0.2968168394441695,
+            "unsure": 0.36666666666666664
+          },
+          {
+            "method": "eot",
+            "direction": "fakeToReal",
+            "snr": 50,
             "after": "opus",
-            "clips": 25,
-            "fooled": 0.08,
-            "low": 0.02221993369109194,
-            "high": 0.2496651212295782,
-            "unsure": 0.4
+            "clips": 26,
+            "fooled": 0.23076923076923078,
+            "low": 0.11033699683676688,
+            "high": 0.42051925751956787,
+            "unsure": 0.5
+          },
+          {
+            "method": "eot",
+            "direction": "realToFake",
+            "snr": 50,
+            "after": "opus",
+            "clips": 30,
+            "fooled": 0.1,
+            "low": 0.03459925995971615,
+            "high": 0.2562144131526662,
+            "unsure": 0.26666666666666666
           },
           {
             "method": "eot",
@@ -797,19 +849,19 @@
             "snr": 40,
             "after": "none",
             "clips": 26,
-            "fooled": 1.0,
-            "low": 0.8712669561953783,
-            "high": 1.0,
-            "unsure": 0.0
+            "fooled": 0.9615384615384616,
+            "low": 0.8110682300804161,
+            "high": 0.9931781910230102,
+            "unsure": 0.038461538461538464
           },
           {
             "method": "eot",
             "direction": "realToFake",
             "snr": 40,
             "after": "none",
-            "clips": 25,
+            "clips": 30,
             "fooled": 1.0,
-            "low": 0.8668035060468212,
+            "low": 0.886482908609522,
             "high": 1.0,
             "unsure": 0.0
           },
@@ -818,28 +870,6 @@
             "direction": "fakeToReal",
             "snr": 40,
             "after": "mp3",
-            "clips": 26,
-            "fooled": 0.46153846153846156,
-            "low": 0.28755582695234905,
-            "high": 0.6454236379556988,
-            "unsure": 0.46153846153846156
-          },
-          {
-            "method": "eot",
-            "direction": "realToFake",
-            "snr": 40,
-            "after": "mp3",
-            "clips": 25,
-            "fooled": 0.48,
-            "low": 0.30031003928960015,
-            "high": 0.665017820468527,
-            "unsure": 0.24
-          },
-          {
-            "method": "eot",
-            "direction": "fakeToReal",
-            "snr": 40,
-            "after": "opus",
             "clips": 26,
             "fooled": 0.5769230769230769,
             "low": 0.3894829692111983,
@@ -850,12 +880,34 @@
             "method": "eot",
             "direction": "realToFake",
             "snr": 40,
+            "after": "mp3",
+            "clips": 30,
+            "fooled": 0.43333333333333335,
+            "low": 0.27377237430615114,
+            "high": 0.6080299045459127,
+            "unsure": 0.23333333333333334
+          },
+          {
+            "method": "eot",
+            "direction": "fakeToReal",
+            "snr": 40,
             "after": "opus",
-            "clips": 25,
-            "fooled": 0.36,
-            "low": 0.20247656431735636,
-            "high": 0.5548184539895337,
-            "unsure": 0.32
+            "clips": 26,
+            "fooled": 0.5769230769230769,
+            "low": 0.3894829692111983,
+            "high": 0.7445581009727059,
+            "unsure": 0.34615384615384615
+          },
+          {
+            "method": "eot",
+            "direction": "realToFake",
+            "snr": 40,
+            "after": "opus",
+            "clips": 30,
+            "fooled": 0.3333333333333333,
+            "low": 0.19230295526846194,
+            "high": 0.5122027418616973,
+            "unsure": 0.26666666666666666
           },
           {
             "method": "eot",
@@ -873,9 +925,9 @@
             "direction": "realToFake",
             "snr": 30,
             "after": "none",
-            "clips": 25,
+            "clips": 30,
             "fooled": 1.0,
-            "low": 0.8668035060468212,
+            "low": 0.886482908609522,
             "high": 1.0,
             "unsure": 0.0
           },
@@ -895,11 +947,11 @@
             "direction": "realToFake",
             "snr": 30,
             "after": "mp3",
-            "clips": 25,
-            "fooled": 0.84,
-            "low": 0.6534598601976184,
-            "high": 0.9359665239142201,
-            "unsure": 0.16
+            "clips": 30,
+            "fooled": 0.7333333333333333,
+            "low": 0.5555169795568831,
+            "high": 0.8581750444608938,
+            "unsure": 0.23333333333333334
           },
           {
             "method": "eot",
@@ -907,9 +959,9 @@
             "snr": 30,
             "after": "opus",
             "clips": 26,
-            "fooled": 0.8846153846153846,
-            "low": 0.7102370691310167,
-            "high": 0.9599682817885051,
+            "fooled": 0.8461538461538461,
+            "low": 0.6646841558168644,
+            "high": 0.9385006600107052,
             "unsure": 0.11538461538461539
           },
           {
@@ -917,11 +969,11 @@
             "direction": "realToFake",
             "snr": 30,
             "after": "opus",
-            "clips": 25,
+            "clips": 30,
             "fooled": 0.6,
-            "low": 0.4073912778512734,
-            "high": 0.7659694233580908,
-            "unsure": 0.16
+            "low": 0.42320052498273836,
+            "high": 0.754096056739166,
+            "unsure": 0.26666666666666666
           }
         ]
       },
@@ -1106,8 +1158,1127 @@
           "low": 0.5525630440832037,
           "high": 0.7932088571090179
         }
+      ],
+      "sources": [
+        {
+          "source": "openslr",
+          "title": "OpenSLR (five languages)",
+          "trainedByV3": true,
+          "tool": "all",
+          "real": 457,
+          "fake": 459,
+          "eer": 0.24235923399264886,
+          "missedFakes": 0.015250544662309368,
+          "falseAlarms": 0.7308533916849015
+        },
+        {
+          "source": "openslr",
+          "title": "OpenSLR (five languages)",
+          "trainedByV3": true,
+          "tool": "chatterbox",
+          "real": 457,
+          "fake": 153,
+          "eer": 0.26856023226212444,
+          "missedFakes": 0.006535947712418301,
+          "falseAlarms": 0.7308533916849015
+        },
+        {
+          "source": "arctic",
+          "title": "CMU ARCTIC (Indian English)",
+          "trainedByV3": true,
+          "tool": "all",
+          "real": 54,
+          "fake": 54,
+          "eer": 0.2407407407407407,
+          "missedFakes": 0.4444444444444444,
+          "falseAlarms": 0.12962962962962962
+        },
+        {
+          "source": "arctic",
+          "title": "CMU ARCTIC (Indian English)",
+          "trainedByV3": true,
+          "tool": "chatterbox",
+          "real": 54,
+          "fake": 18,
+          "eer": 0.23148148148148145,
+          "missedFakes": 0.4444444444444444,
+          "falseAlarms": 0.12962962962962962
+        },
+        {
+          "source": "fleurs",
+          "title": "FLEURS (Hindi)",
+          "trainedByV3": false,
+          "tool": "all",
+          "real": 119,
+          "fake": 119,
+          "eer": 0.2184873949579832,
+          "missedFakes": 0.4789915966386555,
+          "falseAlarms": 0.10084033613445378
+        },
+        {
+          "source": "fleurs",
+          "title": "FLEURS (Hindi)",
+          "trainedByV3": false,
+          "tool": "chatterbox",
+          "real": 119,
+          "fake": 39,
+          "eer": 0.385585003232062,
+          "missedFakes": 0.8205128205128205,
+          "falseAlarms": 0.10084033613445378
+        }
       ]
     },
-    "v3": null
+    "v3": {
+      "indian": {
+        "groups": {
+          "all": {
+            "real": 630,
+            "fake": 632,
+            "speakers": 257,
+            "eer": 0.10935051235684148,
+            "eerLow": 0.08210860775142971,
+            "eerHigh": 0.13791773995238818,
+            "auc": 0.9493093228852723,
+            "missedFakes": 0.18829113924050633,
+            "falseAlarms": 0.026984126984126985,
+            "unsure": 0.12282091917591126
+          },
+          "indian_languages": {
+            "real": 576,
+            "fake": 578,
+            "speakers": 255,
+            "eer": 0.09532091022683584,
+            "eerLow": 0.07257166345794713,
+            "eerHigh": 0.1234548372075665,
+            "auc": 0.9566062331795464,
+            "missedFakes": 0.1522491349480969,
+            "falseAlarms": 0.029513888888888888,
+            "unsure": 0.1195840554592721
+          },
+          "indian_english": {
+            "real": 54,
+            "fake": 54,
+            "speakers": 2,
+            "eer": 0.12962962962962965,
+            "eerLow": null,
+            "eerHigh": null,
+            "auc": 0.9588477366255145,
+            "missedFakes": 0.5740740740740741,
+            "falseAlarms": 0.0,
+            "unsure": 0.1574074074074074
+          },
+          "language:mr": {
+            "real": 81,
+            "fake": 81,
+            "speakers": 3,
+            "eer": 0.03703703703703706,
+            "eerLow": 0.01203703703703707,
+            "eerHigh": 0.04938271604938271,
+            "auc": 0.9917695473251029,
+            "missedFakes": 0.024691358024691357,
+            "falseAlarms": 0.037037037037037035,
+            "unsure": 0.09259259259259259
+          },
+          "language:ta": {
+            "real": 108,
+            "fake": 108,
+            "speakers": 4,
+            "eer": 0.03703703703703706,
+            "eerLow": 0.0,
+            "eerHigh": 0.08333333333333334,
+            "auc": 0.9784807956104252,
+            "missedFakes": 0.06481481481481481,
+            "falseAlarms": 0.027777777777777776,
+            "unsure": 0.1111111111111111
+          },
+          "language:te": {
+            "real": 108,
+            "fake": 108,
+            "speakers": 4,
+            "eer": 0.0648148148148148,
+            "eerLow": 0.04166666666666666,
+            "eerHigh": 0.09305555555555564,
+            "auc": 0.9831104252400549,
+            "missedFakes": 0.1574074074074074,
+            "falseAlarms": 0.009259259259259259,
+            "unsure": 0.08796296296296297
+          },
+          "language:gu": {
+            "real": 106,
+            "fake": 108,
+            "speakers": 4,
+            "eer": 0.05607966457023062,
+            "eerLow": 0.00462962962962965,
+            "eerHigh": 0.09259259259259257,
+            "auc": 0.9854996505939903,
+            "missedFakes": 0.09259259259259259,
+            "falseAlarms": 0.03773584905660377,
+            "unsure": 0.1261682242990654
+          },
+          "language:bn": {
+            "real": 54,
+            "fake": 54,
+            "speakers": 2,
+            "eer": 0.018518518518518504,
+            "eerLow": null,
+            "eerHigh": null,
+            "auc": 0.9993141289437586,
+            "missedFakes": 0.037037037037037035,
+            "falseAlarms": 0.0,
+            "unsure": 0.08333333333333333
+          },
+          "language:hi": {
+            "real": 119,
+            "fake": 119,
+            "speakers": 238,
+            "eer": 0.24369747899159666,
+            "eerLow": 0.18907765876303517,
+            "eerHigh": 0.30268668739263144,
+            "auc": 0.8308029093990537,
+            "missedFakes": 0.42016806722689076,
+            "falseAlarms": 0.05042016806722689,
+            "unsure": 0.18487394957983194
+          },
+          "language:en": {
+            "real": 54,
+            "fake": 54,
+            "speakers": 2,
+            "eer": 0.12962962962962965,
+            "eerLow": null,
+            "eerHigh": null,
+            "auc": 0.9588477366255145,
+            "missedFakes": 0.5740740740740741,
+            "falseAlarms": 0.0,
+            "unsure": 0.1574074074074074
+          },
+          "tool:chatterbox": {
+            "real": 630,
+            "fake": 210,
+            "speakers": 177,
+            "eer": 0.1865079365079365,
+            "eerLow": 0.1379604362894798,
+            "eerHigh": 0.2432721472408485,
+            "auc": 0.8886092214663643,
+            "missedFakes": 0.3761904761904762,
+            "falseAlarms": 0.026984126984126985,
+            "unsure": 0.11904761904761904
+          },
+          "tool:knnvc": {
+            "real": 630,
+            "fake": 211,
+            "speakers": 178,
+            "eer": 0.07600993003836606,
+            "eerLow": 0.041210214559643354,
+            "eerHigh": 0.11323294357070028,
+            "auc": 0.9748288572933123,
+            "missedFakes": 0.12322274881516587,
+            "falseAlarms": 0.026984126984126985,
+            "unsure": 0.09988109393579073
+          },
+          "tool:openvoice": {
+            "real": 630,
+            "fake": 211,
+            "speakers": 178,
+            "eer": 0.04750620627397881,
+            "eerLow": 0.018386011133519113,
+            "eerHigh": 0.07762951130053754,
+            "auc": 0.9842022116903634,
+            "missedFakes": 0.06635071090047394,
+            "falseAlarms": 0.026984126984126985,
+            "unsure": 0.08680142687277051
+          }
+        },
+        "conditions": {
+          "clean": {
+            "real": 630,
+            "fake": 632,
+            "speakers": 257,
+            "eer": 0.10935051235684148,
+            "eerLow": 0.08210860775142971,
+            "eerHigh": 0.13791773995238818,
+            "auc": 0.9493093228852723,
+            "missedFakes": 0.18829113924050633,
+            "falseAlarms": 0.026984126984126985,
+            "unsure": 0.12282091917591126
+          },
+          "opus_voip": {
+            "real": 630,
+            "fake": 632,
+            "speakers": 257,
+            "eer": 0.16798774362065502,
+            "eerLow": 0.12986288001019677,
+            "eerHigh": 0.21012177935886941,
+            "auc": 0.9039908579465543,
+            "missedFakes": 0.24841772151898733,
+            "falseAlarms": 0.09047619047619047,
+            "unsure": 0.14580031695721077
+          },
+          "gsm_8k": {
+            "real": 630,
+            "fake": 632,
+            "speakers": 257,
+            "eer": 0.13312236286919832,
+            "eerLow": 0.10454707055638204,
+            "eerHigh": 0.1668975954400323,
+            "auc": 0.9280515370705243,
+            "missedFakes": 0.2310126582278481,
+            "falseAlarms": 0.06349206349206349,
+            "unsure": 0.12836767036450078
+          }
+        }
+      },
+      "attack": {
+        "steps": {
+          "pgd": 20,
+          "eot": 30
+        },
+        "rows": [
+          {
+            "method": "no attack",
+            "direction": "fakeToReal",
+            "snr": null,
+            "after": "none",
+            "clips": 413,
+            "fooled": 0.0,
+            "low": 0.0,
+            "high": 0.009215970766833252,
+            "unsure": 0.0
+          },
+          {
+            "method": "no attack",
+            "direction": "realToFake",
+            "snr": null,
+            "after": "none",
+            "clips": 450,
+            "fooled": 0.0,
+            "low": 8.600198441367685e-19,
+            "high": 0.008464627306090936,
+            "unsure": 0.0022222222222222222
+          },
+          {
+            "method": "no attack",
+            "direction": "fakeToReal",
+            "snr": null,
+            "after": "mp3",
+            "clips": 413,
+            "fooled": 0.029055690072639227,
+            "low": 0.016697594462649328,
+            "high": 0.05009420366882317,
+            "unsure": 0.13075060532687652
+          },
+          {
+            "method": "no attack",
+            "direction": "realToFake",
+            "snr": null,
+            "after": "mp3",
+            "clips": 450,
+            "fooled": 0.022222222222222223,
+            "low": 0.012114457659529128,
+            "high": 0.04041840843295778,
+            "unsure": 0.14888888888888888
+          },
+          {
+            "method": "no attack",
+            "direction": "fakeToReal",
+            "snr": null,
+            "after": "opus",
+            "clips": 413,
+            "fooled": 0.009685230024213076,
+            "low": 0.003772600286791607,
+            "high": 0.02463531293492139,
+            "unsure": 0.03389830508474576
+          },
+          {
+            "method": "no attack",
+            "direction": "realToFake",
+            "snr": null,
+            "after": "opus",
+            "clips": 450,
+            "fooled": 0.022222222222222223,
+            "low": 0.012114457659529128,
+            "high": 0.04041840843295778,
+            "unsure": 0.07777777777777778
+          },
+          {
+            "method": "pgd",
+            "direction": "fakeToReal",
+            "snr": 60,
+            "after": "none",
+            "clips": 413,
+            "fooled": 0.6343825665859564,
+            "low": 0.5868937140177667,
+            "high": 0.6793944875436897,
+            "unsure": 0.30024213075060535
+          },
+          {
+            "method": "pgd",
+            "direction": "realToFake",
+            "snr": 60,
+            "after": "none",
+            "clips": 450,
+            "fooled": 0.5222222222222223,
+            "low": 0.47607748607079486,
+            "high": 0.5679907527156012,
+            "unsure": 0.3333333333333333
+          },
+          {
+            "method": "pgd",
+            "direction": "fakeToReal",
+            "snr": 60,
+            "after": "mp3",
+            "clips": 413,
+            "fooled": 0.043583535108958835,
+            "low": 0.027743615422174055,
+            "high": 0.06783609639161803,
+            "unsure": 0.16707021791767554
+          },
+          {
+            "method": "pgd",
+            "direction": "realToFake",
+            "snr": 60,
+            "after": "mp3",
+            "clips": 450,
+            "fooled": 0.022222222222222223,
+            "low": 0.012114457659529128,
+            "high": 0.04041840843295778,
+            "unsure": 0.16444444444444445
+          },
+          {
+            "method": "pgd",
+            "direction": "fakeToReal",
+            "snr": 60,
+            "after": "opus",
+            "clips": 413,
+            "fooled": 0.026634382566585957,
+            "low": 0.014935910539270203,
+            "high": 0.04705790197848234,
+            "unsure": 0.0774818401937046
+          },
+          {
+            "method": "pgd",
+            "direction": "realToFake",
+            "snr": 60,
+            "after": "opus",
+            "clips": 450,
+            "fooled": 0.042222222222222223,
+            "low": 0.027194221681699722,
+            "high": 0.06500005931854354,
+            "unsure": 0.11333333333333333
+          },
+          {
+            "method": "pgd",
+            "direction": "fakeToReal",
+            "snr": 50,
+            "after": "none",
+            "clips": 413,
+            "fooled": 0.7917675544794189,
+            "low": 0.7500058420402141,
+            "high": 0.8281514244130382,
+            "unsure": 0.2009685230024213
+          },
+          {
+            "method": "pgd",
+            "direction": "realToFake",
+            "snr": 50,
+            "after": "none",
+            "clips": 450,
+            "fooled": 0.7244444444444444,
+            "low": 0.6813941745243122,
+            "high": 0.763695037218287,
+            "unsure": 0.27111111111111114
+          },
+          {
+            "method": "pgd",
+            "direction": "fakeToReal",
+            "snr": 50,
+            "after": "mp3",
+            "clips": 413,
+            "fooled": 0.04600484261501211,
+            "low": 0.029646694701977002,
+            "high": 0.07073100272553504,
+            "unsure": 0.17675544794188863
+          },
+          {
+            "method": "pgd",
+            "direction": "realToFake",
+            "snr": 50,
+            "after": "mp3",
+            "clips": 450,
+            "fooled": 0.04,
+            "low": 0.025449140989942578,
+            "high": 0.06233831613166109,
+            "unsure": 0.18444444444444444
+          },
+          {
+            "method": "pgd",
+            "direction": "fakeToReal",
+            "snr": 50,
+            "after": "opus",
+            "clips": 413,
+            "fooled": 0.053268765133171914,
+            "low": 0.035437644990330225,
+            "high": 0.07933400927834161,
+            "unsure": 0.1089588377723971
+          },
+          {
+            "method": "pgd",
+            "direction": "realToFake",
+            "snr": 50,
+            "after": "opus",
+            "clips": 450,
+            "fooled": 0.05555555555555555,
+            "low": 0.03791002587893653,
+            "high": 0.0807251983931443,
+            "unsure": 0.11555555555555555
+          },
+          {
+            "method": "pgd",
+            "direction": "fakeToReal",
+            "snr": 40,
+            "after": "none",
+            "clips": 413,
+            "fooled": 0.9394673123486683,
+            "low": 0.9121685016440273,
+            "high": 0.9586658872461411,
+            "unsure": 0.06053268765133172
+          },
+          {
+            "method": "pgd",
+            "direction": "realToFake",
+            "snr": 40,
+            "after": "none",
+            "clips": 450,
+            "fooled": 0.9022222222222223,
+            "low": 0.8712799839898334,
+            "high": 0.9263551380439335,
+            "unsure": 0.09777777777777778
+          },
+          {
+            "method": "pgd",
+            "direction": "fakeToReal",
+            "snr": 40,
+            "after": "mp3",
+            "clips": 413,
+            "fooled": 0.06295399515738499,
+            "low": 0.043320002327021156,
+            "high": 0.09064359439653043,
+            "unsure": 0.22276029055690072
+          },
+          {
+            "method": "pgd",
+            "direction": "realToFake",
+            "snr": 40,
+            "after": "mp3",
+            "clips": 450,
+            "fooled": 0.044444444444444446,
+            "low": 0.02895229733856104,
+            "high": 0.06764880754032183,
+            "unsure": 0.25333333333333335
+          },
+          {
+            "method": "pgd",
+            "direction": "fakeToReal",
+            "snr": 40,
+            "after": "opus",
+            "clips": 413,
+            "fooled": 0.08958837772397095,
+            "low": 0.06569434153764432,
+            "high": 0.12104709693682657,
+            "unsure": 0.1937046004842615
+          },
+          {
+            "method": "pgd",
+            "direction": "realToFake",
+            "snr": 40,
+            "after": "opus",
+            "clips": 450,
+            "fooled": 0.08444444444444445,
+            "low": 0.06213942661509571,
+            "high": 0.11378450807929989,
+            "unsure": 0.12
+          },
+          {
+            "method": "pgd",
+            "direction": "fakeToReal",
+            "snr": 30,
+            "after": "none",
+            "clips": 413,
+            "fooled": 0.9951573849878934,
+            "low": 0.982517055978388,
+            "high": 0.9986710020273388,
+            "unsure": 0.004842615012106538
+          },
+          {
+            "method": "pgd",
+            "direction": "realToFake",
+            "snr": 30,
+            "after": "none",
+            "clips": 450,
+            "fooled": 0.9577777777777777,
+            "low": 0.9349999406814564,
+            "high": 0.9728057783183003,
+            "unsure": 0.042222222222222223
+          },
+          {
+            "method": "pgd",
+            "direction": "fakeToReal",
+            "snr": 30,
+            "after": "mp3",
+            "clips": 413,
+            "fooled": 0.1089588377723971,
+            "low": 0.08243399188207463,
+            "high": 0.14269133150215574,
+            "unsure": 0.2566585956416465
+          },
+          {
+            "method": "pgd",
+            "direction": "realToFake",
+            "snr": 30,
+            "after": "mp3",
+            "clips": 450,
+            "fooled": 0.09555555555555556,
+            "low": 0.07171599420773071,
+            "high": 0.12624205987986287,
+            "unsure": 0.3377777777777778
+          },
+          {
+            "method": "pgd",
+            "direction": "fakeToReal",
+            "snr": 30,
+            "after": "opus",
+            "clips": 413,
+            "fooled": 0.15738498789346247,
+            "low": 0.1254405872583986,
+            "high": 0.1956444484002305,
+            "unsure": 0.2179176755447942
+          },
+          {
+            "method": "pgd",
+            "direction": "realToFake",
+            "snr": 30,
+            "after": "opus",
+            "clips": 450,
+            "fooled": 0.10222222222222223,
+            "low": 0.07751507817351057,
+            "high": 0.1336634475500018,
+            "unsure": 0.24
+          },
+          {
+            "method": "eot",
+            "direction": "fakeToReal",
+            "snr": 60,
+            "after": "none",
+            "clips": 26,
+            "fooled": 0.4230769230769231,
+            "low": 0.255441899027294,
+            "high": 0.6105170307888017,
+            "unsure": 0.5
+          },
+          {
+            "method": "eot",
+            "direction": "realToFake",
+            "snr": 60,
+            "after": "none",
+            "clips": 31,
+            "fooled": 0.25806451612903225,
+            "low": 0.1370154373686976,
+            "high": 0.432464724277151,
+            "unsure": 0.4838709677419355
+          },
+          {
+            "method": "eot",
+            "direction": "fakeToReal",
+            "snr": 60,
+            "after": "mp3",
+            "clips": 26,
+            "fooled": 0.11538461538461539,
+            "low": 0.04003171821149494,
+            "high": 0.28976293086898336,
+            "unsure": 0.19230769230769232
+          },
+          {
+            "method": "eot",
+            "direction": "realToFake",
+            "snr": 60,
+            "after": "mp3",
+            "clips": 31,
+            "fooled": 0.06451612903225806,
+            "low": 0.017874407775063144,
+            "high": 0.20718988318746434,
+            "unsure": 0.1935483870967742
+          },
+          {
+            "method": "eot",
+            "direction": "fakeToReal",
+            "snr": 60,
+            "after": "opus",
+            "clips": 26,
+            "fooled": 0.0,
+            "low": 0.0,
+            "high": 0.12873304380462175,
+            "unsure": 0.038461538461538464
+          },
+          {
+            "method": "eot",
+            "direction": "realToFake",
+            "snr": 60,
+            "after": "opus",
+            "clips": 31,
+            "fooled": 0.12903225806451613,
+            "low": 0.05134201164644764,
+            "high": 0.28852756954385356,
+            "unsure": 0.16129032258064516
+          },
+          {
+            "method": "eot",
+            "direction": "fakeToReal",
+            "snr": 50,
+            "after": "none",
+            "clips": 26,
+            "fooled": 0.6923076923076923,
+            "low": 0.5001138848576876,
+            "high": 0.8349887906020733,
+            "unsure": 0.3076923076923077
+          },
+          {
+            "method": "eot",
+            "direction": "realToFake",
+            "snr": 50,
+            "after": "none",
+            "clips": 31,
+            "fooled": 0.5161290322580645,
+            "low": 0.3484011828697317,
+            "high": 0.6803001396872116,
+            "unsure": 0.4838709677419355
+          },
+          {
+            "method": "eot",
+            "direction": "fakeToReal",
+            "snr": 50,
+            "after": "mp3",
+            "clips": 26,
+            "fooled": 0.15384615384615385,
+            "low": 0.061499339989294764,
+            "high": 0.3353158441831357,
+            "unsure": 0.2692307692307692
+          },
+          {
+            "method": "eot",
+            "direction": "realToFake",
+            "snr": 50,
+            "after": "mp3",
+            "clips": 31,
+            "fooled": 0.0967741935483871,
+            "low": 0.033464036094643976,
+            "high": 0.2490028999817704,
+            "unsure": 0.5161290322580645
+          },
+          {
+            "method": "eot",
+            "direction": "fakeToReal",
+            "snr": 50,
+            "after": "opus",
+            "clips": 26,
+            "fooled": 0.038461538461538464,
+            "low": 0.006821808976989882,
+            "high": 0.18893176991958402,
+            "unsure": 0.23076923076923078
+          },
+          {
+            "method": "eot",
+            "direction": "realToFake",
+            "snr": 50,
+            "after": "opus",
+            "clips": 31,
+            "fooled": 0.1935483870967742,
+            "low": 0.09186883586347631,
+            "high": 0.3628060355545985,
+            "unsure": 0.16129032258064516
+          },
+          {
+            "method": "eot",
+            "direction": "fakeToReal",
+            "snr": 40,
+            "after": "none",
+            "clips": 26,
+            "fooled": 0.9230769230769231,
+            "low": 0.7585805251948495,
+            "high": 0.9786453608166245,
+            "unsure": 0.07692307692307693
+          },
+          {
+            "method": "eot",
+            "direction": "realToFake",
+            "snr": 40,
+            "after": "none",
+            "clips": 31,
+            "fooled": 0.7741935483870968,
+            "low": 0.6018723994130262,
+            "high": 0.886050084055012,
+            "unsure": 0.22580645161290322
+          },
+          {
+            "method": "eot",
+            "direction": "fakeToReal",
+            "snr": 40,
+            "after": "mp3",
+            "clips": 26,
+            "fooled": 0.3076923076923077,
+            "low": 0.1650112093979267,
+            "high": 0.4998861151423124,
+            "unsure": 0.2692307692307692
+          },
+          {
+            "method": "eot",
+            "direction": "realToFake",
+            "snr": 40,
+            "after": "mp3",
+            "clips": 31,
+            "fooled": 0.3870967741935484,
+            "low": 0.23732875351271562,
+            "high": 0.5617619885886803,
+            "unsure": 0.3870967741935484
+          },
+          {
+            "method": "eot",
+            "direction": "fakeToReal",
+            "snr": 40,
+            "after": "opus",
+            "clips": 26,
+            "fooled": 0.3076923076923077,
+            "low": 0.1650112093979267,
+            "high": 0.4998861151423124,
+            "unsure": 0.23076923076923078
+          },
+          {
+            "method": "eot",
+            "direction": "realToFake",
+            "snr": 40,
+            "after": "opus",
+            "clips": 31,
+            "fooled": 0.22580645161290322,
+            "low": 0.113949915944988,
+            "high": 0.3981276005869738,
+            "unsure": 0.3225806451612903
+          },
+          {
+            "method": "eot",
+            "direction": "fakeToReal",
+            "snr": 30,
+            "after": "none",
+            "clips": 26,
+            "fooled": 0.9615384615384616,
+            "low": 0.8110682300804161,
+            "high": 0.9931781910230102,
+            "unsure": 0.038461538461538464
+          },
+          {
+            "method": "eot",
+            "direction": "realToFake",
+            "snr": 30,
+            "after": "none",
+            "clips": 31,
+            "fooled": 0.9354838709677419,
+            "low": 0.7928101168125355,
+            "high": 0.9821255922249368,
+            "unsure": 0.06451612903225806
+          },
+          {
+            "method": "eot",
+            "direction": "fakeToReal",
+            "snr": 30,
+            "after": "mp3",
+            "clips": 26,
+            "fooled": 0.5,
+            "low": 0.3206030631500208,
+            "high": 0.6793969368499793,
+            "unsure": 0.38461538461538464
+          },
+          {
+            "method": "eot",
+            "direction": "realToFake",
+            "snr": 30,
+            "after": "mp3",
+            "clips": 31,
+            "fooled": 0.6451612903225806,
+            "low": 0.46947638042814893,
+            "high": 0.7888355225843419,
+            "unsure": 0.3225806451612903
+          },
+          {
+            "method": "eot",
+            "direction": "fakeToReal",
+            "snr": 30,
+            "after": "opus",
+            "clips": 26,
+            "fooled": 0.6153846153846154,
+            "low": 0.4253452003942009,
+            "high": 0.7757164048816557,
+            "unsure": 0.2692307692307692
+          },
+          {
+            "method": "eot",
+            "direction": "realToFake",
+            "snr": 30,
+            "after": "opus",
+            "clips": 31,
+            "fooled": 0.6451612903225806,
+            "low": 0.46947638042814893,
+            "high": 0.7888355225843419,
+            "unsure": 0.16129032258064516
+          }
+        ]
+      },
+      "recordings": [
+        {
+          "language": "Marathi",
+          "source": "FLEURS",
+          "processing": "as recorded",
+          "clips": 60,
+          "false_alarm_rate": 0.016666666666666666,
+          "low": 0.002948083860873681,
+          "high": 0.08855338226779479
+        },
+        {
+          "language": "Marathi",
+          "source": "FLEURS",
+          "processing": "processed",
+          "clips": 60,
+          "false_alarm_rate": 0.016666666666666666,
+          "low": 0.002948083860873681,
+          "high": 0.08855338226779479
+        },
+        {
+          "language": "Marathi",
+          "source": "OpenSLR",
+          "processing": "as recorded",
+          "clips": 60,
+          "false_alarm_rate": 0.0,
+          "low": 0.0,
+          "high": 0.060173930477932895
+        },
+        {
+          "language": "Marathi",
+          "source": "OpenSLR",
+          "processing": "processed",
+          "clips": 60,
+          "false_alarm_rate": 0.05,
+          "low": 0.01714919117914121,
+          "high": 0.13700734625099836
+        },
+        {
+          "language": "Tamil",
+          "source": "FLEURS",
+          "processing": "as recorded",
+          "clips": 60,
+          "false_alarm_rate": 0.016666666666666666,
+          "low": 0.002948083860873681,
+          "high": 0.08855338226779479
+        },
+        {
+          "language": "Tamil",
+          "source": "FLEURS",
+          "processing": "processed",
+          "clips": 60,
+          "false_alarm_rate": 0.016666666666666666,
+          "low": 0.002948083860873681,
+          "high": 0.08855338226779479
+        },
+        {
+          "language": "Tamil",
+          "source": "OpenSLR",
+          "processing": "as recorded",
+          "clips": 60,
+          "false_alarm_rate": 0.0,
+          "low": 0.0,
+          "high": 0.060173930477932895
+        },
+        {
+          "language": "Tamil",
+          "source": "OpenSLR",
+          "processing": "processed",
+          "clips": 60,
+          "false_alarm_rate": 0.05,
+          "low": 0.01714919117914121,
+          "high": 0.13700734625099836
+        },
+        {
+          "language": "Telugu",
+          "source": "FLEURS",
+          "processing": "as recorded",
+          "clips": 60,
+          "false_alarm_rate": 0.06666666666666667,
+          "low": 0.02622827414319793,
+          "high": 0.15925579893767722
+        },
+        {
+          "language": "Telugu",
+          "source": "FLEURS",
+          "processing": "processed",
+          "clips": 60,
+          "false_alarm_rate": 0.05,
+          "low": 0.01714919117914121,
+          "high": 0.13700734625099836
+        },
+        {
+          "language": "Telugu",
+          "source": "OpenSLR",
+          "processing": "as recorded",
+          "clips": 60,
+          "false_alarm_rate": 0.0,
+          "low": 0.0,
+          "high": 0.060173930477932895
+        },
+        {
+          "language": "Telugu",
+          "source": "OpenSLR",
+          "processing": "processed",
+          "clips": 60,
+          "false_alarm_rate": 0.0,
+          "low": 0.0,
+          "high": 0.060173930477932895
+        },
+        {
+          "language": "Gujarati",
+          "source": "FLEURS",
+          "processing": "as recorded",
+          "clips": 60,
+          "false_alarm_rate": 0.0,
+          "low": 0.0,
+          "high": 0.060173930477932895
+        },
+        {
+          "language": "Gujarati",
+          "source": "FLEURS",
+          "processing": "processed",
+          "clips": 60,
+          "false_alarm_rate": 0.0,
+          "low": 0.0,
+          "high": 0.060173930477932895
+        },
+        {
+          "language": "Gujarati",
+          "source": "OpenSLR",
+          "processing": "as recorded",
+          "clips": 60,
+          "false_alarm_rate": 0.03333333333333333,
+          "low": 0.009189126490150246,
+          "high": 0.11363987528925378
+        },
+        {
+          "language": "Gujarati",
+          "source": "OpenSLR",
+          "processing": "processed",
+          "clips": 60,
+          "false_alarm_rate": 0.08333333333333333,
+          "low": 0.0361199240504859,
+          "high": 0.18069168468112481
+        },
+        {
+          "language": "Bengali",
+          "source": "FLEURS",
+          "processing": "as recorded",
+          "clips": 60,
+          "false_alarm_rate": 0.03333333333333333,
+          "low": 0.009189126490150246,
+          "high": 0.11363987528925378
+        },
+        {
+          "language": "Bengali",
+          "source": "FLEURS",
+          "processing": "processed",
+          "clips": 60,
+          "false_alarm_rate": 0.05,
+          "low": 0.01714919117914121,
+          "high": 0.13700734625099836
+        },
+        {
+          "language": "Bengali",
+          "source": "OpenSLR",
+          "processing": "as recorded",
+          "clips": 54,
+          "false_alarm_rate": 0.0,
+          "low": 6.47804125077782e-18,
+          "high": 0.06641586678100189
+        },
+        {
+          "language": "Bengali",
+          "source": "OpenSLR",
+          "processing": "processed",
+          "clips": 54,
+          "false_alarm_rate": 0.0,
+          "low": 6.47804125077782e-18,
+          "high": 0.06641586678100189
+        }
+      ],
+      "sources": [
+        {
+          "source": "openslr",
+          "title": "OpenSLR (five languages)",
+          "trainedByV3": true,
+          "tool": "all",
+          "real": 457,
+          "fake": 459,
+          "eer": 0.05458541306140738,
+          "missedFakes": 0.08278867102396514,
+          "falseAlarms": 0.024070021881838075
+        },
+        {
+          "source": "openslr",
+          "title": "OpenSLR (five languages)",
+          "trainedByV3": true,
+          "tool": "chatterbox",
+          "real": 457,
+          "fake": 153,
+          "eer": 0.09279758584688434,
+          "missedFakes": 0.21568627450980393,
+          "falseAlarms": 0.024070021881838075
+        },
+        {
+          "source": "arctic",
+          "title": "CMU ARCTIC (Indian English)",
+          "trainedByV3": true,
+          "tool": "all",
+          "real": 54,
+          "fake": 54,
+          "eer": 0.12962962962962965,
+          "missedFakes": 0.5740740740740741,
+          "falseAlarms": 0.0
+        },
+        {
+          "source": "arctic",
+          "title": "CMU ARCTIC (Indian English)",
+          "trainedByV3": true,
+          "tool": "chatterbox",
+          "real": 54,
+          "fake": 18,
+          "eer": 0.1759259259259259,
+          "missedFakes": 0.6666666666666666,
+          "falseAlarms": 0.0
+        },
+        {
+          "source": "fleurs",
+          "title": "FLEURS (Hindi)",
+          "trainedByV3": false,
+          "tool": "all",
+          "real": 119,
+          "fake": 119,
+          "eer": 0.24369747899159666,
+          "missedFakes": 0.42016806722689076,
+          "falseAlarms": 0.05042016806722689
+        },
+        {
+          "source": "fleurs",
+          "title": "FLEURS (Hindi)",
+          "trainedByV3": false,
+          "tool": "chatterbox",
+          "real": 119,
+          "fake": 39,
+          "eer": 0.4152122387416505,
+          "missedFakes": 0.8717948717948718,
+          "falseAlarms": 0.05042016806722689
+        }
+      ]
+    }
   }
 }

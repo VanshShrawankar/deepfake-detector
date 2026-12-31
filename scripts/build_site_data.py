@@ -7,6 +7,8 @@ Before version 2 exists, version 1's own test results are used:
   python -m scripts.build_site_data --v1-tests results/v1_test
 Afterwards, the comparison that scored both versions on the same clips:
   python -m scripts.build_site_data --comparison results/main_wav2vec2_v2
+With version 3 next to them, from its own comparison with version 2 on the same clips:
+  python -m scripts.build_site_data --comparison results/main_wav2vec2_v2 --v3 results/main_wav2vec2_v3
 
 Only totals and thinned-out scores are written: no clip names and no speakers.
 """
@@ -33,7 +35,7 @@ TESTS = {
     "asvspoof": ("asvspoof2019_la_eval", "ASVspoof 2019",
                  "Studio-quality speech, with older fakes from the same benchmark the model trained on."),
     "in_the_wild": ("in_the_wild_test", "In-the-Wild",
-                    "Clips from the internet, from 16 speakers that neither version trained on."),
+                    "Clips from the internet, from 16 speakers that no version trained on."),
     "my_fakes": ("generated_fakes_test", "My 2026 fakes",
                  "Voices I cloned with three current open-source tools, from 24 held-out speakers."),
 }
@@ -151,8 +153,9 @@ def from_v1_tests(tests: Path) -> tuple[dict, dict]:
                  {k: {"v1": v} for k, v in damage.items()})
 
 
-def from_comparison(folder: Path) -> tuple[dict, dict]:
+def from_comparison(folder: Path, names=("v1", "v2")) -> tuple[dict, dict]:
     """From ``eval.compare``. Tests it skipped are left out for both versions."""
+    old, new = names
     report = json.loads((folder / "before_after.json").read_text())
     rows = {(r["test"], r["variant"]): r for r in report["rows"]}
 
@@ -160,7 +163,7 @@ def from_comparison(folder: Path) -> tuple[dict, dict]:
         if (test, "after") not in rows:
             return None
         out = {}
-        for key, variant in (("v1", "before"), ("v2", "after")):
+        for key, variant in ((old, "before"), (new, "after")):
             row = rows[test, variant]
             for path in sorted((folder / "before_after_scores" / variant).glob(f"{test}_*.csv")):
                 labels, scores, attacks = read_scores(path)
@@ -184,17 +187,34 @@ def from_comparison(folder: Path) -> tuple[dict, dict]:
             (v, f"robustness_{k}") for k, v in damage.items() if v]:
         low, high = (rows[name, "after"].get(f"eer_change_ci_{side}") for side in ("low", "high"))
         if low is not None:  # an interval that includes 0 may be luck
-            group["v2"][0]["eerChange"] = [float(low), float(high)]
-    versions = {"v1": version(calibration["before"], "Version 1"),
-                "v2": version(calibration["after"], "Version 2")}
+            group[new][0]["eerChange"] = [float(low), float(high)]
+    versions = {v: version(calibration[variant], f"Version {v[1:]}")
+                for v, variant in ((old, "before"), (new, "after"))}
     return build(versions, {k: v for k, v in found.items() if v},
                  {k: v for k, v in damage.items() if v})
+
+
+def add_v3(results: dict, scores: dict, folder: Path) -> None:
+    """Put version 3 next to the others. Its comparison must repeat version 2's published numbers."""
+    newer, newer_scores = from_comparison(folder, ("v2", "v3"))
+    results["versions"]["v3"] = newer["versions"]["v3"]
+    for group in ("tests", "robustness"):
+        found = {t["id"]: t for t in newer[group]}
+        for test in results[group]:
+            other = found.get(test["id"])
+            if other is None:
+                continue
+            if test["v2"] and abs(test["v2"]["eer"] - other["v2"]["eer"]) > 1e-6:
+                raise ValueError(f"{test['id']}: version 2 differs between the two comparisons, "
+                                 "so version 3 was tested on other clips")
+            test["v3"] = other["v3"]
+            scores[test["id"]]["v3"] = newer_scores[test["id"]]["v3"]
 
 
 def build(versions: dict, tests: dict, damage: dict) -> tuple[dict, dict]:
     def entry(key, title, about, found):
         return {"id": key, "title": title, "about": about,
-                **{v: found[v][0] if v in found else None for v in ("v1", "v2")}}
+                **{v: found[v][0] if v in found else None for v in versions}}
 
     results = {"versions": versions,
                "tests": [entry(k, *TESTS[k][1:], tests[k]) for k in TESTS if k in tests],
@@ -236,9 +256,13 @@ def main() -> None:
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--v1-tests", help="output folder of notebooks/test_kaggle.ipynb")
     source.add_argument("--comparison", help="output folder of eval.compare")
+    parser.add_argument("--v3", help="output folder of eval.compare for versions 2 and 3")
     args = parser.parse_args()
-    write(*(from_v1_tests(resolve_path(args.v1_tests)) if args.v1_tests
-            else from_comparison(resolve_path(args.comparison))))
+    results, scores = (from_v1_tests(resolve_path(args.v1_tests)) if args.v1_tests
+                       else from_comparison(resolve_path(args.comparison)))
+    if args.v3:
+        add_v3(results, scores, resolve_path(args.v3))
+    write(results, scores)
     print(f"Wrote {RESULTS} and {SCORES}")
 
 

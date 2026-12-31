@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { AllNumbers, TestSets } from "@/components/results-charts";
 import { Caveats, CloningTools } from "@/components/tools-and-caveats";
+import { ReleaseRule } from "@/components/version-three";
 import { find, outOf100, percent, results, v2Done, type Test } from "@/lib/results";
 import { site } from "@/lib/site";
 
@@ -17,6 +18,7 @@ const contents = [
   ["findings", "What version 1 taught me"],
   ["v2", "What version 2 changes"],
   ["results", "Results"],
+  ["v3", "Version 3, the experiment"],
   ["limitations", "Limitations"],
 ];
 
@@ -157,7 +159,7 @@ export default function Research() {
           <Part id="results" title="Results">
             {v2Done ? (
               <p>
-                Both versions were tested on exactly the same clips.{" "}
+                All versions were tested on exactly the same clips. From version 1 to version 2:{" "}
                 {results.tests.map((t) =>
                   t.v1 && t.v2 ? (
                     <span key={t.id}>
@@ -165,7 +167,8 @@ export default function Research() {
                     </span>
                   ) : null,
                 )}
-                The small change on ASVspoof could be luck; the other two are far larger than that.
+                The small change on ASVspoof could be luck; the other two are far larger than that. Version 3&apos;s
+                bars are explained below.
               </p>
             ) : (
               <p>
@@ -187,6 +190,22 @@ export default function Research() {
                 <AllNumbers />
               </div>
             </div>
+          </Part>
+
+          <Part id="v3" title="Version 3, the experiment">
+            <p>
+              Version 3 continues from version 2. It adds Indian speakers and practises on attacked clips. I fixed the rule for
+              releasing it before training: better on Indian voices and against attacks, and at most 0.5 points worse on the
+              three older tests.
+            </p>
+            <div className="text-base">
+              <ReleaseRule />
+            </div>
+            <p>
+              It failed on In-the-Wild, so it isn&apos;t the detector on this site. The gain on Indian voices also shrinks when
+              you look closer: it comes from the collections version 3 had trained on, with other speakers. On Hindi clips from
+              a collection it had never seen, the error rate didn&apos;t fall.
+            </p>
           </Part>
 
           <Part id="limitations" title="Limitations">

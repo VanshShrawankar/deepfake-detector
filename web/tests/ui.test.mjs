@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 // The detector's states in a real browser, without running the real model.
 // Usage: npm run build && npm run test:ui   (needs Google Chrome)
 import assert from "node:assert/strict";
@@ -6,6 +7,7 @@ import { after, before, test } from "node:test";
 import { chromium } from "playwright-core";
 
 const PORT = 3199;
+const LAUNCHED = readFileSync(new globalThis.URL("../lib/site.ts", import.meta.url), "utf8").includes("launched: true");
 const URL = `http://localhost:${PORT}`;
 let server, browser;
 
@@ -111,13 +113,15 @@ test("an old browser gets an explanation instead of a broken detector", async ()
   await context.close();
 });
 
-test("nothing is wider than the screen, and search engines are kept out", async () => {
+test("nothing is wider than the screen, and search engines are kept out until launch", async () => {
   for (const width of [375, 768, 1440]) {
     const { page, context } = await open({ width });
     for (const path of ["/", "/research"]) {
       await page.goto(URL + path);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `${path} at ${width}`);
-      assert.match(await page.locator('meta[name="robots"]').getAttribute("content"), /noindex/);
+      const robots = page.locator('meta[name="robots"]');
+      if (LAUNCHED) assert.equal(await robots.count(), 0);
+      else assert.match(await robots.getAttribute("content"), /noindex/);
       assert.match(await page.locator('meta[property="og:image"]').first().getAttribute("content"), /^https:.*opengraph-image/);
     }
     await context.close();

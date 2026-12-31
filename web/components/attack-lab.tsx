@@ -2,9 +2,8 @@
 
 import { m } from "framer-motion";
 import { useState } from "react";
-import { type Direction, LAB_VERSIONS, lab, type LabVersion, v3Done } from "@/lib/lab";
+import { type Direction, LAB_VERSIONS, lab, type LabVersion } from "@/lib/lab";
 import { percent } from "@/lib/results";
-import { TrainingNote } from "./training-note";
 
 const rowsOf = (v: LabVersion) => lab.versions[v]!.attack.rows;
 const levels = [...new Set(rowsOf("v2").flatMap((r) => (r.snr === null ? [] : [r.snr])))].sort((a, b) => b - a);
@@ -25,8 +24,8 @@ const DIRECTIONS: { id: Direction; title: string; about: string }[] = [
   { id: "realToFake", title: "Making a real voice look fake", about: "What someone wants who needs to discredit a real recording." },
 ];
 /** The louder EOT attacks were tested on fewer clips, so this can be a range. */
-const clipsUsed = (method: string, direction: Direction) => {
-  const counts = rowsOf("v2").filter((r) => r.method === method && r.direction === direction).map((r) => r.clips);
+const clipsUsed = (v: LabVersion, method: string, direction: Direction) => {
+  const counts = rowsOf(v).filter((r) => r.method === method && r.direction === direction).map((r) => r.clips);
   const [least, most] = [Math.min(...counts), Math.max(...counts)];
   return least === most ? `${most}` : `${least} to ${most}`;
 };
@@ -61,7 +60,6 @@ export function AttackLab() {
           </label>
         ))}
       </fieldset>
-      {!v3Done && <TrainingNote />}
       <div className="mt-10 grid gap-12 lg:grid-cols-2">
         {DIRECTIONS.map(({ id: direction, title, about }) => (
           <figure key={direction}>
@@ -76,14 +74,14 @@ export function AttackLab() {
                     {LAB_VERSIONS.map((v) => {
                       const found = find(v, direction, snr);
                       return (
-                        <div key={v} className="flex h-full w-10 flex-col justify-end">
-                          <span className="mb-1 font-mono text-xs">
+                        <div key={v} className="flex h-full max-w-10 min-w-0 flex-1 flex-col items-center justify-end">
+                          <span className="mb-1 font-mono text-[0.6875rem] sm:text-xs">
                             {LAB_VERSIONS.length > 1 && <span className="sr-only">{v}: </span>}
                             {found ? percent(found.fooled, 0) : "n/a"}
                           </span>
                           <m.span
                             title={found && `95% range: ${percent(found.low, 0)} to ${percent(found.high, 0)}; unsure: ${percent(found.unsure, 0)}`}
-                            className={`min-h-0.5 rounded-t-sm ${FILL[v]}`}
+                            className={`min-h-0.5 w-full rounded-t-sm ${FILL[v]}`}
                             initial={{ height: "0%" }}
                             whileInView={{ height: `${(found?.fooled ?? 0) * 85}%` }}
                             animate={{ height: `${(found?.fooled ?? 0) * 85}%` }}
@@ -103,8 +101,12 @@ export function AttackLab() {
         ))}
       </div>
       <p className="mt-8 text-sm text-muted">
-        Share of clips whose correct verdict became the opposite one, out of {clipsUsed(view.method, "fakeToReal")} fakes and{" "}
-        {clipsUsed(view.method, "realToFake")} real clips. The number of dB says how much quieter the added change is than the
+        Share of clips whose correct verdict became the opposite one, out of{" "}
+        {LAB_VERSIONS.map(
+          (v) =>
+            `${clipsUsed(v, view.method, "fakeToReal")} fakes and ${clipsUsed(v, view.method, "realToFake")} real clips for version ${v.slice(1)}`,
+        ).join(", and ")}
+        . The number of dB says how much quieter the added change is than the
         voice, and the fraction is its share of the voice&apos;s energy, so further right is louder.
         {view.after !== "none" && ` ${view.after === "mp3" ? "MP3" : "Opus"} alone, without any attack, flips ${percent(untouched("fakeToReal", view.after), 0)} of the fakes and ${percent(untouched("realToFake", view.after), 0)} of the real clips for version 2.`}
         {LAB_VERSIONS.length > 1 && " Teal is version 2, violet is version 3."}

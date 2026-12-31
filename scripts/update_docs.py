@@ -27,7 +27,12 @@ def rate(found: dict | None, key: str, trained: bool) -> str:
     return "-" if found.get(key) is None else f"{100 * found[key]:.1f}%"
 
 
+def has_v3(results: dict) -> bool:
+    return results["versions"].get("v3", {}).get("status") == "done"
+
+
 def results_table(results: dict, group: str) -> str:
+    """Versions 1 and 2 side by side. Used by the model card, which is about version 2."""
     trained = results["versions"]["v2"]["status"] == "done"
     head = ["Test"] + [f"{title} {v}" for _, title in COLUMNS for v in ("v1", "v2")]
     if trained:
@@ -37,6 +42,29 @@ def results_table(results: dict, group: str) -> str:
         lines.append("| " + " | ".join([test["title"]] + [
             rate(test[v], key, trained) for key, _ in COLUMNS for v in ("v1", "v2")]
             + ([rate(test["v2"], "unsure", True)] if trained else [])) + " |")
+    return "\n".join(lines)
+
+
+def three_versions(results: dict, group: str) -> str:
+    """One column per measure with v1 / v2 / v3 in it, so the table still fits on a page."""
+    lines = ["| Test | EER: v1 / v2 / v3 | Missed fakes: v1 / v2 / v3 | False alarms: v1 / v2 / v3 | Unsure: v2 / v3 |",
+             "|---|--:|--:|--:|--:|"]
+    for test in results[group]:
+        cells = [" / ".join(rate(test.get(v), key, True) for v in versions)
+                 for key, versions in [(k, ("v1", "v2", "v3")) for k, _ in COLUMNS] + [("unsure", ("v2", "v3"))]]
+        lines.append("| " + " | ".join([test["title"], *cells]) + " |")
+    return "\n".join(lines)
+
+
+def three_versions_tools(results: dict) -> str:
+    test = next(t for t in results["tests"] if t["id"] == "my_fakes")
+    lines = ["| Cloning tool | Clones | EER: v1 / v2 / v3 | Missed: v1 / v2 / v3 | Unsure: v2 / v3 |",
+             "|---|--:|--:|--:|--:|"]
+    for key, new in test["v2"]["tools"].items():
+        found = [test[v]["tools"][key] for v in ("v1", "v2", "v3")]
+        join = lambda k, rows: " / ".join(rate(r, k, True) for r in rows)  # noqa: E731
+        lines.append(f"| {TOOLS.get(key, key)} | {new['clips']} | {join('eer', found)} | "
+                     f"{join('missedFakes', found)} | {join('unsure', found[1:])} |")
     return "\n".join(lines)
 
 
@@ -114,6 +142,12 @@ def blocks(results: dict) -> dict[str, str]:
         status = ("> **Status:** version 1 is live. Version 2 is training; its columns fill in when it is done.")
         summary = ("Version 1 is good on the benchmark it was built for and close to guessing on voices cloned "
                    "with 2026 tools. Version 2 is trained to close that gap.")
+    if has_v3(results):
+        status = ("> **Status:** version 2 is live. Version 3 is trained and tested, but it failed one check of the "
+                  "release rule, so it stays an experiment. All versions were tested on exactly the same clips.")
+        return {"status": status, "summary": summary, "tests": three_versions(results, "tests"),
+                "robustness": three_versions(results, "robustness"), "tools": three_versions_tools(results),
+                "caveats": caveats(results)}
     return {"status": status, "summary": summary, "tests": results_table(results, "tests"),
             "robustness": results_table(results, "robustness"), "tools": tools_table(results),
             "caveats": caveats(results)}

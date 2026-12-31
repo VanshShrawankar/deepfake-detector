@@ -1,19 +1,27 @@
 import Link from "next/link";
-import { LAB_NEWEST, lab } from "@/lib/lab";
-import { find, nameOf, outOf100, percent, results } from "@/lib/results";
+import { lab } from "@/lib/lab";
+import { find, outOf100, percent } from "@/lib/results";
 import { Reveal } from "./motion";
 
 const eer = (id: string, v: "v1" | "v2") => percent(find(id)[v]?.eer ?? 0);
 
+const attacked = (v: "v2" | "v3", method: string, direction: string, after: string, snr: number) =>
+  lab.versions[v]!.attack.rows.find(
+    (r) => r.method === method && r.direction === direction && r.after === after && r.snr === snr,
+  )?.fooled ?? 0;
+const DIRECTIONS = ["fakeToReal", "realToFake"];
+const between = (shares: number[]) => `${outOf100(Math.min(...shares))} to ${outOf100(Math.max(...shares))}`;
+const compressed = (v: "v2" | "v3") =>
+  DIRECTIONS.flatMap((d) => ["mp3", "opus"].map((after) => attacked(v, "eot", d, after, 40)));
+const plain = (v: "v2" | "v3", snr: number) => DIRECTIONS.map((d) => attacked(v, "pgd", d, "none", snr));
+const hindi = (v: "v2" | "v3") =>
+  percent(lab.versions[v]!.sources?.find((s) => s.source === "fleurs" && s.tool === "all")?.eer ?? 0);
+const openslr = (v: "v2" | "v3") =>
+  percent(lab.versions[v]!.sources?.find((s) => s.source === "openslr" && s.tool === "all")?.eer ?? 0);
+
 /** The honest summary. Every number comes from the results files. */
 export function Findings() {
-  const tested = lab.versions[LAB_NEWEST]!;
-  const indian = tested.indian.groups.all;
-  const attack = (method: string, direction: string, after: string) =>
-    tested.attack.rows.find((r) => r.method === method && r.direction === direction && r.after === after && r.snr === 40)?.fooled ?? 0;
-  const flips = Math.min(attack("pgd", "fakeToReal", "none"), attack("pgd", "realToFake", "none"));
-  const later = ["fakeToReal", "realToFake"].flatMap((d) => ["mp3", "opus"].map((after) => attack("eot", d, after)));
-  const who = nameOf(LAB_NEWEST);
+  const indian = lab.versions.v2!.indian.groups.all;
   const findings = [
     {
       title: "A good benchmark score says little",
@@ -25,15 +33,19 @@ export function Findings() {
     },
     {
       title: "A new source of recordings still breaks it",
-      text: `On my Indian voices, ${who} calls ${outOf100(indian.falseAlarms)} of 100 real people fake. The recordings cause it, not the languages: other recordings in the same languages mostly pass.`,
+      text: `On my Indian voices, version 2 calls ${outOf100(indian.falseAlarms)} of 100 real people fake. The recordings cause it, not the languages: other recordings in the same languages mostly pass.`,
+    },
+    {
+      title: "Adding a source fixes that source, not the problem",
+      text: `Version 3 trained on some of those recordings, and its error there fell from ${openslr("v2")} to ${openslr("v3")}. On Hindi clips from a collection it never saw, it went from ${hindi("v2")} to ${hindi("v3")}: no better.`,
     },
     {
       title: "It can be fooled on purpose",
-      text: `Someone with the model file can flip ${outOf100(flips)} of 100 correct verdicts with a change that has 1/10,000 of the voice’s energy.`,
+      text: `Someone with the model file can flip ${between(plain("v2", 60))} of 100 correct verdicts of version 2 with a change that has a millionth of the voice’s energy. Practising on attacks brought that to ${between(plain("v3", 60))} for version 3. With a louder change (40 dB), at least ${outOf100(Math.min(...plain("v3", 40)))} of 100 still flip.`,
     },
     {
       title: "Compression is not a shield",
-      text: `An attack made for MP3 and Opus still flips ${outOf100(Math.min(...later))} to ${outOf100(Math.max(...later))} of 100 verdicts after them. That was a small test, about 25 clips of each kind.`,
+      text: `An attack made for MP3 and Opus still flips ${between(compressed("v2"))} of 100 verdicts after them, and ${between(compressed("v3"))} for version 3. That was a small test, about 30 clips of each kind.`,
     },
   ];
   return (
@@ -49,7 +61,6 @@ export function Findings() {
         ))}
       </ol>
       <p className="mt-8 text-lead">
-        {results.versions.v3.status === "training" && "Version 3 is training now to fix the third and fourth. "}
         <Link href="/research" prefetch={false} className="link">Read the full story</Link>
       </p>
     </>

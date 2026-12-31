@@ -35,7 +35,22 @@ export type AttackResult = {
   high: number;
   unsure: number;
 };
+export type SourceResult = {
+  source: "openslr" | "arctic" | "fleurs";
+  title: string;
+  /** Version 3 trained on other speakers from the same collection. */
+  trainedByV3: boolean;
+  tool: "all" | "chatterbox";
+  real: number;
+  fake: number;
+  eer: number;
+  missedFakes: number;
+  falseAlarms: number;
+};
+/** One line of the release rule, with rates from 0 to 1. */
+export type Check = { check: string; old: number; new: number; passed: boolean };
 type Lab = {
+  gate: { passed: boolean; checks: Check[] } | null;
   groups: Record<string, string>;
   versions: Record<
     LabVersion,
@@ -43,6 +58,8 @@ type Lab = {
       indian: { groups: Record<string, IndianResult>; conditions: Record<string, IndianResult> };
       /** The same languages from another collection, to tell a language from a recording style. */
       recordings?: RecordingCheck[];
+      /** The same clips, split by the collection they come from. */
+      sources?: SourceResult[];
       attack: { steps: Record<string, number>; rows: AttackResult[] };
     } | null
   >;
@@ -51,6 +68,3 @@ type Lab = {
 /** Written by scripts/build_lab_data.py. */
 export const lab = data as unknown as Lab;
 export const LAB_VERSIONS = (["v2", "v3"] as const).filter((v) => lab.versions[v]);
-export const v3Done = lab.versions.v3 !== null;
-/** The newest version with lab results. */
-export const LAB_NEWEST: LabVersion = v3Done ? "v3" : "v2";

@@ -3,8 +3,8 @@ import { RateBar } from "./rate-bar";
 
 const TOOLS = [
   { key: "chatterbox", title: "Chatterbox", about: "Never used in training, so this is the fairest check." },
-  { key: "f5", title: "F5-TTS", about: "Version 2 trained on other clones made with it." },
-  { key: "qwen3", title: "Qwen3-TTS", about: "Version 2 trained on other clones made with it. Still the hardest." },
+  { key: "f5", title: "F5-TTS", about: "Versions 2 and 3 trained on other clones made with it." },
+  { key: "qwen3", title: "Qwen3-TTS", about: "Versions 2 and 3 trained on other clones made with it. Still the hardest." },
 ];
 const mine = results.tests.find((t) => t.id === "my_fakes");
 const find = (id: string) => [...results.tests, ...results.robustness].find((t) => t.id === id);

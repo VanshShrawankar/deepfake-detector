@@ -9,7 +9,9 @@ import pytest
 from data.adapters import FAKE, REAL
 from data.splits import is_test_only
 from eval.metrics import compute_metrics
-from scripts.build_site_data import CONDITIONS, build, from_comparison, thin, write
+from scripts.build_lab_data import documents
+from scripts.build_site_data import CONDITIONS, add_v3, build, from_comparison, thin, write
+from scripts.go_public import SITE, switch_on
 from scripts.update_docs import blocks, caveats, tools_table
 from utils.config import REPO_ROOT
 
@@ -102,11 +104,53 @@ def test_published_site_data_is_consistent():
     ids = [t["id"] for t in results["tests"] + results["robustness"]]
     assert set(ids) == set(scores) and set(ids) >= {"asvspoof", "in_the_wild", "gsm_8k"}
     for test in results["tests"] + results["robustness"]:
-        for version, found in ((v, test[v]) for v in ("v1", "v2") if test[v]):
+        for version, found in ((v, test[v]) for v in ("v1", "v2", "v3") if test.get(v)):
             cutoff = results["versions"][version]["cutoff"]
             missed = np.mean(np.array(scores[test["id"]][version]["fake"]) > cutoff)
             assert abs(missed - found["missedFakes"]) < 0.004, (test["id"], version)
     assert build(results["versions"], {}, {})[0]["tests"] == [] and "clean" in CONDITIONS
+
+
+def test_version_3_is_added_only_if_it_had_the_same_clips(tmp_path):
+    old, new = tmp_path / "v2", tmp_path / "v3"
+    for folder in (old, new):
+        folder.mkdir()
+        make_comparison(folder, ["generated_fakes_test"])
+    # In the second comparison, version 2 is the older model.
+    first = json.loads((old / "before_after.json").read_text())
+    shown = json.loads((new / "before_after.json").read_text())
+    after = shown["rows"][1]
+    shown["rows"] = [{**first["rows"][1], "variant": "before"}, after]
+    shown["calibration"]["before"] = shown["calibration"]["after"]
+    (new / "before_after.json").write_text(json.dumps(shown))
+    for scores in (new / "before_after_scores/before").iterdir():
+        scores.write_text((old / "before_after_scores/after" / scores.name).read_text())
+    results, scores = from_comparison(old)
+    add_v3(results, scores, new)
+    assert results["versions"]["v3"]["status"] == "done"
+    assert results["tests"][0]["v3"]["eer"] == after["eer"] and "v3" in scores["my_fakes"]
+    assert "v1 / v2 / v3" in blocks(results)["tests"]
+    assert "v3" not in tools_table(results)  # the model card is about version 2 only
+
+    results["tests"][0]["v2"]["eer"] += 0.1
+    with pytest.raises(ValueError, match="other clips"):
+        add_v3(results, scores, new)
+
+
+def test_the_site_runs_a_version_that_may_be_released():
+    lab = json.loads((REPO_ROOT / "web/data/lab.json").read_text())
+    live = json.loads((REPO_ROOT / "web/lib/model.json").read_text())["version"]
+    assert lab["gate"]["passed"] == all(c["passed"] for c in lab["gate"]["checks"])
+    assert live != "v3" or lab["gate"]["passed"]
+    tables = documents(lab)
+    assert "**never**" in tables["sources"] and ("**no**" in tables["gate"]) != lab["gate"]["passed"]
+
+
+def test_go_public_flips_one_switch():
+    assert switch_on("a, launched: false, b") == "a, launched: true, b"
+    with pytest.raises(ValueError):
+        switch_on("launched: true")
+    assert "launched:" in (REPO_ROOT / SITE).read_text()
 
 
 def test_samples_are_only_allowed_sources():
