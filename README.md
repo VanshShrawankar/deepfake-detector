@@ -15,7 +15,7 @@ and an honest look at where such detectors break.
 ![The website's home page](docs/images/home.png)
 
 <!-- status:start (scripts/update_docs.py) -->
-> **Status:** version 2 is trained and live. Both versions were tested on exactly the same clips.
+> **Status:** version 2 is live. Version 3 is trained and tested, but it failed one check of the release rule, so it stays an experiment. All versions were tested on exactly the same clips.
 <!-- status:end -->
 
 ## What it does
@@ -50,12 +50,16 @@ and an honest look at where such detectors break.
    mostly pass.
 7. **It can be fooled on purpose.** Someone with the model file can flip 82 to 83% of its correct verdicts with a change that has a
    millionth of the voice's energy, and nearly all at 40 dB. [More below](#attack-lab).
+8. **Version 3 is better in most tests, and I did not release it.** It failed one check of a rule fixed before training.
+   Its gain on Indian voices comes from collections it had trained on. On a Hindi collection it never saw, it is no better.
+   [Why it stays an experiment](#version-3-an-experiment-not-released).
 
 ## Results
 
 EER is the point where missed fakes and false alarms are equally common; lower is better. Missed fakes and
 false alarms are at the one cutoff the detector really uses, which was chosen on validation clips.
-Both versions get exactly the same clips, and neither has heard these In-the-Wild and 2026 speakers in training.
+All versions get exactly the same clips, and none has heard these In-the-Wild and 2026 speakers in training.
+Version 2 is the live one. Version 3 is an experiment.
 
 <!-- summary:start (scripts/update_docs.py) -->
 - **ASVspoof 2019:** EER 3.2% to 3.0% (too small a change to rule out luck); version 2 is unsure about 6.0% of clips.
@@ -64,40 +68,40 @@ Both versions get exactly the same clips, and neither has heard these In-the-Wil
 <!-- summary:end -->
 
 <!-- tests:start (scripts/update_docs.py) -->
-| Test | EER v1 | EER v2 | Missed fakes v1 | Missed fakes v2 | False alarms v1 | False alarms v2 | Unsure v2 |
-|---|--:|--:|--:|--:|--:|--:|--:|
-| ASVspoof 2019 | 3.2% | 3.0% | 11.7% | 6.3% | 0.2% | 1.0% | 6.0% |
-| In-the-Wild | 20.8% | 4.9% | 4.2% | 7.4% | 56.2% | 1.6% | 5.3% |
-| My 2026 fakes | 48.1% | 5.6% | 61.7% | 6.7% | 31.9% | 5.0% | 8.3% |
+| Test | EER: v1 / v2 / v3 | Missed fakes: v1 / v2 / v3 | False alarms: v1 / v2 / v3 | Unsure: v2 / v3 |
+|---|--:|--:|--:|--:|
+| ASVspoof 2019 | 3.2% / 3.0% / 1.4% | 11.7% / 6.3% / 5.7% | 0.2% / 1.0% / 0.5% | 6.0% / 6.6% |
+| In-the-Wild | 20.8% / 4.9% / 5.9% | 4.2% / 7.4% / 6.9% | 56.2% / 1.6% / 3.3% | 5.3% / 11.0% |
+| My 2026 fakes | 48.1% / 5.6% / 4.4% | 61.7% / 6.7% / 2.8% | 31.9% / 5.0% / 6.4% | 8.3% / 7.9% |
 <!-- tests:end -->
 
 My 2026 fakes, one cloning tool at a time, each against the same 360 real clips:
 
 <!-- tools:start (scripts/update_docs.py) -->
-| Cloning tool | Clones | EER v1 | EER v2 [95% interval] | Missed v1 | Missed v2 | Unsure v2 |
-|---|--:|--:|--:|--:|--:|--:|
-| Chatterbox (**never trained on**) | 120 | 50.8% | 3.3% [1.7, 5.8] | 73.3% | 2.5% | 7.5% |
-| F5-TTS | 120 | 25.0% | 2.6% [1.5, 5.3] | 18.3% | 2.5% | 3.3% |
-| Qwen3-TTS | 120 | 59.2% | 8.3% [5.8, 11.7] | 93.3% | 15.0% | 16.7% |
+| Cloning tool | Clones | EER: v1 / v2 / v3 | Missed: v1 / v2 / v3 | Unsure: v2 / v3 |
+|---|--:|--:|--:|--:|
+| Chatterbox (**never trained on**) | 120 | 50.8% / 3.3% / 3.3% | 73.3% / 2.5% / 0.8% | 7.5% / 3.3% |
+| F5-TTS | 120 | 25.0% / 2.6% / 2.4% | 18.3% / 2.5% / 0.8% | 3.3% / 1.7% |
+| Qwen3-TTS | 120 | 59.2% / 8.3% / 6.7% | 93.3% / 15.0% / 6.7% | 16.7% / 10.0% |
 <!-- tools:end -->
 
 The same ASVspoof clips, damaged on purpose:
 
 <!-- robustness:start (scripts/update_docs.py) -->
-| Test | EER v1 | EER v2 | Missed fakes v1 | Missed fakes v2 | False alarms v1 | False alarms v2 | Unsure v2 |
-|---|--:|--:|--:|--:|--:|--:|--:|
-| Undamaged | 3.2% | 2.8% | 12.4% | 6.4% | 0.0% | 1.1% | 5.8% |
-| Phone-quality sound | 3.0% | 4.3% | 3.2% | 10.2% | 2.8% | 0.7% | 12.4% |
-| Landline call | 4.2% | 5.3% | 2.3% | 10.4% | 7.7% | 1.3% | 12.4% |
-| 2G mobile call | 10.3% | 6.1% | 0.5% | 7.8% | 60.7% | 3.9% | 11.5% |
-| Internet call | 7.7% | 5.1% | 0.5% | 7.9% | 33.1% | 2.4% | 10.9% |
-| Low-quality MP3 | 14.2% | 7.4% | 2.4% | 14.4% | 59.5% | 3.4% | 23.4% |
-| Light noise | 7.8% | 3.8% | 65.3% | 5.3% | 0.0% | 2.3% | 7.2% |
-| Clear noise | 14.4% | 4.9% | 96.7% | 8.1% | 0.0% | 2.6% | 16.2% |
-| Loud noise | 17.2% | 7.6% | 100.0% | 11.8% | 0.0% | 5.3% | 36.0% |
-| Noise as loud as the voice | 22.4% | 18.1% | 100.0% | 24.4% | 0.0% | 12.9% | 78.5% |
-| Scam call | 15.7% | 6.4% | 56.0% | 15.3% | 0.0% | 1.2% | 26.6% |
-| Hiss | 14.8% | 6.8% | 100.0% | 2.0% | 0.0% | 17.7% | 8.5% |
+| Test | EER: v1 / v2 / v3 | Missed fakes: v1 / v2 / v3 | False alarms: v1 / v2 / v3 | Unsure: v2 / v3 |
+|---|--:|--:|--:|--:|
+| Undamaged | 3.2% / 2.8% / 1.3% | 12.4% / 6.4% / 6.0% | 0.0% / 1.1% / 0.6% | 5.8% / 6.7% |
+| Phone-quality sound | 3.0% / 4.3% / 2.8% | 3.2% / 10.2% / 6.9% | 2.8% / 0.7% / 0.8% | 12.4% / 3.5% |
+| Landline call | 4.2% / 5.3% / 3.2% | 2.3% / 10.4% / 6.1% | 7.7% / 1.3% / 1.6% | 12.4% / 3.8% |
+| 2G mobile call | 10.3% / 6.1% / 5.4% | 0.5% / 7.8% / 3.6% | 60.7% / 3.9% / 7.2% | 11.5% / 3.3% |
+| Internet call | 7.7% / 5.1% / 5.0% | 0.5% / 7.9% / 4.9% | 33.1% / 2.4% / 5.1% | 10.9% / 4.0% |
+| Low-quality MP3 | 14.2% / 7.4% / 5.3% | 2.4% / 14.4% / 5.7% | 59.5% / 3.4% / 5.2% | 23.4% / 7.2% |
+| Light noise | 7.8% / 3.8% / 2.6% | 65.3% / 5.3% / 4.3% | 0.0% / 2.3% / 1.2% | 7.2% / 12.9% |
+| Clear noise | 14.4% / 4.9% / 4.0% | 96.7% / 8.1% / 8.9% | 0.0% / 2.6% / 1.4% | 16.2% / 13.6% |
+| Loud noise | 17.2% / 7.6% / 5.5% | 100.0% / 11.8% / 14.4% | 0.0% / 5.3% / 1.7% | 36.0% / 19.2% |
+| Noise as loud as the voice | 22.4% / 18.1% / 10.5% | 100.0% / 24.4% / 22.2% | 0.0% / 12.9% / 5.3% | 78.5% / 30.8% |
+| Scam call | 15.7% / 6.4% / 5.6% | 56.0% / 15.3% / 7.6% | 0.0% / 1.2% / 4.1% | 26.6% / 10.6% |
+| Hiss | 14.8% / 6.8% / 4.4% | 100.0% / 2.0% / 4.1% | 0.0% / 17.7% / 4.7% | 8.5% / 6.8% |
 <!-- robustness:end -->
 
 The In-the-Wild row covers the 16 speakers held out for this comparison. On all 54 speakers, version 1's
@@ -118,26 +122,39 @@ EER is 23.5%. Confidence intervals and more tables are in the [report](docs/REPO
 
 1,440 real and 1,442 fake clips in Marathi, Tamil, Telugu, Gujarati, Bengali, Hindi and Indian English, from 64 named
 speakers and unnamed Hindi ones. The test part below has 630 real and 632 fake clips, from speakers no version trained on.
+Version 3 did train on other speakers from most of these collections, and version 2 on none of them.
 Sources, licences and known problems are in the [dataset card](docs/DATASET_CARD_INDIAN.md). The audio stays private.
 
 <!-- indian:start (scripts/build_lab_data.py) -->
-| Clips | Real / fake | EER [95%] | AUC | Missed fakes | False alarms | Unsure |
-|---|--:|--:|--:|--:|--:|--:|
-| Everything | 630 / 632 | 28.8% [23.6, 34.0] | 0.782 | 13.9% | 56.0% | 20.5% |
-| Indian languages | 576 / 578 | 27.6% [23.4, 32.3] | 0.791 | 11.1% | 60.1% | 19.8% |
-| Indian English | 54 / 54 | 24.1% | 0.831 | 44.4% | 13.0% | 27.8% |
-| Marathi | 81 / 81 | 25.9% [14.8, 28.4] | 0.863 | 0.0% | 100.0% | 3.7% |
-| Tamil | 108 / 108 | 17.6% [7.9, 30.1] | 0.906 | 0.0% | 51.9% | 23.1% |
-| Telugu | 108 / 108 | 24.1% [17.6, 29.2] | 0.840 | 2.8% | 82.4% | 19.4% |
-| Gujarati | 106 / 108 | 24.3% [13.2, 38.0] | 0.830 | 3.7% | 65.1% | 30.8% |
-| Bengali | 54 / 54 | 16.7% | 0.915 | 0.0% | 72.2% | 21.3% |
-| Hindi | 119 / 119 | 21.8% [16.4, 27.3] | 0.840 | 47.9% | 10.1% | 17.6% |
-| Chatterbox | 630 / 210 | 32.4% [26.6, 39.1] | 0.728 | 19.5% | 56.0% | 22.9% |
-| kNN-VC | 630 / 211 | 25.7% [21.5, 33.2] | 0.812 | 11.4% | 56.0% | 23.7% |
-| OpenVoice V2 | 630 / 211 | 27.0% [21.4, 33.7] | 0.806 | 10.9% | 56.0% | 24.0% |
+| Clips | Version | Real / fake | EER [95%] | AUC | Missed fakes | False alarms | Unsure |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| Everything | v2 | 630 / 632 | 28.8% [23.6, 34.0] | 0.782 | 13.9% | 56.0% | 20.5% |
+| Everything | v3 | 630 / 632 | 10.9% [8.2, 13.8] | 0.949 | 18.8% | 2.7% | 12.3% |
+| Indian languages | v2 | 576 / 578 | 27.6% [23.4, 32.3] | 0.791 | 11.1% | 60.1% | 19.8% |
+| Indian languages | v3 | 576 / 578 | 9.5% [7.3, 12.3] | 0.957 | 15.2% | 3.0% | 12.0% |
+| Indian English | v2 | 54 / 54 | 24.1% | 0.831 | 44.4% | 13.0% | 27.8% |
+| Indian English | v3 | 54 / 54 | 13.0% | 0.959 | 57.4% | 0.0% | 15.7% |
+| Marathi | v2 | 81 / 81 | 25.9% [14.8, 28.4] | 0.863 | 0.0% | 100.0% | 3.7% |
+| Marathi | v3 | 81 / 81 | 3.7% [1.2, 4.9] | 0.992 | 2.5% | 3.7% | 9.3% |
+| Tamil | v2 | 108 / 108 | 17.6% [7.9, 30.1] | 0.906 | 0.0% | 51.9% | 23.1% |
+| Tamil | v3 | 108 / 108 | 3.7% [0.0, 8.3] | 0.978 | 6.5% | 2.8% | 11.1% |
+| Telugu | v2 | 108 / 108 | 24.1% [17.6, 29.2] | 0.840 | 2.8% | 82.4% | 19.4% |
+| Telugu | v3 | 108 / 108 | 6.5% [4.2, 9.3] | 0.983 | 15.7% | 0.9% | 8.8% |
+| Gujarati | v2 | 106 / 108 | 24.3% [13.2, 38.0] | 0.830 | 3.7% | 65.1% | 30.8% |
+| Gujarati | v3 | 106 / 108 | 5.6% [0.5, 9.3] | 0.985 | 9.3% | 3.8% | 12.6% |
+| Bengali | v2 | 54 / 54 | 16.7% | 0.915 | 0.0% | 72.2% | 21.3% |
+| Bengali | v3 | 54 / 54 | 1.9% | 0.999 | 3.7% | 0.0% | 8.3% |
+| Hindi | v2 | 119 / 119 | 21.8% [16.4, 27.3] | 0.840 | 47.9% | 10.1% | 17.6% |
+| Hindi | v3 | 119 / 119 | 24.4% [18.9, 30.3] | 0.831 | 42.0% | 5.0% | 18.5% |
+| Chatterbox | v2 | 630 / 210 | 32.4% [26.6, 39.1] | 0.728 | 19.5% | 56.0% | 22.9% |
+| Chatterbox | v3 | 630 / 210 | 18.7% [13.8, 24.3] | 0.889 | 37.6% | 2.7% | 11.9% |
+| kNN-VC | v2 | 630 / 211 | 25.7% [21.5, 33.2] | 0.812 | 11.4% | 56.0% | 23.7% |
+| kNN-VC | v3 | 630 / 211 | 7.6% [4.1, 11.3] | 0.975 | 12.3% | 2.7% | 10.0% |
+| OpenVoice V2 | v2 | 630 / 211 | 27.0% [21.4, 33.7] | 0.806 | 10.9% | 56.0% | 24.0% |
+| OpenVoice V2 | v3 | 630 / 211 | 4.8% [1.8, 7.8] | 0.984 | 6.6% | 2.7% | 8.7% |
 <!-- indian:end -->
 
-**Is it the language or the recordings?** The OpenSLR recordings are the problem. Real voices called fake, about 60 clips
+**Is it the language or the recordings?** For version 2, the OpenSLR recordings are the problem. Real voices called fake, about 60 clips
 per cell, with 95% intervals:
 
 <!-- recordings:start (scripts/build_lab_data.py) -->
@@ -150,6 +167,18 @@ per cell, with 95% intervals:
 | Bengali | 11.7% [5.8, 22.2] | 5.0% [1.7, 13.7] | 37.0% [25.4, 50.4] | 68.5% [55.3, 79.3] |
 <!-- recordings:end -->
 
+Version 3 accepts both kinds of recording, so it did not just swap one bias for the other:
+
+<!-- recordings-v3:start (scripts/build_lab_data.py) -->
+| Real voices called fake by v3 | FLEURS, as recorded | FLEURS, processed | OpenSLR, as recorded | OpenSLR, processed |
+|---|--:|--:|--:|--:|
+| Marathi | 1.7% [0.3, 8.9] | 1.7% [0.3, 8.9] | 0.0% [0.0, 6.0] | 5.0% [1.7, 13.7] |
+| Tamil | 1.7% [0.3, 8.9] | 1.7% [0.3, 8.9] | 0.0% [0.0, 6.0] | 5.0% [1.7, 13.7] |
+| Telugu | 6.7% [2.6, 15.9] | 5.0% [1.7, 13.7] | 0.0% [0.0, 6.0] | 0.0% [0.0, 6.0] |
+| Gujarati | 0.0% [0.0, 6.0] | 0.0% [0.0, 6.0] | 3.3% [0.9, 11.4] | 8.3% [3.6, 18.1] |
+| Bengali | 3.3% [0.9, 11.4] | 5.0% [1.7, 13.7] | 0.0% [0.0, 6.6] | 0.0% [0.0, 6.6] |
+<!-- recordings-v3:end -->
+
 Each language comes from one collection, so don't read the first table as a ranking of languages. Results after
 phone calls, voice notes and noise are in the [technical report](docs/TECHNICAL_REPORT.md).
 
@@ -159,40 +188,90 @@ Anyone can download the model, so I attacked it the way an expert would: change 
 the verdict flips. "SNR" is how much quieter the change is than the voice: at 40 dB it has 1/10,000 of its energy.
 
 <!-- attack:start (scripts/build_lab_data.py) -->
-| Attack | Direction | Clips | Fooled [95%] | Pushed to unsure | Fooled after MP3 | Fooled after Opus |
-|---|--:|--:|--:|--:|--:|--:|
-| Standard, 60 dB | fake to real | 419 | 81.6% [77.6, 85.0] | 12.9% | 10.5% | 3.3% |
-| Standard, 60 dB | real to fake | 417 | 83.0% [79.1, 86.3] | 8.9% | 0.2% | 2.9% |
-| Standard, 50 dB | fake to real | 419 | 93.1% [90.2, 95.1] | 6.4% | 12.4% | 6.9% |
-| Standard, 50 dB | real to fake | 417 | 98.3% [96.6, 99.2] | 1.4% | 1.2% | 2.9% |
-| Standard, 40 dB | fake to real | 419 | 99.0% [97.6, 99.6] | 1.0% | 13.8% | 13.8% |
-| Standard, 40 dB | real to fake | 417 | 99.3% [97.9, 99.8] | 0.7% | 2.2% | 3.4% |
-| Standard, 30 dB | fake to real | 419 | 100.0% [99.1, 100.0] | 0.0% | 18.4% | 29.1% |
-| Standard, 30 dB | real to fake | 417 | 100.0% [99.1, 100.0] | 0.0% | 4.1% | 5.0% |
-| Stronger (EOT), 60 dB | fake to real | 51 | 76.5% [63.2, 86.0] | 19.6% | 11.8% | 3.9% |
-| Stronger (EOT), 60 dB | real to fake | 48 | 56.2% [42.3, 69.3] | 27.1% | 2.1% | 4.2% |
-| Stronger (EOT), 50 dB | fake to real | 26 | 100.0% [87.1, 100.0] | 0.0% | 34.6% | 26.9% |
-| Stronger (EOT), 50 dB | real to fake | 25 | 96.0% [80.5, 99.3] | 0.0% | 4.0% | 8.0% |
-| Stronger (EOT), 40 dB | fake to real | 26 | 100.0% [87.1, 100.0] | 0.0% | 46.2% | 57.7% |
-| Stronger (EOT), 40 dB | real to fake | 25 | 100.0% [86.7, 100.0] | 0.0% | 48.0% | 36.0% |
-| Stronger (EOT), 30 dB | fake to real | 26 | 100.0% [87.1, 100.0] | 0.0% | 80.8% | 88.5% |
-| Stronger (EOT), 30 dB | real to fake | 25 | 100.0% [86.7, 100.0] | 0.0% | 84.0% | 60.0% |
+| Attack | Version | Direction | Clips | Fooled [95%] | Pushed to unsure | Fooled after MP3 | Fooled after Opus |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| Standard, 60 dB | v2 | fake to real | 419 | 81.6% [77.6, 85.0] | 12.9% | 10.5% | 3.3% |
+| Standard, 60 dB | v3 | fake to real | 413 | 63.4% [58.7, 67.9] | 30.0% | 4.4% | 2.7% |
+| Standard, 60 dB | v2 | real to fake | 417 | 83.0% [79.1, 86.3] | 8.9% | 0.2% | 2.9% |
+| Standard, 60 dB | v3 | real to fake | 450 | 52.2% [47.6, 56.8] | 33.3% | 2.2% | 4.2% |
+| Standard, 50 dB | v2 | fake to real | 419 | 93.1% [90.2, 95.1] | 6.4% | 12.4% | 6.9% |
+| Standard, 50 dB | v3 | fake to real | 413 | 79.2% [75.0, 82.8] | 20.1% | 4.6% | 5.3% |
+| Standard, 50 dB | v2 | real to fake | 417 | 98.3% [96.6, 99.2] | 1.4% | 1.2% | 2.9% |
+| Standard, 50 dB | v3 | real to fake | 450 | 72.4% [68.1, 76.4] | 27.1% | 4.0% | 5.6% |
+| Standard, 40 dB | v2 | fake to real | 419 | 99.0% [97.6, 99.6] | 1.0% | 13.8% | 13.8% |
+| Standard, 40 dB | v3 | fake to real | 413 | 93.9% [91.2, 95.9] | 6.1% | 6.3% | 9.0% |
+| Standard, 40 dB | v2 | real to fake | 417 | 99.3% [97.9, 99.8] | 0.7% | 2.2% | 3.4% |
+| Standard, 40 dB | v3 | real to fake | 450 | 90.2% [87.1, 92.6] | 9.8% | 4.4% | 8.4% |
+| Standard, 30 dB | v2 | fake to real | 419 | 100.0% [99.1, 100.0] | 0.0% | 18.4% | 29.1% |
+| Standard, 30 dB | v3 | fake to real | 413 | 99.5% [98.3, 99.9] | 0.5% | 10.9% | 15.7% |
+| Standard, 30 dB | v2 | real to fake | 417 | 100.0% [99.1, 100.0] | 0.0% | 4.1% | 5.0% |
+| Standard, 30 dB | v3 | real to fake | 450 | 95.8% [93.5, 97.3] | 4.2% | 9.6% | 10.2% |
+| Stronger (EOT), 60 dB | v2 | fake to real | 26 | 76.9% [57.9, 89.0] | 15.4% | 15.4% | 3.8% |
+| Stronger (EOT), 60 dB | v3 | fake to real | 26 | 42.3% [25.5, 61.1] | 50.0% | 11.5% | 0.0% |
+| Stronger (EOT), 60 dB | v2 | real to fake | 30 | 53.3% [36.1, 69.8] | 26.7% | 0.0% | 3.3% |
+| Stronger (EOT), 60 dB | v3 | real to fake | 31 | 25.8% [13.7, 43.2] | 48.4% | 6.5% | 12.9% |
+| Stronger (EOT), 50 dB | v2 | fake to real | 26 | 96.2% [81.1, 99.3] | 3.8% | 34.6% | 23.1% |
+| Stronger (EOT), 50 dB | v3 | fake to real | 26 | 69.2% [50.0, 83.5] | 30.8% | 15.4% | 3.8% |
+| Stronger (EOT), 50 dB | v2 | real to fake | 30 | 93.3% [78.7, 98.2] | 3.3% | 13.3% | 10.0% |
+| Stronger (EOT), 50 dB | v3 | real to fake | 31 | 51.6% [34.8, 68.0] | 48.4% | 9.7% | 19.4% |
+| Stronger (EOT), 40 dB | v2 | fake to real | 26 | 96.2% [81.1, 99.3] | 3.8% | 57.7% | 57.7% |
+| Stronger (EOT), 40 dB | v3 | fake to real | 26 | 92.3% [75.9, 97.9] | 7.7% | 30.8% | 30.8% |
+| Stronger (EOT), 40 dB | v2 | real to fake | 30 | 100.0% [88.6, 100.0] | 0.0% | 43.3% | 33.3% |
+| Stronger (EOT), 40 dB | v3 | real to fake | 31 | 77.4% [60.2, 88.6] | 22.6% | 38.7% | 22.6% |
+| Stronger (EOT), 30 dB | v2 | fake to real | 26 | 100.0% [87.1, 100.0] | 0.0% | 80.8% | 84.6% |
+| Stronger (EOT), 30 dB | v3 | fake to real | 26 | 96.2% [81.1, 99.3] | 3.8% | 50.0% | 61.5% |
+| Stronger (EOT), 30 dB | v2 | real to fake | 30 | 100.0% [88.6, 100.0] | 0.0% | 73.3% | 60.0% |
+| Stronger (EOT), 30 dB | v3 | real to fake | 31 | 93.5% [79.3, 98.2] | 6.5% | 64.5% | 64.5% |
 <!-- attack:end -->
 
 - **Without protection, version 2 falls to almost every attack,** in both directions.
+- **Version 3 practised on attacks, and it helps only a little.** At 60 dB, 52 to 63% of the verdicts flip instead of 82 to 83%. At
+  40 dB it is still 90 to 94%.
 - **Compression only looks like protection.** After MP3 or Opus the standard attack mostly fails. An attack made for them
-  still flips 36 to 58% of the verdicts at 40 dB, and 60 to 88% at 30 dB. MP3 alone, with no attack, already lets 8% of
-  the fakes through.
+  still flips 33 to 58% of version 2's verdicts at 40 dB, and 23 to 39% of version 3's. MP3 alone, with no attack, already
+  lets 8% of the fakes through version 2 (3% for version 3).
 - **Sample size:** the standard attack ran on 500 fake and 500 real clips, and "Clips" counts those with a correct, firm verdict
-  before. The stronger one is slow. Its 60 dB row is from the same run, which then ran out of time, so its louder rows come from
-  an earlier test with only about 25 clips each.
+  before. The stronger one is slow, so it ran on about 30 of each, and its ranges are wide.
 - Whether people can hear the changes was not tested.
 
-## Version 3: in training
+## Version 3: an experiment, not released
 
-Version 3 adds the Indian training speakers and practises on attacked clips. It is training
-on Kaggle, so it has no results yet. It replaces version 2 only if it is better on Indian voices **and** against
-attacks, and at most 0.5 EER points worse elsewhere. That rule was fixed before training (`eval/gate.py`).
+Version 3 continues from version 2, adds the Indian training speakers and practises on attacked clips. It could replace
+version 2 only by passing a rule fixed before training (`eval/gate.py`). The attack rows are averages over the four loudness levels.
+
+<!-- gate:start (scripts/build_lab_data.py) -->
+| Check | v2 | v3 | Passed? |
+|---|--:|--:|--:|
+| EER on Indian Voices: lower | 28.8% | 10.9% | yes |
+| EER on ASVspoof 2019: at most 0.5 points higher | 3.0% | 1.4% | yes |
+| EER on In-the-Wild: at most 0.5 points higher | 4.9% | 5.9% | **no** |
+| EER on my 2026 fakes: at most 0.5 points higher | 5.6% | 4.4% | yes |
+| Standard attack, fake to real: works less often | 93.4% | 84.0% | yes |
+| Standard attack, real to fake: works less often | 95.1% | 77.7% | yes |
+| Stronger attack, fake to real: works less often | 92.3% | 75.0% | yes |
+| Stronger attack, real to fake: works less often | 86.7% | 62.1% | yes |
+<!-- gate:end -->
+
+On In-the-Wild it is 1.0 points worse [0.5, 1.5], twice what the rule allows. I did not change the rule afterwards, so version 2
+stays live.
+
+**Did it learn Indian voices, or these recordings?** Mostly the recordings:
+
+<!-- sources:start (scripts/build_lab_data.py) -->
+| Recordings from | In v3's training? | Fakes | Real / fake | EER v2 | EER v3 | Missed v2 | Missed v3 | False alarms v2 | False alarms v3 |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| OpenSLR (five languages) | other speakers | all | 457 / 459 | 24.2% | 5.5% | 1.5% | 8.3% | 73.1% | 2.4% |
+| OpenSLR (five languages) | other speakers | Chatterbox only | 457 / 153 | 26.9% | 9.3% | 0.7% | 21.6% | 73.1% | 2.4% |
+| CMU ARCTIC (Indian English) | other speakers | all | 54 / 54 | 24.1% | 13.0% | 44.4% | 57.4% | 13.0% | 0.0% |
+| CMU ARCTIC (Indian English) | other speakers | Chatterbox only | 54 / 18 | 23.1% | 17.6% | 44.4% | 66.7% | 13.0% | 0.0% |
+| FLEURS (Hindi) | **never** | all | 119 / 119 | 21.8% | 24.4% | 47.9% | 42.0% | 10.1% | 5.0% |
+| FLEURS (Hindi) | **never** | Chatterbox only | 119 / 39 | 38.6% | 41.5% | 82.1% | 87.2% | 10.1% | 5.0% |
+<!-- sources:end -->
+
+- **Where it had trained on other speakers from the same collection,** the EER falls. **On Hindi from FLEURS, which it never saw,
+  it does not.**
+- **It misses more Chatterbox clones on the Indian set:** 38% instead of 20%. No version trained on that tool.
+- **It misses 57% of the Indian English fakes.** That test has only two speakers, so take it as a warning, not a measurement.
 
 ## How it works
 
@@ -250,7 +329,7 @@ python -m pytest
 - **It is not proof.** Never use a result as the only evidence that a recording is real or fake.
 - **It ages.** New cloning tools appear all the time. Like antivirus software, it has to be retrained.
 - **Not robust to attacks.** Someone with the model can change a clip so that the verdict flips.
-- **Unreliable on some recordings,** such as the OpenSLR ones, where it calls most real voices fake.
+- **Unreliable on some recordings,** such as the OpenSLR ones, where the live version 2 calls most real voices fake.
 - **Benchmark shortcuts.** ASVspoof 2019 LA is known to have cues unrelated to synthesis, such
   as differing silence lengths. A low in-domain EER is weak evidence by itself.
 - **MP3 traces in generated fakes.** LibriSpeech was made from MP3 files and the clones were not. To

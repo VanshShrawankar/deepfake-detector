@@ -87,7 +87,9 @@ training as a fairer check.
   languages from another collection mostly pass.
 - **It can be fooled on purpose.** Someone with this file can add a computed change with 1/10,000 of the voice's energy
   (40 dB) and flip nearly every correct verdict, in both directions (419 fake and 417 real clips). An attack made for
-  compression still flips 36 to 58% after MP3 or Opus (26 and 25 clips).
+  compression still flips 33 to 58% after MP3 or Opus (26 and 30 clips).
+- **There is a version 3, and it was not released.** It is better on Indian voices and slightly harder to attack, but one
+  point worse on In-the-Wild, which broke a rule fixed before training. See the technical report.
 - **Children's voices and singing** are untested.
 - **Benchmark shortcuts.** ASVspoof 2019 is known to have cues unrelated to synthesis, such as the
   length of silences.

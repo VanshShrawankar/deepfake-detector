@@ -15,7 +15,7 @@ instead of 48.1% on the 2026 clones, including 3.3% on a cloning tool it never t
 clean telephone sound, and a test on a truly new source is still missing. The detector runs entirely in the visitor's browser.
 
 <!-- status:start (scripts/update_docs.py) -->
-> **Status:** version 2 is trained and live. Both versions were tested on exactly the same clips.
+> **Status:** version 2 is live. Version 3 is trained and tested, but it failed one check of the release rule, so it stays an experiment. All versions were tested on exactly the same clips.
 <!-- status:end -->
 
 ## 1. Introduction
@@ -126,7 +126,10 @@ misses 61.7% of the clones and calls 31.9% of the real voices fake. The tools di
 **Within ASVspoof,** one attack stands out: A10 has a 9.8% EER, and 59% of its clips are missed at the fixed
 cutoff. It is a neural text-to-speech system that uses a WaveRNN vocoder. No other attack is above 4% EER.
 
-## 6. Version 1 and version 2
+## 6. Versions 1, 2 and 3
+
+Version 2 is the live one. Version 3 adds Indian voices and practice on attacked clips. It was not released, because it got
+one point worse on In-the-Wild. The [technical report](TECHNICAL_REPORT.md) explains it. The text below compares versions 1 and 2.
 
 <!-- summary:start (scripts/update_docs.py) -->
 - **ASVspoof 2019:** EER 3.2% to 3.0% (too small a change to rule out luck); version 2 is unsure about 6.0% of clips.
@@ -135,11 +138,11 @@ cutoff. It is a neural text-to-speech system that uses a WaveRNN vocoder. No oth
 <!-- summary:end -->
 
 <!-- tests:start (scripts/update_docs.py) -->
-| Test | EER v1 | EER v2 | Missed fakes v1 | Missed fakes v2 | False alarms v1 | False alarms v2 | Unsure v2 |
-|---|--:|--:|--:|--:|--:|--:|--:|
-| ASVspoof 2019 | 3.2% | 3.0% | 11.7% | 6.3% | 0.2% | 1.0% | 6.0% |
-| In-the-Wild | 20.8% | 4.9% | 4.2% | 7.4% | 56.2% | 1.6% | 5.3% |
-| My 2026 fakes | 48.1% | 5.6% | 61.7% | 6.7% | 31.9% | 5.0% | 8.3% |
+| Test | EER: v1 / v2 / v3 | Missed fakes: v1 / v2 / v3 | False alarms: v1 / v2 / v3 | Unsure: v2 / v3 |
+|---|--:|--:|--:|--:|
+| ASVspoof 2019 | 3.2% / 3.0% / 1.4% | 11.7% / 6.3% / 5.7% | 0.2% / 1.0% / 0.5% | 6.0% / 6.6% |
+| In-the-Wild | 20.8% / 4.9% / 5.9% | 4.2% / 7.4% / 6.9% | 56.2% / 1.6% / 3.3% | 5.3% / 11.0% |
+| My 2026 fakes | 48.1% / 5.6% / 4.4% | 61.7% / 6.7% / 2.8% | 31.9% / 5.0% / 6.4% | 8.3% / 7.9% |
 <!-- tests:end -->
 
 In-the-Wild here covers only the 16 held-out speakers, so version 1's numbers differ from section 5.
@@ -147,33 +150,33 @@ In-the-Wild here covers only the 16 held-out speakers, so version 1's numbers di
 **One cloning tool at a time.** Each tool's 120 clones are compared with the same 360 real clips.
 
 <!-- tools:start (scripts/update_docs.py) -->
-| Cloning tool | Clones | EER v1 | EER v2 [95% interval] | Missed v1 | Missed v2 | Unsure v2 |
-|---|--:|--:|--:|--:|--:|--:|
-| Chatterbox (**never trained on**) | 120 | 50.8% | 3.3% [1.7, 5.8] | 73.3% | 2.5% | 7.5% |
-| F5-TTS | 120 | 25.0% | 2.6% [1.5, 5.3] | 18.3% | 2.5% | 3.3% |
-| Qwen3-TTS | 120 | 59.2% | 8.3% [5.8, 11.7] | 93.3% | 15.0% | 16.7% |
+| Cloning tool | Clones | EER: v1 / v2 / v3 | Missed: v1 / v2 / v3 | Unsure: v2 / v3 |
+|---|--:|--:|--:|--:|
+| Chatterbox (**never trained on**) | 120 | 50.8% / 3.3% / 3.3% | 73.3% / 2.5% / 0.8% | 7.5% / 3.3% |
+| F5-TTS | 120 | 25.0% / 2.6% / 2.4% | 18.3% / 2.5% / 0.8% | 3.3% / 1.7% |
+| Qwen3-TTS | 120 | 59.2% / 8.3% / 6.7% | 93.3% / 15.0% / 6.7% | 16.7% / 10.0% |
 <!-- tools:end -->
 
 Chatterbox is the fairest row, because none of its clones were used for training or for the cutoff. Qwen3-TTS
 stays the hardest, although version 2 trained on it.
 
-**Damaged audio.** "Hiss" is white noise, the one kind of damage that version 2 never practised on.
+**Damaged audio.** "Hiss" is white noise, the one kind of damage that no version practised on.
 
 <!-- robustness:start (scripts/update_docs.py) -->
-| Test | EER v1 | EER v2 | Missed fakes v1 | Missed fakes v2 | False alarms v1 | False alarms v2 | Unsure v2 |
-|---|--:|--:|--:|--:|--:|--:|--:|
-| Undamaged | 3.2% | 2.8% | 12.4% | 6.4% | 0.0% | 1.1% | 5.8% |
-| Phone-quality sound | 3.0% | 4.3% | 3.2% | 10.2% | 2.8% | 0.7% | 12.4% |
-| Landline call | 4.2% | 5.3% | 2.3% | 10.4% | 7.7% | 1.3% | 12.4% |
-| 2G mobile call | 10.3% | 6.1% | 0.5% | 7.8% | 60.7% | 3.9% | 11.5% |
-| Internet call | 7.7% | 5.1% | 0.5% | 7.9% | 33.1% | 2.4% | 10.9% |
-| Low-quality MP3 | 14.2% | 7.4% | 2.4% | 14.4% | 59.5% | 3.4% | 23.4% |
-| Light noise | 7.8% | 3.8% | 65.3% | 5.3% | 0.0% | 2.3% | 7.2% |
-| Clear noise | 14.4% | 4.9% | 96.7% | 8.1% | 0.0% | 2.6% | 16.2% |
-| Loud noise | 17.2% | 7.6% | 100.0% | 11.8% | 0.0% | 5.3% | 36.0% |
-| Noise as loud as the voice | 22.4% | 18.1% | 100.0% | 24.4% | 0.0% | 12.9% | 78.5% |
-| Scam call | 15.7% | 6.4% | 56.0% | 15.3% | 0.0% | 1.2% | 26.6% |
-| Hiss | 14.8% | 6.8% | 100.0% | 2.0% | 0.0% | 17.7% | 8.5% |
+| Test | EER: v1 / v2 / v3 | Missed fakes: v1 / v2 / v3 | False alarms: v1 / v2 / v3 | Unsure: v2 / v3 |
+|---|--:|--:|--:|--:|
+| Undamaged | 3.2% / 2.8% / 1.3% | 12.4% / 6.4% / 6.0% | 0.0% / 1.1% / 0.6% | 5.8% / 6.7% |
+| Phone-quality sound | 3.0% / 4.3% / 2.8% | 3.2% / 10.2% / 6.9% | 2.8% / 0.7% / 0.8% | 12.4% / 3.5% |
+| Landline call | 4.2% / 5.3% / 3.2% | 2.3% / 10.4% / 6.1% | 7.7% / 1.3% / 1.6% | 12.4% / 3.8% |
+| 2G mobile call | 10.3% / 6.1% / 5.4% | 0.5% / 7.8% / 3.6% | 60.7% / 3.9% / 7.2% | 11.5% / 3.3% |
+| Internet call | 7.7% / 5.1% / 5.0% | 0.5% / 7.9% / 4.9% | 33.1% / 2.4% / 5.1% | 10.9% / 4.0% |
+| Low-quality MP3 | 14.2% / 7.4% / 5.3% | 2.4% / 14.4% / 5.7% | 59.5% / 3.4% / 5.2% | 23.4% / 7.2% |
+| Light noise | 7.8% / 3.8% / 2.6% | 65.3% / 5.3% / 4.3% | 0.0% / 2.3% / 1.2% | 7.2% / 12.9% |
+| Clear noise | 14.4% / 4.9% / 4.0% | 96.7% / 8.1% / 8.9% | 0.0% / 2.6% / 1.4% | 16.2% / 13.6% |
+| Loud noise | 17.2% / 7.6% / 5.5% | 100.0% / 11.8% / 14.4% | 0.0% / 5.3% / 1.7% | 36.0% / 19.2% |
+| Noise as loud as the voice | 22.4% / 18.1% / 10.5% | 100.0% / 24.4% / 22.2% | 0.0% / 12.9% / 5.3% | 78.5% / 30.8% |
+| Scam call | 15.7% / 6.4% / 5.6% | 56.0% / 15.3% / 7.6% | 0.0% / 1.2% / 4.1% | 26.6% / 10.6% |
+| Hiss | 14.8% / 6.8% / 4.4% | 100.0% / 2.0% / 4.1% | 0.0% / 17.7% / 4.7% | 8.5% / 6.8% |
 <!-- robustness:end -->
 
 **Within ASVspoof the picture is mixed.** The overall EER barely moves, and that hides changes in both directions.
@@ -211,7 +214,8 @@ the training, not from the cutoff.
 **What version 2 does and doesn't show.** Training on damage clearly helps with damage, and even with hiss, which it
 never practised on. The Chatterbox result suggests that it learned something about modern cloning in general, but
 those clones share their speakers' source and their processing with the training clips. A fair test of real-world
-use would need a new collection that neither version has seen.
+use would need a new collection that neither version has seen. The Indian Voices set was such a
+collection, and version 2 did badly on it ([technical report](TECHNICAL_REPORT.md)).
 
 ## 8. Running in the browser
 
