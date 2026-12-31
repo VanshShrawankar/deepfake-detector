@@ -285,7 +285,8 @@ clips each those ranges overlap. This is a more expensive attack, not a safe det
 
 ## 8. Ethics
 
-Only speakers of public research datasets were cloned. The clones are private, and none of them are on the website.
+Only speakers of public research datasets were cloned. The Indian clones are private, and none of them are on
+the website. Its samples are a few LibriSpeech clones, labelled as fakes.
 Publishing an attack on one's own detector helps attackers a little, but the method is standard, and users are better
 off knowing that a verdict can be manipulated. The site says that a result is not proof in either direction.
 
