@@ -109,8 +109,12 @@ def build_adversarial(cfg: dict) -> AdversarialTraining | None:
 
 def adaptive_pgd(model: torch.nn.Module, waves: torch.Tensor, labels: torch.Tensor, snr_db, steps: int,
                  transforms: list[WaveTransform], check_every: int = 5,
-                 stop_gain: torch.Tensor | None = None, step_factor: float = 2.5) -> torch.Tensor:
-    """A cheaper EOT attack for large tests: each step follows the gradient through one transform, in turn.
+                 stop_gain: torch.Tensor | None = None, step_factor: float = 2.5,
+                 momentum: float = 0.75) -> torch.Tensor:
+    """A cheaper EOT attack for large tests: each step takes the gradient through one transform, in turn.
+
+    ``momentum`` keeps a running sum of the last few gradients (each scaled to length 1), so the direction
+    still averages over the transforms, as the full attack's does. Without it the attack was much weaker.
 
     Every ``check_every`` steps, and at the end, all transforms score the clips: the best step per clip is kept
     (by the average), and a clip whose score reaches ``stop_gain`` through every transform is left alone from
@@ -123,6 +127,7 @@ def adaptive_pgd(model: torch.nn.Module, waves: torch.Tensor, labels: torch.Tens
     change = torch.zeros_like(waves)
     best, best_gain = waves.clone(), torch.full_like(direction, -torch.inf)
     active = torch.ones(len(waves), dtype=torch.bool, device=waves.device)
+    heading = torch.zeros_like(waves)
     step_size = step_factor * limit / max(1, steps)
     for step in range(steps + 1):
         rows = active.nonzero()[:, 0]
@@ -143,5 +148,6 @@ def adaptive_pgd(model: torch.nn.Module, waves: torch.Tensor, labels: torch.Tens
         with torch.enable_grad():
             part = direction[rows] * logits_to_score(model(transforms[step % len(transforms)](current)))
             grad = torch.autograd.grad(part.sum(), current)[0]
-        change[rows] = (current.detach() - waves[rows]) + step_size[rows] * grad / _norm(grad)
+        heading[rows] = momentum * heading[rows] + grad / _norm(grad)
+        change[rows] = (current.detach() - waves[rows]) + step_size[rows] * heading[rows] / _norm(heading[rows])
     return best

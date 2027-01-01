@@ -29,6 +29,7 @@ VENV = "pip install -q uv && uv venv -q --python 3.11 /tmp/env && uv pip install
 SPEAK = ("env -u PYTHONPATH MPLBACKEND=Agg /tmp/env/bin/python fakes/clone_indian_tts.py --model {} --work /tmp/work "
          "--max-hours {{hours}} ; mkdir -p /kaggle/working/work/fake && cp -r /tmp/work/fake/{} /kaggle/working/work/fake/")
 RUNS = ["{user}/trainv2", "{user}/train-deepfake-v3"]
+ATTACK_DATA = ["awsaf49/asvpoof-2019-dataset", "abdallamohamed312/in-the-wild-audio-deepfake", "{user}/generated-fakes"]
 LINK = "python -m scripts.kaggle_inputs link"
 # The same data, clips and seed for both versions.
 DATA = ("--set data.datasets.generated_fakes.split_file=runs/main_wav2vec2_v2/splits/generated_fakes.csv "
@@ -63,17 +64,21 @@ JOBS = {
         "for c in json.loads((w / 'plan.json').read_text())['real']:\n"
         "    (o / c['path']).parent.mkdir(parents=True, exist_ok=True); shutil.copy(w / c['path'], o / c['path'])\nX",
         "cp -r /tmp/work/fake /kaggle/working/work/"]},
-    "attack": {"gpu": True, "hours": 3.0, "quick_hours": 0.5, "kernels": RUNS,
-               "data": ["awsaf49/asvpoof-2019-dataset", "abdallamohamed312/in-the-wild-audio-deepfake",
-                        "{user}/generated-fakes", "{user}/indian-voices"],
-               "commands": [LINK, ["ATTACK 0 v2", "ATTACK 1 v3"]]},
+    "attack": {"gpu": True, "hours": 3.0, "quick_hours": 0.5, "kernels": [*RUNS, "{user}/make-indian-voices"],
+               "data": ATTACK_DATA, "commands": [LINK, ["ATTACK 0 v2", "ATTACK 1 v3"]]},
+    # On a free CPU: is the fast attack as strong as the full one on the same clips?
+    "attack-check": {"hours": 3, "kernels": [*RUNS, "{user}/make-indian-voices"], "data": ATTACK_DATA, "commands": [
+        LINK, *[f"python -m eval.attack --run runs/main_wav2vec2_v2 --method eot {extra} --per-class 12 --snr 50 "
+                f"--out /kaggle/working/check/{name} {DATA} device=cpu"
+                for name, extra in (("full_20", "--eot-steps 20"), ("fast_20", "--fast --eot-steps 20"),
+                                    ("fast_30", "--fast --eot-steps 30"))]]},
     **{f"outside-{v}": {"hours": 8, "kernels": RUNS, "commands": [
         LINK, "python -m eval.outside download --out /tmp/outside {only}",
         f"python -m eval.outside score --run runs/main_wav2vec2_{v} --data /tmp/outside "
         f"--out /kaggle/working/outside/{v} {{only}} --set device=cpu data.num_workers=3"]} for v in ("v2", "v3")},
     # Packs the clips of the three jobs above into the set, then scores both versions on it and on the first set.
-    "indian": {"hours": 4, "kernels": ["{user}/job-voices{q}", "{user}/job-xtts{q}", "{user}/job-chatterbox{q}", *RUNS],
-               "data": ["{user}/indian-voices"], "commands": [
+    "indian": {"hours": 4, "kernels": ["{user}/job-voices{q}", "{user}/job-xtts{q}", "{user}/job-chatterbox{q}", *RUNS,
+                                     "{user}/make-indian-voices"], "commands": [
         "mkdir -p /tmp/work && for d in $(find /kaggle/input -maxdepth 6 -type d -name work); do cp -rsf $d/. /tmp/work/; done",
         "python -m fakes.indian_more package --work /tmp/work --out /kaggle/working/indian_more",
         LINK, "mkdir -p /tmp/sets && ln -s /kaggle/working/indian_more /tmp/sets/indian_more && "

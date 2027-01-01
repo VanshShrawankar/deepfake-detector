@@ -59,15 +59,17 @@ class BalancedLoss:
     its share of the total weight, so a tiny one does not dominate.
     """
 
-    def __init__(self, items: list[Utterance], enabled: bool = True):
+    def __init__(self, items: list[Utterance], enabled: bool = True, dataset_weights: dict | None = None):
+        """``dataset_weights`` (from ``train.dataset_weights``) multiplies a dataset's share, e.g. 2.0."""
         self.weights: dict[tuple[str, int], float] = {}
+        extra = dataset_weights or {}
         for name, n in describe_items(items).items():
             total, both = n["real"] + n["fake"], n["real"] and n["fake"]
             if enabled and not both:
                 get_logger().warning("%s has only %s training clips, so it can't be balanced", name,
                                      "real" if n["real"] else "fake")
             for label, count in ((REAL, n["real"]), (FAKE, n["fake"])):
-                self.weights[name, label] = total / (2 * count) if enabled and both else 1.0
+                self.weights[name, label] = (total / (2 * count) if enabled and both else 1.0) * extra.get(name, 1.0)
 
     def __call__(self, logits, labels, metadata):
         weights = torch.tensor([self.weights[m["dataset"], y] for m, y
@@ -243,7 +245,9 @@ def train(cfg: dict, resume: bool = False, overwrite: bool = False) -> Path:
         log.info("  adversarial training: %.0f%% of batches, %d steps, %s dB", 100 * adversarial.share,
                  adversarial.steps, adversarial.snr_db)
 
-    criterion = BalancedLoss(train_items, tcfg["class_weighted_loss"])
+    criterion = BalancedLoss(train_items, tcfg["class_weighted_loss"], tcfg.get("dataset_weights"))
+    if tcfg.get("dataset_weights"):
+        log.info("  extra weight for: %s", tcfg["dataset_weights"])
     optimizer = build_optimizer(model, cfg)
 
     if saved:

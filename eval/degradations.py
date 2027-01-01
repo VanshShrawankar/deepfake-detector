@@ -105,7 +105,75 @@ class Chain:
         return wave
 
 
-TYPES = {"resample": Resample, "noise": Noise, "codec": Codec}
+@dataclass(frozen=True)
+class Reverb:
+    """Room echo: a recorded room impulse response from ``folder`` if given, else a made-up one.
+
+    A made-up response is decaying noise with reverberation time ``rt60`` seconds. ``wet`` is how much of the
+    echo is mixed in (1 = all of it, as in the room).
+    """
+    rt60: float = 0.4
+    wet: float = 1.0
+    folder: str = ""
+
+    def __call__(self, wave, sample_rate, rng):
+        response = _room(self.folder, sample_rate, rng) if self.folder else None
+        if response is None:
+            t = np.arange(int(self.rt60 * sample_rate)) / sample_rate
+            response = rng.standard_normal(len(t)) * np.exp(-6.9 * t / self.rt60)
+            response[0] = 1.0
+        response = response / np.sqrt(np.sum(response ** 2))
+        n = len(wave) + len(response) - 1
+        echo = np.fft.irfft(np.fft.rfft(wave, n) * np.fft.rfft(response, n), n)[:len(wave)]
+        start = int(np.argmax(np.abs(response)))  # keep the speech where it was
+        echo = np.roll(echo, -start) if start else echo
+        mixed = (1 - self.wet) * wave + self.wet * echo
+        level = np.sqrt(np.mean(wave ** 2) / max(np.mean(mixed ** 2), 1e-12))
+        return (mixed * level).astype(np.float32)
+
+
+_ROOMS: dict[str, list] = {}
+
+
+def _room(folder: str, sample_rate: int, rng):
+    """A random recorded impulse response, resampled. None if the folder holds none."""
+    if folder not in _ROOMS:
+        from pathlib import Path
+        _ROOMS[folder] = sorted(Path(folder).rglob("*.wav")) if Path(folder).exists() else []
+    if not _ROOMS[folder]:
+        return None
+    import soundfile as sf
+    data, rate = sf.read(_ROOMS[folder][rng.integers(len(_ROOMS[folder]))], dtype="float32", always_2d=True)
+    return resample(data[:, 0], rate, sample_rate)[:sample_rate]  # at most a second
+
+
+@dataclass(frozen=True)
+class Equalise:
+    """A different microphone or speaker: a smooth random tilt and bumps of up to ``db`` dB."""
+    db: float = 6.0
+
+    def __call__(self, wave, sample_rate, rng):
+        spectrum = np.fft.rfft(wave)
+        where = np.linspace(0, 1, len(spectrum))
+        curve = rng.uniform(-1, 1) * self.db * (where - 0.5)
+        for _ in range(3):
+            centre, width = rng.uniform(0.02, 0.9), rng.uniform(0.02, 0.2)
+            curve += rng.uniform(-1, 1) * self.db * np.exp(-0.5 * ((where - centre) / width) ** 2)
+        shaped = np.fft.irfft(spectrum * 10 ** (curve / 20), len(wave))
+        level = np.sqrt(np.mean(wave ** 2) / max(np.mean(shaped ** 2), 1e-12))
+        return (shaped * level).astype(np.float32)
+
+
+@dataclass(frozen=True)
+class Gain:
+    """Louder or quieter by ``db``. Too loud clips at 1, as a cheap recorder would."""
+    db: float = 0.0
+
+    def __call__(self, wave, sample_rate, rng):
+        return np.clip(wave * 10 ** (self.db / 20), -1, 1).astype(np.float32)
+
+
+TYPES = {"resample": Resample, "noise": Noise, "codec": Codec, "reverb": Reverb, "eq": Equalise, "gain": Gain}
 
 
 def build_degradation(steps: list[dict]) -> Chain:
