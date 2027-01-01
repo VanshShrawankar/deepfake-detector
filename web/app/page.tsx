@@ -10,6 +10,8 @@ import { AllNumbers, RobustnessExplorer, TestSets } from "@/components/results-c
 import { Section } from "@/components/section";
 import { Caveats, CloningTools } from "@/components/tools-and-caveats";
 import { BySource, ReleaseRule } from "@/components/version-three";
+import { AttackTable, DefenceCost, IndianBreakdown, OutsideBenchmarks } from "@/components/weak-spots";
+import { hasWeakSpots } from "@/lib/weakspots";
 import { v2Done } from "@/lib/results";
 import { site } from "@/lib/site";
 
@@ -197,6 +199,43 @@ export default function Home() {
           <BySource />
         </Reveal>
       </Section>
+
+      {hasWeakSpots && (
+        <Section
+          id="weak-spots"
+          title="Weak spots, tested again"
+          intro="Bigger tests for the four weak spots above: more speakers, data no version has seen, text-to-speech fakes, and a larger attack. Version 2 is live; version 3 is the experiment."
+        >
+          <Reveal>
+            <h3 className="text-heading font-bold">Tests no version has seen</h3>
+            <p className="mt-3 mb-8 max-w-3xl text-muted">
+              Public sets from other people, fixed before any version was scored. Nothing here was used for training or
+              for choosing a cutoff.
+            </p>
+            <OutsideBenchmarks />
+          </Reveal>
+          <Reveal className="mt-20 md:mt-24">
+            <h3 className="text-heading font-bold">Indian voices, with more speakers and text-to-speech fakes</h3>
+            <p className="mt-3 mb-8 max-w-3xl text-muted">
+              The first Indian set had two Indian English speakers and mostly voice-conversion fakes. The second adds
+              dozens of Indian English speakers and fakes read out by text-to-speech tools. FLEURS is held out
+              completely, to see if a version handles recordings it has never heard.
+            </p>
+            <IndianBreakdown />
+          </Reveal>
+          <Reveal className="mt-20 md:mt-24">
+            <h3 className="text-heading font-bold">Attacks: reduced, not solved</h3>
+            <p className="mt-3 mb-8 max-w-3xl text-muted">
+              An adaptive attack that plans for MP3, Opus and noise, on 500 real and 500 fake clips, and the same
+              clips sent on through phone channels. Below it, what a random input defence costs on clean audio.
+            </p>
+            <AttackTable />
+            <div className="mt-8">
+              <DefenceCost />
+            </div>
+          </Reveal>
+        </Section>
+      )}
 
       <Section
         id="findings"

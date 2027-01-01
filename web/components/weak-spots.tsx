@@ -1,0 +1,260 @@
+"use client";
+
+import { useState } from "react";
+import { count, percent } from "@/lib/results";
+import {
+  attack,
+  indian,
+  type Numbers,
+  outside,
+  WEAK_VERSIONS,
+  weak,
+} from "@/lib/weakspots";
+import { RateBar } from "./rate-bar";
+
+const METRICS = [
+  { key: "eer", title: "Error rate (EER)", max: 0.5 },
+  { key: "missedFakes", title: "Fakes missed", max: 1 },
+  { key: "falseAlarms", title: "Real voices called fake", max: 1 },
+] as const;
+type Metric = (typeof METRICS)[number]["key"];
+
+const rangeOf = (n: Numbers | undefined, key: Metric): [number, number] | null => {
+  const [low, high] = key === "eer" ? [n?.eerLow, n?.eerHigh] : [n?.[`${key}Low`], n?.[`${key}High`]];
+  return low != null && high != null ? [low, high] : null;
+};
+
+function Bars({ rows, metric }: { rows: (Numbers | undefined)[]; metric: (typeof METRICS)[number] }) {
+  return (
+    <div className="mt-2 space-y-2">
+      {WEAK_VERSIONS.map((v, i) => (
+        <RateBar key={v} version={v} value={rows[i]?.[metric.key] ?? null} max={metric.max} range={rangeOf(rows[i], metric.key)} />
+      ))}
+    </div>
+  );
+}
+
+function MetricPicker({ value, onChange, name }: { value: Metric; onChange: (m: Metric) => void; name: string }) {
+  return (
+    <fieldset className="flex flex-wrap gap-2">
+      <legend className="sr-only">What to show</legend>
+      {METRICS.map((m) => (
+        <label key={m.key} className="chip">
+          <input type="radio" name={name} className="sr-only" checked={m.key === value} onChange={() => onChange(m.key)} />
+          {m.title}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+const counts = (n: Numbers | undefined) =>
+  n ? `${count(n.speakers)} speakers, ${count(n.real)} real, ${count(n.fake)} fake` : "";
+
+/** Test sets that no version ever trained on or chose a cutoff with. */
+export function OutsideBenchmarks() {
+  const [key, setKey] = useState<Metric>("eer");
+  const metric = METRICS.find((m) => m.key === key)!;
+  const parts = [
+    { benchmark: "mlaad_tiny_en", part: "all", title: "MLAAD, English: 64 text-to-speech tools", note: "The benchmark in the release rule." },
+    { benchmark: "mlaad_tiny_en", part: "tools no version trained on", title: "MLAAD, English: only tools no version trained on", note: "" },
+    { benchmark: "mlaad_tiny_de", part: "all", title: "MLAAD, German", note: "A language no version trained on." },
+    { benchmark: "commercial_tts", part: "all", title: "Commercial voices", note: "ElevenLabs, Amazon Polly and four more." },
+  ].filter((p) => outside(p.benchmark, p.part, "v2"));
+  const lecturers = WEAK_VERSIONS.map((v) => outside("indian_lectures", "all", v));
+  if (!parts.length) return null;
+  return (
+    <div className="card p-6 md:p-8">
+      <MetricPicker value={key} onChange={setKey} name="outside-metric" />
+      <div className="mt-8 grid gap-10 md:grid-cols-2">
+        {parts.map((p) => {
+          const rows = WEAK_VERSIONS.map((v) => outside(p.benchmark, p.part, v));
+          return (
+            <div key={`${p.benchmark}-${p.part}`}>
+              <h4 className="font-medium">{p.title}</h4>
+              <p className="text-sm text-muted">
+                {p.note} <span className="font-mono text-xs">{counts(rows[0])}</span>
+              </p>
+              <Bars rows={rows} metric={metric} />
+            </div>
+          );
+        })}
+      </div>
+      {lecturers[0] && (
+        <div className="mt-10 border-t border-line pt-8">
+          <h4 className="font-medium">Indian lecturers, real voices only: how many are called fake</h4>
+          <p className="text-sm text-muted">
+            One clip each from {count(lecturers[0].real)} lecturers on NPTEL. Nobody here was cloned.
+          </p>
+          <Bars rows={lecturers} metric={METRICS[2]} />
+        </div>
+      )}
+      <p className="mt-8 text-sm text-muted">
+        The thin line on a bar is the 95% range, redrawing whole speakers. MLAAD&apos;s real clips come from a few
+        audiobook readers, so its ranges are wide. Missed fakes and false alarms use each version&apos;s own cutoff.
+      </p>
+    </div>
+  );
+}
+
+const INDIAN_GROUPS = [
+  ["Everything", ["Everything (rule a1)", "Indian English", "Indian languages"]],
+  ["Kind of fake", ["Fakes by voice conversion", "Fakes by text-to-speech"]],
+  ["Recording collection", ["Collection: openslr", "Collection: arctic", "Collection: saa", "Collection: l2arctic", "Collection: fleurs"]],
+  ["Cloning tool", ["Tool: knnvc", "Tool: openvoice", "Tool: xtts", "Tool: mms", "Tool: chatterbox", "Tool: piper"]],
+] as const;
+
+/** Both Indian sets, test speakers only, split every way the weak spots need. */
+export function IndianBreakdown() {
+  const [key, setKey] = useState<Metric>("eer");
+  const metric = METRICS.find((m) => m.key === key)!;
+  return (
+    <div className="card p-6 md:p-8">
+      <MetricPicker value={key} onChange={setKey} name="indian-metric" />
+      <div className="mt-8 space-y-12">
+        {INDIAN_GROUPS.map(([heading, names]) => {
+          const present = names.filter((n) => indian(n, "v2"));
+          if (!present.length) return null;
+          return (
+            <div key={heading}>
+              <h4 className="text-xl font-semibold">{heading}</h4>
+              <div className="mt-5 grid gap-8 md:grid-cols-2">
+                {present.map((name) => {
+                  const rows = WEAK_VERSIONS.map((v) => indian(name, v));
+                  return (
+                    <div key={name}>
+                      <h5 className="font-medium">
+                        {rows[0]!.title}
+                        {rows[1]?.trainedOnIt && (
+                          <span className="ml-2 rounded-sm bg-v3/15 px-1.5 py-0.5 text-xs text-v3">v3 trained on it</span>
+                        )}
+                      </h5>
+                      <p className="font-mono text-xs text-muted">{counts(rows[0])}</p>
+                      <Bars rows={rows} metric={metric} />
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <p className="mt-8 text-sm text-muted">
+        A tool&apos;s row compares its fakes with all real clips. FLEURS names no speakers, so its range treats every
+        clip as its own speaker and is too narrow. Chatterbox and Piper were never used in training.
+      </p>
+    </div>
+  );
+}
+
+const CHANNELS = [
+  ["none", "Straight from the attacker"],
+  ["mp3", "After MP3"],
+  ["opus", "After a voice note (Opus)"],
+  ["gsm", "After a 2G phone call"],
+  ["g711_alaw", "After a landline call"],
+] as const;
+
+/** The 500 + 500 clip attack, averaged over four loudness levels, with and without the input defence. */
+export function AttackTable() {
+  const rows = CHANNELS.filter(([after]) => attack("v2", false, "fakeToReal", after));
+  if (!rows.length) return null;
+  const cell = (v: "v2" | "v3", defended: boolean, direction: "fakeToReal" | "realToFake", after: string) => {
+    const found = attack(v, defended, direction, after);
+    return found ? percent(found.mean, 0) : "n/a";
+  };
+  const clips = (direction: "fakeToReal" | "realToFake") => attack("v2", false, direction, "none")?.clips ?? 0;
+  const defendedClips = attack("v2", true, "fakeToReal", "none")?.clips;
+  return (
+    <div className="card overflow-x-auto p-2 sm:p-4" tabIndex={0} role="region" aria-label="Attack results">
+      <table className="w-full min-w-[36rem] text-left">
+        <caption className="px-3 pb-3 text-left text-sm text-muted sm:px-4">
+          Share of clips whose correct verdict flipped, averaged over 60, 50, 40 and 30 dB. Out of {count(clips("fakeToReal"))} fakes and{" "}
+          {count(clips("realToFake"))} real clips that each version judged right before the attack.
+        </caption>
+        <thead className="text-sm text-muted">
+          <tr className="border-b border-line">
+            <th scope="col" className="px-3 py-3 font-medium sm:px-4">The attacked clip arrives</th>
+            <th scope="col" className="px-3 py-3 text-right font-medium sm:px-4">Fake passes, v2</th>
+            <th scope="col" className="px-3 py-3 text-right font-medium sm:px-4">v3</th>
+            <th scope="col" className="px-3 py-3 text-right font-medium sm:px-4">Real looks fake, v2</th>
+            <th scope="col" className="px-3 py-3 text-right font-medium sm:px-4">v3</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(([after, title]) => (
+            <tr key={after} className="border-b border-line last:border-0">
+              <th scope="row" className="px-3 py-3 font-normal sm:px-4">{title}</th>
+              {(["fakeToReal", "realToFake"] as const).flatMap((d) =>
+                WEAK_VERSIONS.map((v) => (
+                  <td key={`${d}-${v}`} className="px-3 py-3 text-right font-mono text-sm sm:px-4">{cell(v, false, d, after)}</td>
+                )),
+              )}
+            </tr>
+          ))}
+          {defendedClips && (
+            <tr className="bg-raised/60">
+              <th scope="row" className="px-3 py-3 font-normal sm:px-4">
+                With the input defence, attacked through it
+                <span className="block text-xs text-muted">{count(defendedClips)} fakes, a smaller test</span>
+              </th>
+              {(["fakeToReal", "realToFake"] as const).flatMap((d) =>
+                WEAK_VERSIONS.map((v) => (
+                  <td key={`def-${d}-${v}`} className="px-3 py-3 text-right font-mono text-sm sm:px-4">{cell(v, true, d, "none")}</td>
+                )),
+              )}
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+const TESTS: Record<string, string> = {
+  asvspoof2019_la_eval: "ASVspoof 2019",
+  in_the_wild_test: "In-the-Wild",
+  generated_fakes_test: "My 2026 fakes",
+  indian_voices_test: "Indian voices",
+};
+
+/** What the input defence costs on clean audio. */
+export function DefenceCost() {
+  const rows = weak.defence.filter((r) => r.version === "v2" && TESTS[r.test]);
+  if (!rows.length) return null;
+  return (
+    <div className="card overflow-x-auto p-2 sm:p-4" tabIndex={0} role="region" aria-label="Cost of the defence">
+      <table className="w-full min-w-[32rem] text-left">
+        <caption className="px-3 pb-3 text-left text-sm text-muted sm:px-4">
+          Version 2 on clean clips, with and without the defence ({rows[0].passes} random copies per clip, cutoff chosen
+          again on validation clips).
+        </caption>
+        <thead className="text-sm text-muted">
+          <tr className="border-b border-line">
+            <th scope="col" className="px-3 py-3 font-medium sm:px-4">Test</th>
+            <th scope="col" className="px-3 py-3 text-right font-medium sm:px-4">EER plain</th>
+            <th scope="col" className="px-3 py-3 text-right font-medium sm:px-4">defended</th>
+            <th scope="col" className="px-3 py-3 text-right font-medium sm:px-4">Real called fake, plain</th>
+            <th scope="col" className="px-3 py-3 text-right font-medium sm:px-4">defended</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.test} className="border-b border-line last:border-0">
+              <th scope="row" className="px-3 py-3 font-normal sm:px-4">
+                {TESTS[r.test]}
+                <span className="block font-mono text-xs text-muted">
+                  {count(r.plain.real)} real, {count(r.plain.fake)} fake
+                </span>
+              </th>
+              <td className="px-3 py-3 text-right font-mono text-sm sm:px-4">{percent(r.plain.eer)}</td>
+              <td className="px-3 py-3 text-right font-mono text-sm sm:px-4">{percent(r.defended.eer)}</td>
+              <td className="px-3 py-3 text-right font-mono text-sm sm:px-4">{percent(r.plain.falseAlarms)}</td>
+              <td className="px-3 py-3 text-right font-mono text-sm sm:px-4">{percent(r.defended.falseAlarms)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
