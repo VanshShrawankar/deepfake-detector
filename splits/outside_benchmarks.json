@@ -1,0 +1,1378 @@
+{
+ "rule_benchmark": "mlaad_tiny_en",
+ "mlaad_tiny_en": {
+  "repo": "mueller91/MLAAD-tiny",
+  "revision": "9143e5ea709575ebab6bec52840a1043aada7bb1",
+  "licence": "CC BY-NC 4.0",
+  "folders": [
+   "original/en",
+   "fake/en"
+  ],
+  "real": 6070,
+  "fake": 6400,
+  "systems": 64,
+  "files": 12470,
+  "sha256_of_sorted_list": "1fa3c82b8f139db3f143d805b703f453ef74bb1045a62ff8c2b6cdf93f843880"
+ },
+ "mlaad_tiny_de": {
+  "repo": "mueller91/MLAAD-tiny",
+  "revision": "9143e5ea709575ebab6bec52840a1043aada7bb1",
+  "licence": "CC BY-NC 4.0",
+  "folders": [
+   "original/de",
+   "fake/de"
+  ],
+  "real": 1320,
+  "fake": 1500,
+  "systems": 15,
+  "files": 2820,
+  "sha256_of_sorted_list": "7c3036ec7643a03b7157f4208710f73179c42676a870add63b2ca2fabf4439f8"
+ },
+ "commercial_tts": {
+  "repo": "garystafford/deepfake-audio-detection",
+  "revision": "fcf5344bb7f82b54b6b932291326d29750ef1e82",
+  "licence": "CC BY 4.0",
+  "folders": [
+   "real",
+   "fake"
+  ],
+  "real": 933,
+  "fake": 933,
+  "files": 1866,
+  "sha256_of_sorted_list": "19f070da81ca2d1ca6f2ee83fed5607a176d471cb7e745b73e7785724617d7c4"
+ },
+ "indian_lectures": {
+  "repo": "raianand/TIE_shorts",
+  "revision": "28c53e285feae86f4ba25d8aaeca4fd0c709784c",
+  "licence": "Apache 2.0",
+  "note": "real voices only: one clip per speaker, for false alarms. Nobody here is cloned.",
+  "real": 331,
+  "fake": 0,
+  "clips": [
+   {
+    "file": "audio/-4XBm5t7_Jg.mp3",
+    "speaker": "107"
+   },
+   {
+    "file": "audio/-_SHiJTOZDc.mp3",
+    "speaker": "87"
+   },
+   {
+    "file": "audio/-qm0FF9PrCI.mp3",
+    "speaker": "17"
+   },
+   {
+    "file": "audio/00rnhCREfHQ.mp3",
+    "speaker": "19"
+   },
+   {
+    "file": "audio/03i5j3DHyKU.mp3",
+    "speaker": "189"
+   },
+   {
+    "file": "audio/06AVRjc0Z6Q.mp3",
+    "speaker": "147"
+   },
+   {
+    "file": "audio/0pgGn4CkDTM.mp3",
+    "speaker": "236"
+   },
+   {
+    "file": "audio/16yv9v3gR-g.mp3",
+    "speaker": "234"
+   },
+   {
+    "file": "audio/1BRIjhX4JdU.mp3",
+    "speaker": "105"
+   },
+   {
+    "file": "audio/1g50dJ4vCh8.mp3",
+    "speaker": "119"
+   },
+   {
+    "file": "audio/1qX7UY3qAWk.mp3",
+    "speaker": "124"
+   },
+   {
+    "file": "audio/20luUhrG390.mp3",
+    "speaker": "219"
+   },
+   {
+    "file": "audio/26Ry9_UZjm4.mp3",
+    "speaker": "267"
+   },
+   {
+    "file": "audio/2RVLBUncHJk.mp3",
+    "speaker": "98"
+   },
+   {
+    "file": "audio/2ejyr-E7q2M.mp3",
+    "speaker": "323"
+   },
+   {
+    "file": "audio/2o0s2P43OHE.mp3",
+    "speaker": "329"
+   },
+   {
+    "file": "audio/35mdQVR28MU.mp3",
+    "speaker": "91"
+   },
+   {
+    "file": "audio/3PDqGO39F8o.mp3",
+    "speaker": "247"
+   },
+   {
+    "file": "audio/3ikrKFk-aEI.mp3",
+    "speaker": "14"
+   },
+   {
+    "file": "audio/4fKELdlJBGI.mp3",
+    "speaker": "302"
+   },
+   {
+    "file": "audio/4qg6Y8Sewvw.mp3",
+    "speaker": "206"
+   },
+   {
+    "file": "audio/4qi-Q31rZao.mp3",
+    "speaker": "193"
+   },
+   {
+    "file": "audio/58Tz6L9-bo8.mp3",
+    "speaker": "59"
+   },
+   {
+    "file": "audio/5XM58cK8NBg.mp3",
+    "speaker": "199"
+   },
+   {
+    "file": "audio/5Y8Lfsreeck.mp3",
+    "speaker": "85"
+   },
+   {
+    "file": "audio/5YurAgw70g0.mp3",
+    "speaker": "99"
+   },
+   {
+    "file": "audio/5mHQg91WvxY.mp3",
+    "speaker": "249"
+   },
+   {
+    "file": "audio/5oKWAZMlEzo.mp3",
+    "speaker": "256"
+   },
+   {
+    "file": "audio/5uic4Y2T9mU.mp3",
+    "speaker": "80"
+   },
+   {
+    "file": "audio/5zVeHtSCLDE.mp3",
+    "speaker": "328"
+   },
+   {
+    "file": "audio/63psEXdIl1M.mp3",
+    "speaker": "109"
+   },
+   {
+    "file": "audio/6Yxz4gJYDWw.mp3",
+    "speaker": "280"
+   },
+   {
+    "file": "audio/6dew-uvdIdI.mp3",
+    "speaker": "93"
+   },
+   {
+    "file": "audio/6g4Ot6AprUs.mp3",
+    "speaker": "57"
+   },
+   {
+    "file": "audio/6vPQYYm2fO8.mp3",
+    "speaker": "266"
+   },
+   {
+    "file": "audio/76AASwlG4KA.mp3",
+    "speaker": "153"
+   },
+   {
+    "file": "audio/7hdSw4JF17U.mp3",
+    "speaker": "182"
+   },
+   {
+    "file": "audio/7u9m1QzypeQ.mp3",
+    "speaker": "283"
+   },
+   {
+    "file": "audio/8DRHhxoObZ8.mp3",
+    "speaker": "125"
+   },
+   {
+    "file": "audio/8dym9hA1I-A.mp3",
+    "speaker": "4"
+   },
+   {
+    "file": "audio/98i8bkSJ8Uo.mp3",
+    "speaker": "97"
+   },
+   {
+    "file": "audio/9_Pwhakn2pg.mp3",
+    "speaker": "264"
+   },
+   {
+    "file": "audio/9fif0kVBk5o.mp3",
+    "speaker": "40"
+   },
+   {
+    "file": "audio/9xvvXx96_CI.mp3",
+    "speaker": "148"
+   },
+   {
+    "file": "audio/A2JQVkbN3Vc.mp3",
+    "speaker": "70"
+   },
+   {
+    "file": "audio/A2Qvs1s4nwo.mp3",
+    "speaker": "151"
+   },
+   {
+    "file": "audio/A8CEHJGNoUs.mp3",
+    "speaker": "277"
+   },
+   {
+    "file": "audio/AOVxowfbIyE.mp3",
+    "speaker": "111"
+   },
+   {
+    "file": "audio/AP8T29zJeNo.mp3",
+    "speaker": "29"
+   },
+   {
+    "file": "audio/ASLAYKFrzMQ.mp3",
+    "speaker": "252"
+   },
+   {
+    "file": "audio/AbL_ru_sCGg.mp3",
+    "speaker": "164"
+   },
+   {
+    "file": "audio/AjckE7tYsfI.mp3",
+    "speaker": "1"
+   },
+   {
+    "file": "audio/Av45Pdn6NgQ.mp3",
+    "speaker": "306"
+   },
+   {
+    "file": "audio/AvnzZgdr_jc.mp3",
+    "speaker": "172"
+   },
+   {
+    "file": "audio/BD0RqFbcvrM.mp3",
+    "speaker": "239"
+   },
+   {
+    "file": "audio/BPViq9XNTm4.mp3",
+    "speaker": "3"
+   },
+   {
+    "file": "audio/BYtY61hOiaw.mp3",
+    "speaker": "128"
+   },
+   {
+    "file": "audio/BilVxT0lW7U.mp3",
+    "speaker": "235"
+   },
+   {
+    "file": "audio/BzWA5q_n0Bw.mp3",
+    "speaker": "68"
+   },
+   {
+    "file": "audio/BzloX-6Rktw.mp3",
+    "speaker": "258"
+   },
+   {
+    "file": "audio/BzmXbb6JEWk.mp3",
+    "speaker": "288"
+   },
+   {
+    "file": "audio/C5O0I0KycJc.mp3",
+    "speaker": "6"
+   },
+   {
+    "file": "audio/C7L0P3YWP8A.mp3",
+    "speaker": "209"
+   },
+   {
+    "file": "audio/CQ0yI5lbk2o.mp3",
+    "speaker": "65"
+   },
+   {
+    "file": "audio/Cz00ezKwuY0.mp3",
+    "speaker": "238"
+   },
+   {
+    "file": "audio/DBwqr2UPVtk.mp3",
+    "speaker": "171"
+   },
+   {
+    "file": "audio/DH4P8xmzf_8.mp3",
+    "speaker": "303"
+   },
+   {
+    "file": "audio/DOVks_ZI3oQ.mp3",
+    "speaker": "230"
+   },
+   {
+    "file": "audio/DYnhILE_Bg4.mp3",
+    "speaker": "143"
+   },
+   {
+    "file": "audio/DnxVYp1HFaA.mp3",
+    "speaker": "174"
+   },
+   {
+    "file": "audio/E81dcICBsTA.mp3",
+    "speaker": "167"
+   },
+   {
+    "file": "audio/ECkZ64LtATk.mp3",
+    "speaker": "233"
+   },
+   {
+    "file": "audio/EHkZy--dJOs.mp3",
+    "speaker": "166"
+   },
+   {
+    "file": "audio/EkhPmU54Yo4.mp3",
+    "speaker": "201"
+   },
+   {
+    "file": "audio/EsbDaHDOHE4.mp3",
+    "speaker": "154"
+   },
+   {
+    "file": "audio/EuYnisnWAJo.mp3",
+    "speaker": "202"
+   },
+   {
+    "file": "audio/ExonhZL4QVM.mp3",
+    "speaker": "282"
+   },
+   {
+    "file": "audio/F0AUgG-0OyI.mp3",
+    "speaker": "295"
+   },
+   {
+    "file": "audio/F5mlfT3Sc7U.mp3",
+    "speaker": "73"
+   },
+   {
+    "file": "audio/F5zFwPDFhYw.mp3",
+    "speaker": "273"
+   },
+   {
+    "file": "audio/FEwmIiDJ9gk.mp3",
+    "speaker": "242"
+   },
+   {
+    "file": "audio/FIFLtKCktkc.mp3",
+    "speaker": "191"
+   },
+   {
+    "file": "audio/FNxespJgDDE.mp3",
+    "speaker": "262"
+   },
+   {
+    "file": "audio/FuhsaWKBX_A.mp3",
+    "speaker": "120"
+   },
+   {
+    "file": "audio/GBbJmaHIbX4.mp3",
+    "speaker": "49"
+   },
+   {
+    "file": "audio/GMP1re80KHA.mp3",
+    "speaker": "13"
+   },
+   {
+    "file": "audio/GZn8DtXVzkk.mp3",
+    "speaker": "324"
+   },
+   {
+    "file": "audio/GedE1lVSH1Q.mp3",
+    "speaker": "179"
+   },
+   {
+    "file": "audio/Gh5j7ITbcec.mp3",
+    "speaker": "207"
+   },
+   {
+    "file": "audio/GrA46JJ0xbU.mp3",
+    "speaker": "297"
+   },
+   {
+    "file": "audio/GuUJtJKBems.mp3",
+    "speaker": "170"
+   },
+   {
+    "file": "audio/HGbbdXNcIQA.mp3",
+    "speaker": "203"
+   },
+   {
+    "file": "audio/HRSwmY9o4wA.mp3",
+    "speaker": "155"
+   },
+   {
+    "file": "audio/HsFb3Cm9yWE.mp3",
+    "speaker": "196"
+   },
+   {
+    "file": "audio/I5JVtCZVpm8.mp3",
+    "speaker": "321"
+   },
+   {
+    "file": "audio/IDmJWR3HGl4.mp3",
+    "speaker": "246"
+   },
+   {
+    "file": "audio/IOW1ecccCZc.mp3",
+    "speaker": "18"
+   },
+   {
+    "file": "audio/Ih7tQ7rY2Wc.mp3",
+    "speaker": "42"
+   },
+   {
+    "file": "audio/IsHs6LOW0OU.mp3",
+    "speaker": "55"
+   },
+   {
+    "file": "audio/J1d5z_Ew6Qo.mp3",
+    "speaker": "158"
+   },
+   {
+    "file": "audio/JHxK4i4QHKU.mp3",
+    "speaker": "281"
+   },
+   {
+    "file": "audio/JXS2ED1STi4.mp3",
+    "speaker": "75"
+   },
+   {
+    "file": "audio/JuNDS4R-OwI.mp3",
+    "speaker": "231"
+   },
+   {
+    "file": "audio/K1npoRmZuYg.mp3",
+    "speaker": "232"
+   },
+   {
+    "file": "audio/KGRqYInXFLo.mp3",
+    "speaker": "44"
+   },
+   {
+    "file": "audio/KGZwIrEj5WA.mp3",
+    "speaker": "268"
+   },
+   {
+    "file": "audio/Kp-kKxHJDoY.mp3",
+    "speaker": "198"
+   },
+   {
+    "file": "audio/L2p2hnJCFEM.mp3",
+    "speaker": "32"
+   },
+   {
+    "file": "audio/LIi-G9RGTPo.mp3",
+    "speaker": "47"
+   },
+   {
+    "file": "audio/LPV_f_0DdzA.mp3",
+    "speaker": "159"
+   },
+   {
+    "file": "audio/LWXXhBIlj0o.mp3",
+    "speaker": "92"
+   },
+   {
+    "file": "audio/LlVbOB3Stgk.mp3",
+    "speaker": "218"
+   },
+   {
+    "file": "audio/LtVrr4D4VEk.mp3",
+    "speaker": "314"
+   },
+   {
+    "file": "audio/M4qSgILzluk.mp3",
+    "speaker": "138"
+   },
+   {
+    "file": "audio/MIU3L6l6Hdg.mp3",
+    "speaker": "317"
+   },
+   {
+    "file": "audio/MRpSXRm_DMk.mp3",
+    "speaker": "205"
+   },
+   {
+    "file": "audio/N0hTFnvIE7A.mp3",
+    "speaker": "226"
+   },
+   {
+    "file": "audio/NA2D32m5a8A.mp3",
+    "speaker": "254"
+   },
+   {
+    "file": "audio/NewoNYcZScM.mp3",
+    "speaker": "54"
+   },
+   {
+    "file": "audio/NihKCpjx2_0.mp3",
+    "speaker": "176"
+   },
+   {
+    "file": "audio/OBxprOjTjoM.mp3",
+    "speaker": "173"
+   },
+   {
+    "file": "audio/OT6VcqvOoGY.mp3",
+    "speaker": "220"
+   },
+   {
+    "file": "audio/OkaXkxof83s.mp3",
+    "speaker": "275"
+   },
+   {
+    "file": "audio/P9Ev2p5O2Gk.mp3",
+    "speaker": "187"
+   },
+   {
+    "file": "audio/PFVPIGoTwmU.mp3",
+    "speaker": "78"
+   },
+   {
+    "file": "audio/PZbHz1KinNA.mp3",
+    "speaker": "200"
+   },
+   {
+    "file": "audio/PjHl6OAY_18.mp3",
+    "speaker": "81"
+   },
+   {
+    "file": "audio/PkC-4RSwflg.mp3",
+    "speaker": "71"
+   },
+   {
+    "file": "audio/Q6mJHp4oskY.mp3",
+    "speaker": "145"
+   },
+   {
+    "file": "audio/QFYltdmblyg.mp3",
+    "speaker": "240"
+   },
+   {
+    "file": "audio/QHDxbbc1GWs.mp3",
+    "speaker": "299"
+   },
+   {
+    "file": "audio/QSxRmzIikSI.mp3",
+    "speaker": "229"
+   },
+   {
+    "file": "audio/QcmB4Jdq7aw.mp3",
+    "speaker": "178"
+   },
+   {
+    "file": "audio/Qn3aR0w9weY.mp3",
+    "speaker": "21"
+   },
+   {
+    "file": "audio/Qng1tZ5aZsM.mp3",
+    "speaker": "113"
+   },
+   {
+    "file": "audio/QoruG4ma210.mp3",
+    "speaker": "319"
+   },
+   {
+    "file": "audio/QvPnnTLu4SI.mp3",
+    "speaker": "245"
+   },
+   {
+    "file": "audio/R-x9KdNjQmo.mp3",
+    "speaker": "270"
+   },
+   {
+    "file": "audio/RHQB9W5Mxiw.mp3",
+    "speaker": "260"
+   },
+   {
+    "file": "audio/RTmafl2rzEw.mp3",
+    "speaker": "104"
+   },
+   {
+    "file": "audio/RTum4akfXd0.mp3",
+    "speaker": "289"
+   },
+   {
+    "file": "audio/RjqQ7Kq6H2w.mp3",
+    "speaker": "52"
+   },
+   {
+    "file": "audio/Rutge7miGoU.mp3",
+    "speaker": "69"
+   },
+   {
+    "file": "audio/S-IPz71VxGo.mp3",
+    "speaker": "286"
+   },
+   {
+    "file": "audio/SN4rc4nE1oM.mp3",
+    "speaker": "204"
+   },
+   {
+    "file": "audio/SUiTcHV2paQ.mp3",
+    "speaker": "53"
+   },
+   {
+    "file": "audio/SZCsFS9izfQ.mp3",
+    "speaker": "272"
+   },
+   {
+    "file": "audio/SbJtNO9Gv-E.mp3",
+    "speaker": "255"
+   },
+   {
+    "file": "audio/SlB-1hYt_MQ.mp3",
+    "speaker": "79"
+   },
+   {
+    "file": "audio/SmZK5YO51kI.mp3",
+    "speaker": "5"
+   },
+   {
+    "file": "audio/Ssit8bII7OA.mp3",
+    "speaker": "28"
+   },
+   {
+    "file": "audio/T01ZErpKzZw.mp3",
+    "speaker": "192"
+   },
+   {
+    "file": "audio/TQwRbxWmMls.mp3",
+    "speaker": "261"
+   },
+   {
+    "file": "audio/T_sXjJYYYqE.mp3",
+    "speaker": "168"
+   },
+   {
+    "file": "audio/TmYjtaQIrVI.mp3",
+    "speaker": "34"
+   },
+   {
+    "file": "audio/TmoyxrsXfiQ.mp3",
+    "speaker": "217"
+   },
+   {
+    "file": "audio/ToYKf-jjW1U.mp3",
+    "speaker": "108"
+   },
+   {
+    "file": "audio/U2EnmuCQ2gA.mp3",
+    "speaker": "265"
+   },
+   {
+    "file": "audio/UYv36HV3Sng.mp3",
+    "speaker": "103"
+   },
+   {
+    "file": "audio/Ui4F1KMUk0M.mp3",
+    "speaker": "332"
+   },
+   {
+    "file": "audio/Um51Y7iXRjo.mp3",
+    "speaker": "228"
+   },
+   {
+    "file": "audio/V9jUcW1zRkA.mp3",
+    "speaker": "41"
+   },
+   {
+    "file": "audio/VGb2pBDeazI.mp3",
+    "speaker": "241"
+   },
+   {
+    "file": "audio/VNMO7rbmFqo.mp3",
+    "speaker": "15"
+   },
+   {
+    "file": "audio/VT2z0FdIb1U.mp3",
+    "speaker": "33"
+   },
+   {
+    "file": "audio/VTF2qBFIiVY.mp3",
+    "speaker": "276"
+   },
+   {
+    "file": "audio/VUnyktun6AA.mp3",
+    "speaker": "316"
+   },
+   {
+    "file": "audio/VtmxvxHeU30.mp3",
+    "speaker": "27"
+   },
+   {
+    "file": "audio/W1WBH7W1FeI.mp3",
+    "speaker": "146"
+   },
+   {
+    "file": "audio/W7xko1m6gxQ.mp3",
+    "speaker": "110"
+   },
+   {
+    "file": "audio/WDeFLpaXUo4.mp3",
+    "speaker": "26"
+   },
+   {
+    "file": "audio/WPiCwYgt2bY.mp3",
+    "speaker": "51"
+   },
+   {
+    "file": "audio/WW-_cWn__nc.mp3",
+    "speaker": "60"
+   },
+   {
+    "file": "audio/WWVio_Byf1c.mp3",
+    "speaker": "305"
+   },
+   {
+    "file": "audio/WXJoQvcHCB4.mp3",
+    "speaker": "257"
+   },
+   {
+    "file": "audio/WXwQ_fb7NEk.mp3",
+    "speaker": "122"
+   },
+   {
+    "file": "audio/W_J4CSvJNeY.mp3",
+    "speaker": "123"
+   },
+   {
+    "file": "audio/WqZUxu-KJYo.mp3",
+    "speaker": "50"
+   },
+   {
+    "file": "audio/WwQTo4RZARI.mp3",
+    "speaker": "309"
+   },
+   {
+    "file": "audio/X5pL51_hH8g.mp3",
+    "speaker": "76"
+   },
+   {
+    "file": "audio/XGTOLHxeHCg.mp3",
+    "speaker": "274"
+   },
+   {
+    "file": "audio/XPlbnD8zSlY.mp3",
+    "speaker": "66"
+   },
+   {
+    "file": "audio/XQfthASfB8s.mp3",
+    "speaker": "311"
+   },
+   {
+    "file": "audio/XTaKUobVu8A.mp3",
+    "speaker": "74"
+   },
+   {
+    "file": "audio/Xgffy7UTfh0.mp3",
+    "speaker": "318"
+   },
+   {
+    "file": "audio/Y9kvs9bhSIg.mp3",
+    "speaker": "100"
+   },
+   {
+    "file": "audio/YWACaAGz0Y8.mp3",
+    "speaker": "325"
+   },
+   {
+    "file": "audio/Y_3QwojJFRk.mp3",
+    "speaker": "296"
+   },
+   {
+    "file": "audio/YcsG1VvvAyQ.mp3",
+    "speaker": "269"
+   },
+   {
+    "file": "audio/Yk1n4XwJPrE.mp3",
+    "speaker": "169"
+   },
+   {
+    "file": "audio/Z-BC1lCyEes.mp3",
+    "speaker": "327"
+   },
+   {
+    "file": "audio/ZOcEGIGWRSs.mp3",
+    "speaker": "291"
+   },
+   {
+    "file": "audio/ZPQqmocI2kI.mp3",
+    "speaker": "90"
+   },
+   {
+    "file": "audio/ZS4pllfhBH4.mp3",
+    "speaker": "285"
+   },
+   {
+    "file": "audio/ZW1glqkIgcw.mp3",
+    "speaker": "301"
+   },
+   {
+    "file": "audio/ZXSsZaW9XsE.mp3",
+    "speaker": "259"
+   },
+   {
+    "file": "audio/Zaw4C8S4u0s.mp3",
+    "speaker": "139"
+   },
+   {
+    "file": "audio/ZdeMAw48MMA.mp3",
+    "speaker": "116"
+   },
+   {
+    "file": "audio/_6ZLCSPmgc8.mp3",
+    "speaker": "86"
+   },
+   {
+    "file": "audio/_8RyOTORH3E.mp3",
+    "speaker": "102"
+   },
+   {
+    "file": "audio/_Ax4mf73TPw.mp3",
+    "speaker": "278"
+   },
+   {
+    "file": "audio/_sWId3hn8po.mp3",
+    "speaker": "195"
+   },
+   {
+    "file": "audio/_wWtRoLVS3U.mp3",
+    "speaker": "9"
+   },
+   {
+    "file": "audio/_wy9FwMxxAM.mp3",
+    "speaker": "35"
+   },
+   {
+    "file": "audio/_yeWv1dT5KE.mp3",
+    "speaker": "134"
+   },
+   {
+    "file": "audio/aDyw4qF0h2A.mp3",
+    "speaker": "22"
+   },
+   {
+    "file": "audio/aEgUMPqXUUc.mp3",
+    "speaker": "95"
+   },
+   {
+    "file": "audio/aGGwisi0oy4.mp3",
+    "speaker": "216"
+   },
+   {
+    "file": "audio/aJCZr7TtHSo.mp3",
+    "speaker": "131"
+   },
+   {
+    "file": "audio/adBSlMK1iu4.mp3",
+    "speaker": "48"
+   },
+   {
+    "file": "audio/ap27YeBOr_c.mp3",
+    "speaker": "126"
+   },
+   {
+    "file": "audio/ayNGToM15Dc.mp3",
+    "speaker": "58"
+   },
+   {
+    "file": "audio/b1FJFmU1A1g.mp3",
+    "speaker": "150"
+   },
+   {
+    "file": "audio/b6TRoNn1ZLE.mp3",
+    "speaker": "197"
+   },
+   {
+    "file": "audio/b7QLW8ICRqc.mp3",
+    "speaker": "190"
+   },
+   {
+    "file": "audio/bCWidtRmPQ8.mp3",
+    "speaker": "211"
+   },
+   {
+    "file": "audio/bae1nnR5jdA.mp3",
+    "speaker": "330"
+   },
+   {
+    "file": "audio/bp76hNEIjAs.mp3",
+    "speaker": "165"
+   },
+   {
+    "file": "audio/c2bpnZe3NEE.mp3",
+    "speaker": "132"
+   },
+   {
+    "file": "audio/cKZtw2h8xsE.mp3",
+    "speaker": "181"
+   },
+   {
+    "file": "audio/cRJKkW5-7fI.mp3",
+    "speaker": "237"
+   },
+   {
+    "file": "audio/cidyLfLQskY.mp3",
+    "speaker": "183"
+   },
+   {
+    "file": "audio/cy9OOcV6s-s.mp3",
+    "speaker": "243"
+   },
+   {
+    "file": "audio/d7bXIgv3JN0.mp3",
+    "speaker": "225"
+   },
+   {
+    "file": "audio/dDYDKXmFnbE.mp3",
+    "speaker": "112"
+   },
+   {
+    "file": "audio/dFm8bvQh4OE.mp3",
+    "speaker": "180"
+   },
+   {
+    "file": "audio/dRhShv4rEiQ.mp3",
+    "speaker": "115"
+   },
+   {
+    "file": "audio/deh7foy0upw.mp3",
+    "speaker": "307"
+   },
+   {
+    "file": "audio/drONaV-8Myc.mp3",
+    "speaker": "157"
+   },
+   {
+    "file": "audio/dumsJWC_inI.mp3",
+    "speaker": "84"
+   },
+   {
+    "file": "audio/dxcsHabSIuw.mp3",
+    "speaker": "185"
+   },
+   {
+    "file": "audio/eF5IzBMbQrc.mp3",
+    "speaker": "293"
+   },
+   {
+    "file": "audio/eSzZ3Xnjc4w.mp3",
+    "speaker": "250"
+   },
+   {
+    "file": "audio/ejYqV3zKvXc.mp3",
+    "speaker": "224"
+   },
+   {
+    "file": "audio/eo2tOPV3AoE.mp3",
+    "speaker": "177"
+   },
+   {
+    "file": "audio/exctAga2KXY.mp3",
+    "speaker": "72"
+   },
+   {
+    "file": "audio/fIYObHW84Os.mp3",
+    "speaker": "312"
+   },
+   {
+    "file": "audio/fKAffNAKFgI.mp3",
+    "speaker": "106"
+   },
+   {
+    "file": "audio/fVExHwIJqDo.mp3",
+    "speaker": "290"
+   },
+   {
+    "file": "audio/frrBDwmkQ0E.mp3",
+    "speaker": "94"
+   },
+   {
+    "file": "audio/fxGZ7GRQMsk.mp3",
+    "speaker": "294"
+   },
+   {
+    "file": "audio/fzMXboYnp5s.mp3",
+    "speaker": "16"
+   },
+   {
+    "file": "audio/gVAdTQ_tB_4.mp3",
+    "speaker": "156"
+   },
+   {
+    "file": "audio/gbOc1Hw5Ifc.mp3",
+    "speaker": "82"
+   },
+   {
+    "file": "audio/gcHM8iiZ2Ws.mp3",
+    "speaker": "214"
+   },
+   {
+    "file": "audio/gjL96wZ8JUo.mp3",
+    "speaker": "222"
+   },
+   {
+    "file": "audio/gknEuAL85Zw.mp3",
+    "speaker": "37"
+   },
+   {
+    "file": "audio/guC0cgAtgiU.mp3",
+    "speaker": "117"
+   },
+   {
+    "file": "audio/hKMl0aaQ-sA.mp3",
+    "speaker": "227"
+   },
+   {
+    "file": "audio/hU4IoEaJLsY.mp3",
+    "speaker": "149"
+   },
+   {
+    "file": "audio/hacNeSU61DE.mp3",
+    "speaker": "284"
+   },
+   {
+    "file": "audio/hkWV5PwMvqI.mp3",
+    "speaker": "61"
+   },
+   {
+    "file": "audio/honXKsVP-wk.mp3",
+    "speaker": "89"
+   },
+   {
+    "file": "audio/iDXH9W4LYE4.mp3",
+    "speaker": "11"
+   },
+   {
+    "file": "audio/iHWuv1kFJbY.mp3",
+    "speaker": "287"
+   },
+   {
+    "file": "audio/iJjbFlA6z38.mp3",
+    "speaker": "251"
+   },
+   {
+    "file": "audio/iMG5llD-FoU.mp3",
+    "speaker": "64"
+   },
+   {
+    "file": "audio/iMg1N837PXg.mp3",
+    "speaker": "310"
+   },
+   {
+    "file": "audio/iTS-V_tn610.mp3",
+    "speaker": "279"
+   },
+   {
+    "file": "audio/iTaQeiRjX-4.mp3",
+    "speaker": "162"
+   },
+   {
+    "file": "audio/iZi-xIDBGH0.mp3",
+    "speaker": "304"
+   },
+   {
+    "file": "audio/iuncSFrt3KY.mp3",
+    "speaker": "36"
+   },
+   {
+    "file": "audio/j4efqiQsN4s.mp3",
+    "speaker": "322"
+   },
+   {
+    "file": "audio/jUyqNNNE0Ok.mp3",
+    "speaker": "129"
+   },
+   {
+    "file": "audio/jZ3c7MZXn4A.mp3",
+    "speaker": "315"
+   },
+   {
+    "file": "audio/jZziiAIgpFk.mp3",
+    "speaker": "2"
+   },
+   {
+    "file": "audio/kTATpzppB-4.mp3",
+    "speaker": "175"
+   },
+   {
+    "file": "audio/l2ENx_Y0dNU.mp3",
+    "speaker": "20"
+   },
+   {
+    "file": "audio/lY0NCS9FnDo.mp3",
+    "speaker": "263"
+   },
+   {
+    "file": "audio/lbKrINF46dg.mp3",
+    "speaker": "31"
+   },
+   {
+    "file": "audio/ljaCF8kvuBU.mp3",
+    "speaker": "7"
+   },
+   {
+    "file": "audio/m_ago5W3uF0.mp3",
+    "speaker": "8"
+   },
+   {
+    "file": "audio/mzyEvK2480Q.mp3",
+    "speaker": "141"
+   },
+   {
+    "file": "audio/n527vVrPyiU.mp3",
+    "speaker": "24"
+   },
+   {
+    "file": "audio/n5amrYFM_ME.mp3",
+    "speaker": "152"
+   },
+   {
+    "file": "audio/nK_z7-sostI.mp3",
+    "speaker": "194"
+   },
+   {
+    "file": "audio/oBdo_tGRsFg.mp3",
+    "speaker": "45"
+   },
+   {
+    "file": "audio/oFwTlyu9-9o.mp3",
+    "speaker": "30"
+   },
+   {
+    "file": "audio/oKaqzhjW7LA.mp3",
+    "speaker": "331"
+   },
+   {
+    "file": "audio/oct0vuXBUBM.mp3",
+    "speaker": "130"
+   },
+   {
+    "file": "audio/ounevlmZB3A.mp3",
+    "speaker": "223"
+   },
+   {
+    "file": "audio/oz08xJgz09E.mp3",
+    "speaker": "137"
+   },
+   {
+    "file": "audio/pGdr9WLto4A.mp3",
+    "speaker": "121"
+   },
+   {
+    "file": "audio/pNRuKTe2OGg.mp3",
+    "speaker": "248"
+   },
+   {
+    "file": "audio/q0woiOp7sqU.mp3",
+    "speaker": "96"
+   },
+   {
+    "file": "audio/qttDyifQoys.mp3",
+    "speaker": "25"
+   },
+   {
+    "file": "audio/rGl215gEVg4.mp3",
+    "speaker": "43"
+   },
+   {
+    "file": "audio/rxQmgxg3o5Y.mp3",
+    "speaker": "188"
+   },
+   {
+    "file": "audio/sGSz4PaLWPo.mp3",
+    "speaker": "133"
+   },
+   {
+    "file": "audio/sJL6_znjvNk.mp3",
+    "speaker": "114"
+   },
+   {
+    "file": "audio/t5ZS7aOczxo.mp3",
+    "speaker": "213"
+   },
+   {
+    "file": "audio/tIlBUlJYVrE.mp3",
+    "speaker": "38"
+   },
+   {
+    "file": "audio/teBz6gg5Deo.mp3",
+    "speaker": "39"
+   },
+   {
+    "file": "audio/u0dP4127ECM.mp3",
+    "speaker": "140"
+   },
+   {
+    "file": "audio/u5mZpf3YKKM.mp3",
+    "speaker": "244"
+   },
+   {
+    "file": "audio/uBwolTkP4mc.mp3",
+    "speaker": "88"
+   },
+   {
+    "file": "audio/ug7O1lSZyg0.mp3",
+    "speaker": "161"
+   },
+   {
+    "file": "audio/vCazG6gwKcw.mp3",
+    "speaker": "46"
+   },
+   {
+    "file": "audio/vD7DAZkgg9w.mp3",
+    "speaker": "300"
+   },
+   {
+    "file": "audio/vL-wxlZqajU.mp3",
+    "speaker": "186"
+   },
+   {
+    "file": "audio/vOo2MCYPsm4.mp3",
+    "speaker": "221"
+   },
+   {
+    "file": "audio/vPyg3AYupdU.mp3",
+    "speaker": "144"
+   },
+   {
+    "file": "audio/vbNQt1pSBmE.mp3",
+    "speaker": "142"
+   },
+   {
+    "file": "audio/vbo4VwDjrdk.mp3",
+    "speaker": "127"
+   },
+   {
+    "file": "audio/vya4xmFkTmo.mp3",
+    "speaker": "313"
+   },
+   {
+    "file": "audio/wLKfRNYYWf4.mp3",
+    "speaker": "210"
+   },
+   {
+    "file": "audio/wMe_UNem7B4.mp3",
+    "speaker": "215"
+   },
+   {
+    "file": "audio/wTbKhHfNUAw.mp3",
+    "speaker": "320"
+   },
+   {
+    "file": "audio/wW1kjrnktDU.mp3",
+    "speaker": "160"
+   },
+   {
+    "file": "audio/wqmkxxvE9xc.mp3",
+    "speaker": "298"
+   },
+   {
+    "file": "audio/x-Gn-sxbIVU.mp3",
+    "speaker": "62"
+   },
+   {
+    "file": "audio/x0tL8pp4ELg.mp3",
+    "speaker": "23"
+   },
+   {
+    "file": "audio/x8s2jJGCT8M.mp3",
+    "speaker": "101"
+   },
+   {
+    "file": "audio/xDNzp7mXQdM.mp3",
+    "speaker": "163"
+   },
+   {
+    "file": "audio/xZpyjp5IVo0.mp3",
+    "speaker": "83"
+   },
+   {
+    "file": "audio/yOWT-STIbag.mp3",
+    "speaker": "136"
+   },
+   {
+    "file": "audio/yP7OACmLP48.mp3",
+    "speaker": "118"
+   },
+   {
+    "file": "audio/y_UJvHMEun0.mp3",
+    "speaker": "135"
+   },
+   {
+    "file": "audio/yePqOE53AgY.mp3",
+    "speaker": "184"
+   },
+   {
+    "file": "audio/ygdAnz97fVI.mp3",
+    "speaker": "208"
+   },
+   {
+    "file": "audio/yrCOTstGvis.mp3",
+    "speaker": "212"
+   },
+   {
+    "file": "audio/yssVLZEyNis.mp3",
+    "speaker": "326"
+   },
+   {
+    "file": "audio/yyUWozNp2as.mp3",
+    "speaker": "63"
+   },
+   {
+    "file": "audio/z74FEpgBEUY.mp3",
+    "speaker": "77"
+   },
+   {
+    "file": "audio/z77l0_F6qyY.mp3",
+    "speaker": "10"
+   },
+   {
+    "file": "audio/zFlEgCFK2gI.mp3",
+    "speaker": "67"
+   },
+   {
+    "file": "audio/zIKDj4qDw98.mp3",
+    "speaker": "292"
+   },
+   {
+    "file": "audio/znPJd18T9Go.mp3",
+    "speaker": "308"
+   },
+   {
+    "file": "audio/ztiFxoi-O-Y.mp3",
+    "speaker": "56"
+   },
+   {
+    "file": "audio/zxAKFk813uA.mp3",
+    "speaker": "12"
+   },
+   {
+    "file": "audio/zyGtTqoRYJg.mp3",
+    "speaker": "271"
+   }
+  ]
+ }
+}
