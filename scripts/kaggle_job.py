@@ -67,6 +67,10 @@ JOBS = {
                "data": ["awsaf49/asvpoof-2019-dataset", "abdallamohamed312/in-the-wild-audio-deepfake",
                         "{user}/generated-fakes", "{user}/indian-voices"],
                "commands": [LINK, ["ATTACK 0 v2", "ATTACK 1 v3"]]},
+    **{f"outside-{v}": {"hours": 8, "kernels": RUNS, "commands": [
+        LINK, "python -m eval.outside download --out /tmp/outside {only}",
+        f"python -m eval.outside score --run runs/main_wav2vec2_{v} --data /tmp/outside "
+        f"--out /kaggle/working/outside/{v} {{only}} --set device=cpu data.num_workers=3"]} for v in ("v2", "v3")},
     "xtts": {"data": VOICES, "hours": 9, "commands": [
         PREPARE, VENV.format("'coqui-tts==0.27.2' 'transformers<4.56' 'torch==2.6.0' 'torchaudio==2.6.0' "
                              "--extra-index-url https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match"),
@@ -108,7 +112,8 @@ def script(job: dict, quick: bool, commit: str, repo: str) -> str:
         if command.startswith("ATTACK"):
             _, gpu, version = command.split()
             return attacks(int(gpu), version, quick)
-        return command.replace("{quick}", "--quick" if quick else "").replace(
+        return command.replace("{only}", "--only indian_lectures" if quick else "").replace(
+            "{quick}", "--quick" if quick else "").replace(
             "{hours}", "0.3" if quick else str(job["hours"] - 1))
 
     commands = [fill(c) if isinstance(c, str) else [fill(x) for x in c] for c in job["commands"]]
