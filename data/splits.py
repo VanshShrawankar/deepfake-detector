@@ -20,7 +20,8 @@ import numpy as np
 
 SPLITS = ("train", "val", "test")
 SHARES = {"train": 0.6, "val": 0.1, "test": 0.3}
-TEST_ONLY_GENERATORS = ("chatterbox",)  # adds an inaudible watermark to every clip
+# Chatterbox adds an inaudible watermark to every clip. Piper is kept unheard, to test on an unknown tool.
+TEST_ONLY_GENERATORS = ("chatterbox", "piper")
 
 
 def is_test_only(generator: str) -> bool:

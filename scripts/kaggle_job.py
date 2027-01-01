@@ -1,0 +1,122 @@
+"""Run a list of this project's commands on Kaggle as a private script, on a free CPU or on a T4.
+
+For steps that need no notebook to read along. The job clones the public repo at the commit you are on, so
+push first. CPU jobs use none of the weekly GPU hours.
+
+  python -m scripts.kaggle_job push voices --quick      start it
+  python -m scripts.kaggle_job status voices --quick
+  python -m scripts.kaggle_job download voices          results go to build/kaggle/output/<job>/
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+
+from scripts.kaggle_run import PUBLIC_DATA, T4, kaggle, username
+from utils.config import resolve_path
+
+KNN = "git clone -q https://github.com/bshall/knn-vc.git /tmp/knn-vc && git -C /tmp/knn-vc checkout -q c616845c4e309e24d5927f15adbdf277a3d65358"
+OPENVOICE = ("git clone -q https://github.com/myshell-ai/OpenVoice.git /tmp/OpenVoice && "
+             "git -C /tmp/OpenVoice checkout -q 74a1d147b17a8c3092dd5430504bd83ef6c7eb23")
+VOICES = ["rtatman/speech-accent-archive", "omzack/l2arctic-speech-corpus"]
+PREPARE = ("python -m fakes.indian_more prepare --work /tmp/work {quick} --saa $(python -m scripts.kaggle_inputs saa) "
+           "--l2 $(python -m scripts.kaggle_inputs l2) && mkdir -p /kaggle/working/work && "
+           "cp /tmp/work/plan.json /tmp/work/splits.csv /kaggle/working/work/")
+VENV = "pip install -q uv && uv venv -q --python 3.11 /tmp/env && uv pip install -q --python /tmp/env/bin/python {} "
+SPEAK = ("env -u PYTHONPATH MPLBACKEND=Agg /tmp/env/bin/python fakes/clone_indian_tts.py --model {} --work /tmp/work "
+         "--max-hours {{hours}} ; mkdir -p /kaggle/working/work/fake && cp -r /tmp/work/fake/{} /kaggle/working/work/fake/")
+RUNS = ["{user}/trainv2", "{user}/train-deepfake-v3"]
+LINK = "python -m scripts.kaggle_inputs link"
+
+# commands run one after the other; a list inside runs at the same time. {quick} is --quick or nothing.
+JOBS = {
+    "voices": {"data": VOICES, "hours": 6, "commands": [
+        "pip install -q librosa piper-tts", KNN, OPENVOICE, PREPARE,
+        "python -m fakes.indian_more speak --work /tmp/work --knnvc /tmp/knn-vc --openvoice /tmp/OpenVoice --device cpu",
+        "python - <<'X'\nimport json, shutil, pathlib\nw = pathlib.Path('/tmp/work'); o = pathlib.Path('/kaggle/working/work')\n"
+        "for c in json.loads((w / 'plan.json').read_text())['real']:\n"
+        "    (o / c['path']).parent.mkdir(parents=True, exist_ok=True); shutil.copy(w / c['path'], o / c['path'])\nX",
+        "cp -r /tmp/work/fake /kaggle/working/work/"]},
+    "xtts": {"data": VOICES, "hours": 9, "commands": [
+        PREPARE, VENV.format("'coqui-tts==0.27.2' 'transformers<4.56' 'torch==2.6.0' 'torchaudio==2.6.0' "
+                             "--extra-index-url https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match"),
+        SPEAK.format("xtts", "xtts")]},
+    "chatterbox": {"data": VOICES, "hours": 10, "commands": [
+        PREPARE, VENV.format("--exclude-newer 2026-12-28 'chatterbox-tts==0.1.7' 'setuptools<81'"),
+        SPEAK.format("chatterbox", "chatterbox")]},
+}
+
+BOOT = '''# Made by scripts/kaggle_job.py
+import os, subprocess, sys, time
+start = time.time()
+def sh(command, check=True):
+    print("\\n$", command[:400], flush=True)
+    code = subprocess.run(["bash", "-c", command], env={{**os.environ, "PYTHONUNBUFFERED": "1", "HOURS_START": str(start)}}).returncode
+    print(f"[exit {{code}} after {{(time.time() - start) / 60:.1f}} min]", flush=True)
+    if code and check:
+        raise SystemExit(f"Command failed: {{command[:200]}}")
+if {gpu}:
+    found = subprocess.run(["nvidia-smi"], capture_output=True, text=True).stdout
+    print(found)
+    if "T4" not in found:
+        raise SystemExit("Not a T4, stopping to save GPU hours")
+sh("git clone -q https://github.com/{repo}.git /tmp/repo && git -C /tmp/repo checkout -q {commit}")
+os.chdir("/tmp/repo")
+sh("pip install -q -r requirements.txt")
+for command in {commands!r}:
+    if isinstance(command, str):
+        sh(command)
+    else:
+        running = [subprocess.Popen(["bash", "-c", c], env={{**os.environ, "PYTHONUNBUFFERED": "1"}}) for c in command]
+        print("exit codes:", [p.wait() for p in running], flush=True)
+print(f"ALL DONE in {{(time.time() - start) / 3600:.2f}} hours")
+'''
+
+
+def script(job: dict, quick: bool, commit: str, repo: str) -> str:
+    def fill(command: str) -> str:
+        return command.replace("{quick}", "--quick" if quick else "").replace(
+            "{hours}", "0.3" if quick else str(job["hours"] - 1))
+
+    commands = [fill(c) if isinstance(c, str) else [fill(x) for x in c] for c in job["commands"]]
+    return BOOT.format(gpu=bool(job.get("gpu")), repo=repo, commit=commit, commands=commands)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+    parser.add_argument("action", choices=("push", "status", "download"))
+    parser.add_argument("job", choices=tuple(JOBS))
+    parser.add_argument("--quick", action="store_true")
+    args = parser.parse_args()
+    user, job = username(), JOBS[args.job]
+    slug = f"job-{args.job}" + ("-quick" if args.quick else "")
+    if args.action == "status":
+        kaggle("kernels", "status", f"{user}/{slug}")
+        return
+    if args.action == "download":
+        out = resolve_path(f"build/kaggle/output/{slug}")
+        out.mkdir(parents=True, exist_ok=True)
+        kaggle("kernels", "output", f"{user}/{slug}", "-p", out)
+        return
+    git = lambda *a: subprocess.run(["git", *a], check=True, text=True, capture_output=True).stdout.strip()  # noqa: E731
+    commit = git("rev-parse", "HEAD")
+    if git("status", "--porcelain", "--untracked-files=no") or commit not in git("ls-remote", "origin", "main"):
+        sys.exit("Commit and push first: the job downloads the code from GitHub.")
+    folder = resolve_path(f"build/kaggle/{slug}")
+    folder.mkdir(parents=True, exist_ok=True)
+    repo = json.loads(resolve_path("web/lib/model.json").read_text())["repo"]
+    (folder / "job.py").write_text(script(job, args.quick, commit, repo))
+    (folder / "kernel-metadata.json").write_text(json.dumps({
+        "id": f"{user}/{slug}", "title": slug, "code_file": "job.py", "language": "python", "kernel_type": "script",
+        "is_private": True, "enable_gpu": bool(job.get("gpu")), "enable_internet": True,
+        "dataset_sources": [d.format(user=user) for d in job.get("data", [])],
+        "kernel_sources": [k.format(user=user) for k in job.get("kernels", [])], "competition_sources": []}, indent=2))
+    hours = job.get("quick_hours", 1) if args.quick else job["hours"]
+    kaggle("kernels", "push", "-p", folder, *(("--accelerator", T4) if job.get("gpu") else ()), "--timeout", int(3600 * hours))
+
+
+if __name__ == "__main__":
+    main()
