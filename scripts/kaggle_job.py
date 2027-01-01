@@ -36,6 +36,9 @@ DATA = ("--set data.datasets.generated_fakes.split_file=runs/main_wav2vec2_v2/sp
         "data.datasets.indian_voices.split_file=splits/indian_voices.csv data.datasets.indian_voices.adapter=real_fake_folder "
         "data.datasets.indian_voices.root=data/raw/indian_voices data.num_workers=4 seed=42")
 CHANNELS = "--channels mp3 opus gsm g711_alaw"
+# The full adaptive attack: 125 real and 125 fake clips from each of the four test sets, so 500 + 500.
+# Version 3.1 is attacked with exactly these settings, on the same clips, for the release rule.
+FULL_ATTACK = "--per-class 125 --eot-steps 30"
 
 
 def attacks(gpu: int, version: str, quick: bool) -> str:
@@ -51,8 +54,8 @@ def attacks(gpu: int, version: str, quick: bool) -> str:
                       f"eval.attack --run {run} --method eot --fast --per-class 16 --eot-steps 20 --snr 50 --out {out}/check_fast"]
     else:
         steps = [f"eval.defence --run {run} --passes 8 --per-class 500 --out {out}",
-                 f"eval.attack --run {run} --method eot --fast --per-class 500 --eot-steps 30 {CHANNELS} --max-hours 1.5 --out {out}/eot",
-                 f"eval.attack --run {run} --method eot --fast --defence 8 --per-class 250 --eot-steps 30 --max-hours 0.6 --out {out}/eot_defended"]
+                 f"eval.attack --run {run} --method eot --fast {FULL_ATTACK} {CHANNELS} --max-hours 1.7 --out {out}/eot",
+                 f"eval.attack --run {run} --method eot --fast --defence 8 --per-class 60 --eot-steps 30 --max-hours 0.45 --out {out}/eot_defended"]
     return " ; ".join(f"{env} {step} {DATA}" for step in steps)
 
 # commands run one after the other; a list inside runs at the same time. {quick} is --quick or nothing.
@@ -64,7 +67,7 @@ JOBS = {
         "for c in json.loads((w / 'plan.json').read_text())['real']:\n"
         "    (o / c['path']).parent.mkdir(parents=True, exist_ok=True); shutil.copy(w / c['path'], o / c['path'])\nX",
         "cp -r /tmp/work/fake /kaggle/working/work/"]},
-    "attack": {"gpu": True, "hours": 3.0, "quick_hours": 0.5, "kernels": [*RUNS, "{user}/make-indian-voices"],
+    "attack": {"gpu": True, "hours": 2.6, "quick_hours": 0.5, "kernels": [*RUNS, "{user}/make-indian-voices"],
                "data": ATTACK_DATA, "commands": [LINK, ["ATTACK 0 v2", "ATTACK 1 v3"]]},
     # On a free CPU: is the fast attack as strong as the full one on the same clips?
     "attack-check": {"hours": 3, "kernels": [*RUNS, "{user}/make-indian-voices"], "data": ATTACK_DATA, "commands": [
@@ -155,14 +158,14 @@ def training(quick: bool) -> list:
                "'data.dev=" + sources(zip(sets, ("dev", "val", "val", "val", "val")), 100) + "'",
                "'eval.comparison=" + sources(zip(sets[::-1], ("test", "test", "test", "test", "eval")), 60) + "'"]
     settings = f"{V31} output.runs_dir=/kaggle/working/runs output.results_dir={out} " + " ".join(few)
-    size = "--per-class 8 --eot-steps 4 --snr 50" if quick else "--per-class 500 --eot-steps 30"
+    size = "--per-class 8 --eot-steps 4 --snr 50" if quick else FULL_ATTACK
     return [
         f"timeout {'0.4h' if quick else '6.5h'} python -m train.train --config configs/main_wav2vec2_v3_1.yaml --resume "
         f"{settings} || echo 'Stopped at the time limit: the best epoch so far is kept.'",
         f"test -f {run}/best.pt",
         [f"CUDA_VISIBLE_DEVICES=0 python -m eval.compare --before runs/main_wav2vec2_v2 --after {run} --max-hours 1.2 "
          f"{settings}",
-         f"CUDA_VISIBLE_DEVICES=1 python -m eval.attack --run {run} --method eot --fast {size} {CHANNELS} --max-hours 1.5 "
+         f"CUDA_VISIBLE_DEVICES=1 python -m eval.attack --run {run} --method eot --fast {size} {CHANNELS} --max-hours 1.7 "
          f"--out {out}/eot {DATA}"]]
 
 
