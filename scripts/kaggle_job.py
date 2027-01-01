@@ -87,6 +87,20 @@ JOBS = {
           "--set device=cpu data.num_workers=3" for v in ("v2", "v3")],
         "cp /kaggle/working/indian_more/meta.csv /kaggle/working/scores/indian_more_meta.csv && "
         "cp /kaggle/working/indian_more/splits.csv /kaggle/working/scores/indian_more_splits.csv"]},
+    # Day 2. Trains v3.1 on GPU 0, then tests it against v2 there and attacks it on GPU 1.
+    "train-v3-1": {"gpu": True, "hours": 9, "quick_hours": 0.75,
+                   "kernels": [*RUNS, "{user}/make-indian-voices", "{user}/job-indian"], "data": ATTACK_DATA,
+                   "commands": [LINK, "python -m scripts.get_rirs --out data/raw/rirs", "TRAIN"]},
+    # Day 2, after training, on a free CPU: v3.1 on the outside benchmarks and both Indian sets.
+    "score-v3-1": {"hours": 8, "kernels": ["{user}/job-train-v3-1", "{user}/make-indian-voices", "{user}/job-indian"],
+                   "commands": [
+        LINK, "python -m eval.outside download --out /tmp/outside {only}",
+        "mkdir -p /tmp/sets && ln -s $(readlink -f data/raw/indian_more) /tmp/sets/indian_more && "
+        "ln -s $(readlink -f data/raw/indian_voices) /tmp/sets/indian_voices",
+        "python -m eval.outside score --run runs/main_wav2vec2_v3_1 --data /tmp/outside --out /kaggle/working/outside/v3_1 "
+        "{only} --set device=cpu data.num_workers=3",
+        "python -m eval.outside score --run runs/main_wav2vec2_v3_1 --data /tmp/sets --out /kaggle/working/scores/v3_1 "
+        "--set device=cpu data.num_workers=3"]},
     "xtts": {"data": VOICES, "hours": 9, "commands": [
         PREPARE, VENV.format("'coqui-tts==0.27.2' 'transformers<4.56' 'torch==2.6.0' 'torchaudio==2.6.0' "
                              "--extra-index-url https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match"),
@@ -123,6 +137,35 @@ print(f"ALL DONE in {{(time.time() - start) / 3600:.2f}} hours")
 '''
 
 
+V31 = ("--set data.datasets.generated_fakes.split_file=runs/main_wav2vec2_v2/splits/generated_fakes.csv "
+       "data.datasets.indian_voices.split_file=splits/indian_voices.csv data.num_workers=4")
+
+
+def training(quick: bool) -> list:
+    """Train v3.1 (at most 6.5 hours), then on two GPUs at once: the comparison with v2, and the attack lab."""
+    run, out = "/kaggle/working/runs/main_wav2vec2_v3_1", "/kaggle/working/results/v3_1"
+    few = []
+    if quick:
+        def sources(parts, n):
+            return json.dumps([{"dataset": d, "split": s, "max_items": n, "optional": d != "asvspoof2019_la"}
+                               for d, s in parts])
+        sets = ("asvspoof2019_la", "in_the_wild", "generated_fakes", "indian_voices", "indian_more")
+        few = ["train.epochs=1", "eval.robustness.source.max_items=60",
+               "'data.train=" + sources(zip(sets, ("train",) * 5), 300) + "'",
+               "'data.dev=" + sources(zip(sets, ("dev", "val", "val", "val", "val")), 100) + "'",
+               "'eval.comparison=" + sources(zip(sets[::-1], ("test", "test", "test", "test", "eval")), 60) + "'"]
+    settings = f"{V31} output.runs_dir=/kaggle/working/runs output.results_dir={out} " + " ".join(few)
+    size = "--per-class 8 --eot-steps 4 --snr 50" if quick else "--per-class 500 --eot-steps 30"
+    return [
+        f"timeout {'0.4h' if quick else '6.5h'} python -m train.train --config configs/main_wav2vec2_v3_1.yaml --resume "
+        f"{settings} || echo 'Stopped at the time limit: the best epoch so far is kept.'",
+        f"test -f {run}/best.pt",
+        [f"CUDA_VISIBLE_DEVICES=0 python -m eval.compare --before runs/main_wav2vec2_v2 --after {run} --max-hours 1.2 "
+         f"{settings}",
+         f"CUDA_VISIBLE_DEVICES=1 python -m eval.attack --run {run} --method eot --fast {size} {CHANNELS} --max-hours 1.5 "
+         f"--out {out}/eot {DATA}"]]
+
+
 def script(job: dict, quick: bool, commit: str, repo: str) -> str:
     def fill(command: str) -> str:
         if command.startswith("ATTACK"):
@@ -132,7 +175,9 @@ def script(job: dict, quick: bool, commit: str, repo: str) -> str:
             "{quick}", "--quick" if quick else "").replace(
             "{hours}", "0.3" if quick else str(job["hours"] - 1))
 
-    commands = [fill(c) if isinstance(c, str) else [fill(x) for x in c] for c in job["commands"]]
+    commands = []
+    for c in job["commands"]:
+        commands += training(quick) if c == "TRAIN" else [fill(c) if isinstance(c, str) else [fill(x) for x in c]]
     return BOOT.format(gpu=bool(job.get("gpu")), repo=repo, commit=commit, commands=commands)
 
 
