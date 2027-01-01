@@ -89,7 +89,7 @@ JOBS = {
         "cp /kaggle/working/indian_more/splits.csv /kaggle/working/scores/indian_more_splits.csv"]},
     # Day 2. Trains v3.1 on GPU 0, then tests it against v2 there and attacks it on GPU 1.
     "train-v3-1": {"gpu": True, "hours": 9, "quick_hours": 0.75,
-                   "kernels": [*RUNS, "{user}/make-indian-voices", "{user}/job-indian"], "data": ATTACK_DATA,
+                   "kernels": [*RUNS, "{user}/make-indian-voices", "{user}/job-indian{q}"], "data": ATTACK_DATA,
                    "commands": [LINK, "python -m scripts.get_rirs --out data/raw/rirs", "TRAIN"]},
     # Day 2, after training, on a free CPU: v3.1 on the outside benchmarks and both Indian sets.
     "score-v3-1": {"hours": 8, "kernels": ["{user}/job-train-v3-1", "{user}/make-indian-voices", "{user}/job-indian"],
