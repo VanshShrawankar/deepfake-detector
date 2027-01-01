@@ -1,0 +1,60 @@
+# Version 3.1: version 2, trained further on more Indian voices and recording variety, with a light
+# dose of adversarial training. Its release rule is RELEASE_RULE_V3_1.md, fixed before training.
+base: main_wav2vec2_v3.yaml
+run_name: main_wav2vec2_v3_1
+
+data:
+  datasets:
+    indian_more:                                # made by scripts/kaggle_job.py (voices, xtts, chatterbox, indian)
+      adapter: real_fake_folder
+      root: data/raw/indian_more
+      split_file: splits/indian_more.csv        # taken over from the dataset's own splits.csv
+  train:
+    - {dataset: asvspoof2019_la, split: train, max_items: null}
+    - {dataset: in_the_wild, split: train, max_items: null, optional: true}
+    - {dataset: generated_fakes, split: train, max_items: null, optional: true}
+    - {dataset: indian_voices, split: train, max_items: null}
+    - {dataset: indian_more, split: train, max_items: null}
+  dev:
+    - {dataset: asvspoof2019_la, split: dev, max_items: null}
+    - {dataset: in_the_wild, split: val, max_items: null, optional: true}
+    - {dataset: generated_fakes, split: val, max_items: null, optional: true}
+    - {dataset: indian_voices, split: val, max_items: null}
+    - {dataset: indian_more, split: val, max_items: null}
+
+train:
+  init_from: runs/main_wav2vec2_v2              # from version 2, not from version 3
+  epochs: 4
+  lr: 0.0002                                    # v3: 0.0003
+  frontend_lr: 5.0e-6                           # v3: 1.0e-5
+  dataset_weights:                              # v3 lost ground on In-the-Wild: real-world internet audio counts double
+    in_the_wild: 2.0
+  adversarial:
+    share: 0.1                                  # v3: 0.25
+    steps: 2
+    snr_db: [30, 60]
+  augment:                                      # training clips only, real and fake alike
+    probability: 0.6
+    choices:
+      - {weight: 3, steps: [{type: noise, snr_db: [0, 25]}]}
+      - {weight: 1, steps: [{type: codec, codec: g711_alaw}]}
+      - {weight: 1, steps: [{type: codec, codec: gsm}]}
+      - {weight: 1, steps: [{type: codec, codec: opus}]}
+      - {weight: 1, steps: [{type: codec, codec: mp3}]}
+      - {weight: 1, steps: [{type: resample, rate: 8000}]}
+      - {weight: 1, steps: [{type: noise, snr_db: [5, 25]}, {type: codec, codec: gsm}]}
+      - {weight: 1, steps: [{type: noise, snr_db: [5, 25]}, {type: codec, codec: opus}]}
+      - {weight: 2, steps: [{type: reverb, folder: data/raw/rirs, wet: [0.3, 1.0]}]}    # real rooms (OpenSLR 28)
+      - {weight: 1, steps: [{type: reverb, rt60: [0.2, 0.9], wet: [0.3, 1.0]}]}           # made-up rooms
+      - {weight: 2, steps: [{type: eq, db: [3, 9]}]}                                      # other microphones
+      - {weight: 1, steps: [{type: gain, db: [-15, 8]}]}                                  # quiet or clipped
+      - {weight: 1, steps: [{type: eq, db: [3, 9]}, {type: reverb, folder: data/raw/rirs, wet: [0.3, 1.0]},
+                            {type: codec, codec: opus}]}                                 # a voice note from a room
+
+eval:
+  comparison:
+    - {dataset: indian_voices, split: test, max_items: null}
+    - {dataset: indian_more, split: test, max_items: null}
+    - {dataset: in_the_wild, split: test, max_items: null, optional: true}
+    - {dataset: generated_fakes, split: test, max_items: null, optional: true}
+    - {dataset: asvspoof2019_la, split: eval, max_items: null}

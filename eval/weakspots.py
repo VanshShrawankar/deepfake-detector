@@ -47,16 +47,22 @@ def calibration_of(run: Path) -> Calibration:
     return load_calibration(run, ckpt)
 
 
-def indian_clips(scores: Path) -> list[dict]:
-    """Every TEST clip of both Indian sets, with collection, language, kind of fake and speaker cluster."""
-    first = {r["file"]: r for r in read(resolve_path("data/raw/indian_voices/meta.csv"))}
+def indian_clips(scores: Path, versions=("v2", "v3"), first_meta: Path | None = None) -> list[dict]:
+    """Every TEST clip of both Indian sets, with collection, language, kind of fake and speaker cluster.
+
+    The first set's clip list is ``indian_voices_meta.csv`` next to the scores if it is there."""
+    first_meta = first_meta or next((p for p in (scores / "indian_voices_meta.csv",
+                                                 resolve_path("data/raw/indian_voices/meta.csv")) if p.exists()))
+    first = {r["file"]: r for r in read(first_meta)}
     first_split = read_split_file(resolve_path("splits/indian_voices.csv"))
     more = {r["file"]: r for r in read(scores / "indian_more_meta.csv")}
     more_split = read_split_file(scores / "indian_more_splits.csv")
     clips = []
     for name, meta, split in (("indian_voices", first, first_split), ("indian_more", more, more_split)):
-        for version in ("v2", "v3"):
+        for version in versions:
             path = scores / version / f"{name}_scores.csv"
+            if not path.exists():
+                continue
             for row in read(path):
                 m = meta[row["utt_id"]]
                 if split.get(m["speaker"]) != "test":
