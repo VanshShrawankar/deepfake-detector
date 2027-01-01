@@ -105,3 +105,43 @@ class AdversarialTraining:
 def build_adversarial(cfg: dict) -> AdversarialTraining | None:
     options = cfg["train"].get("adversarial")
     return AdversarialTraining(**options) if options and options["share"] else None
+
+
+def adaptive_pgd(model: torch.nn.Module, waves: torch.Tensor, labels: torch.Tensor, snr_db, steps: int,
+                 transforms: list[WaveTransform], check_every: int = 5,
+                 stop_gain: torch.Tensor | None = None, step_factor: float = 2.5) -> torch.Tensor:
+    """A cheaper EOT attack for large tests: each step follows the gradient through one transform, in turn.
+
+    Every ``check_every`` steps, and at the end, all transforms score the clips: the best step per clip is kept
+    (by the average), and a clip whose score reaches ``stop_gain`` through every transform is left alone from
+    then on. Gain is the score pushed in the attack's direction, as in ``pgd``.
+    """
+    model.eval()
+    waves = waves.detach().clamp(-1, 1)
+    limit = budget(waves, snr_db)
+    direction = torch.where(labels == FAKE, 1.0, -1.0).to(waves)
+    change = torch.zeros_like(waves)
+    best, best_gain = waves.clone(), torch.full_like(direction, -torch.inf)
+    active = torch.ones(len(waves), dtype=torch.bool, device=waves.device)
+    step_size = step_factor * limit / max(1, steps)
+    for step in range(steps + 1):
+        rows = active.nonzero()[:, 0]
+        if not len(rows):
+            break
+        current = apply_change(waves[rows], change[rows], limit[rows])
+        if step == steps or step % check_every == 0:
+            with torch.no_grad():
+                gains = torch.stack([direction[rows] * logits_to_score(model(t(current))) for t in transforms])
+            gain = gains.mean(0)
+            better = gain > best_gain[rows]
+            best[rows[better]], best_gain[rows[better]] = current[better], gain[better]
+            if stop_gain is not None:
+                active[rows[gains.min(0).values >= stop_gain[rows]]] = False
+        if step == steps:
+            break
+        current.requires_grad_(True)
+        with torch.enable_grad():
+            part = direction[rows] * logits_to_score(model(transforms[step % len(transforms)](current)))
+            grad = torch.autograd.grad(part.sum(), current)[0]
+        change[rows] = (current.detach() - waves[rows]) + step_size[rows] * grad / _norm(grad)
+    return best

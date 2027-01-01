@@ -30,6 +30,29 @@ SPEAK = ("env -u PYTHONPATH MPLBACKEND=Agg /tmp/env/bin/python fakes/clone_india
          "--max-hours {{hours}} ; mkdir -p /kaggle/working/work/fake && cp -r /tmp/work/fake/{} /kaggle/working/work/fake/")
 RUNS = ["{user}/trainv2", "{user}/train-deepfake-v3"]
 LINK = "python -m scripts.kaggle_inputs link"
+# The same data, clips and seed for both versions.
+DATA = ("--set data.datasets.generated_fakes.split_file=runs/main_wav2vec2_v2/splits/generated_fakes.csv "
+        "data.datasets.indian_voices.split_file=splits/indian_voices.csv data.datasets.indian_voices.adapter=real_fake_folder "
+        "data.datasets.indian_voices.root=data/raw/indian_voices data.num_workers=4 seed=42")
+CHANNELS = "--channels mp3 opus gsm g711_alaw"
+
+
+def attacks(gpu: int, version: str, quick: bool) -> str:
+    """Everything for one version on one GPU, one step after the other. Finished parts are kept."""
+    run, out = f"runs/main_wav2vec2_{version}", f"/kaggle/working/results/{version}"
+    env = f"CUDA_VISIBLE_DEVICES={gpu} python -m"
+    if quick:
+        steps = [f"eval.defence --run {run} --passes 2 --per-class 6 --out {out}",
+                 f"eval.attack --run {run} --method eot --fast --per-class 8 --eot-steps 4 --snr 50 {CHANNELS} --out {out}/eot",
+                 f"eval.attack --run {run} --method eot --fast --defence 2 --per-class 4 --eot-steps 3 --snr 50 --out {out}/eot_defended"]
+        if version == "v2":  # is the fast attack as strong as the full one?
+            steps += [f"eval.attack --run {run} --method eot --per-class 16 --eot-steps 20 --snr 50 --out {out}/check_full",
+                      f"eval.attack --run {run} --method eot --fast --per-class 16 --eot-steps 20 --snr 50 --out {out}/check_fast"]
+    else:
+        steps = [f"eval.defence --run {run} --passes 8 --per-class 500 --out {out}",
+                 f"eval.attack --run {run} --method eot --fast --per-class 500 --eot-steps 30 {CHANNELS} --max-hours 1.5 --out {out}/eot",
+                 f"eval.attack --run {run} --method eot --fast --defence 8 --per-class 250 --eot-steps 30 --max-hours 0.6 --out {out}/eot_defended"]
+    return " ; ".join(f"{env} {step} {DATA}" for step in steps)
 
 # commands run one after the other; a list inside runs at the same time. {quick} is --quick or nothing.
 JOBS = {
@@ -40,6 +63,10 @@ JOBS = {
         "for c in json.loads((w / 'plan.json').read_text())['real']:\n"
         "    (o / c['path']).parent.mkdir(parents=True, exist_ok=True); shutil.copy(w / c['path'], o / c['path'])\nX",
         "cp -r /tmp/work/fake /kaggle/working/work/"]},
+    "attack": {"gpu": True, "hours": 3.0, "quick_hours": 0.5, "kernels": RUNS,
+               "data": ["awsaf49/asvpoof-2019-dataset", "abdallamohamed312/in-the-wild-audio-deepfake",
+                        "{user}/generated-fakes", "{user}/indian-voices"],
+               "commands": [LINK, ["ATTACK 0 v2", "ATTACK 1 v3"]]},
     "xtts": {"data": VOICES, "hours": 9, "commands": [
         PREPARE, VENV.format("'coqui-tts==0.27.2' 'transformers<4.56' 'torch==2.6.0' 'torchaudio==2.6.0' "
                              "--extra-index-url https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match"),
@@ -78,6 +105,9 @@ print(f"ALL DONE in {{(time.time() - start) / 3600:.2f}} hours")
 
 def script(job: dict, quick: bool, commit: str, repo: str) -> str:
     def fill(command: str) -> str:
+        if command.startswith("ATTACK"):
+            _, gpu, version = command.split()
+            return attacks(int(gpu), version, quick)
         return command.replace("{quick}", "--quick" if quick else "").replace(
             "{hours}", "0.3" if quick else str(job["hours"] - 1))
 

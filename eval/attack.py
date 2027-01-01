@@ -6,7 +6,9 @@ model's own cutoff, with "unsure" counted separately. Attacked clips are rounded
 a file someone would send, and tested again after MP3 and Opus.
 
 The ``eot`` attack is stronger: every step averages the gradient over the plain clip, both codecs
-and added noise, so that the change survives them.
+and added noise, so that the change survives them. ``--fast`` makes it cheap enough for large tests
+(one transform per step, in turn, and clips that are fooled through all of them are left alone).
+``--defence`` attacks the model behind the input defence (``models.defence``), through its randomness too.
 
 Usage:  python -m eval.attack --run runs/main_wav2vec2_v2 --per-class 500
 """
@@ -17,18 +19,21 @@ import argparse
 import json
 import math
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
 import torch
 
-from data.adapters import FAKE, REAL, DatasetNotFoundError, describe_items, load_utterances
+from data.adapters import FAKE, REAL, DatasetNotFoundError, describe_items, load_sources, load_utterances
 from data.dataset import build_loader
 from eval.degradations import Codec, Noise
 from eval.evaluate import add_common_args
 from eval.held_out import check_held_out
 from eval.tables import pct, write_csv, write_markdown
-from models.adversarial import pgd, snr
+from models.adversarial import adaptive_pgd, pgd, snr
+from models.calibration import fit_calibration
+from models.defence import Defended, Randomise
 from models.detector import load_checkpoint, logits_to_score
 from utils.config import apply_overrides, resolve_path
 from utils.runtime import get_device, get_logger, set_seed, write_json
@@ -36,6 +41,7 @@ from utils.runtime import get_device, get_logger, set_seed, write_json
 log = get_logger()
 SNRS = (60, 50, 40, 30)
 CODECS = ("mp3", "opus")
+CHANNELS = ("mp3", "opus", "gsm", "g711_alaw")  # tested after the attack: phone calls too
 SOURCES = (("asvspoof2019_la", "eval"), ("in_the_wild", "test"), ("generated_fakes", "test"),
            ("indian_voices", "test"))
 DIRECTIONS = {FAKE: "fake to real", REAL: "real to fake"}
@@ -61,10 +67,14 @@ def quantize(waves: torch.Tensor) -> torch.Tensor:
     return (waves * 32767).round() / 32767
 
 
+_POOL = ThreadPoolExecutor(8)
+
+
 def encode(waves: torch.Tensor, codec: str, sample_rate: int) -> torch.Tensor:
-    step, rng = Codec(codec), np.random.default_rng(0)
-    done = np.stack([step(w, sample_rate, rng) for w in waves.detach().cpu().numpy()])
-    return torch.from_numpy(done).to(waves)
+    """Each clip through the codec and back, several at once (the codecs let other threads run)."""
+    step = Codec(codec)
+    done = list(_POOL.map(lambda w: step(w, sample_rate, np.random.default_rng(0)), waves.detach().cpu().numpy()))
+    return torch.from_numpy(np.stack(done)).to(waves)
 
 
 def _smooth(x: torch.Tensor, width: int = 257) -> torch.Tensor:
@@ -148,11 +158,27 @@ def join(standard: Path, stronger: Path, out: Path) -> dict:
     return result
 
 
+def subsample(items: list, per_class: int, seed: int) -> list:
+    """At most ``per_class`` real and as many fake clips from every dataset, the same each time."""
+    rng, chosen, groups = np.random.default_rng(seed), [], {}
+    for u in items:
+        groups.setdefault((u.metadata["dataset"], u.label), []).append(u)
+    for key in sorted(groups):
+        pool = groups[key]
+        chosen += [pool[k] for k in sorted(rng.choice(len(pool), min(per_class, len(pool)), replace=False))]
+    return chosen
+
+
 def attack(run: str | Path, per_class: int = 500, steps: int = 20, snrs=SNRS,
            methods=("pgd",), overrides: list[str] | None = None, max_hours: float | None = None,
            out: Path | None = None, eot_per_class: int | None = None,
-           eot_steps: int | None = None) -> list[dict]:
-    """``eot`` costs four times as much per step, so it may use fewer clips and its own step count."""
+           eot_steps: int | None = None, fast: bool = False, defence: int = 0,
+           channels=CODECS) -> list[dict]:
+    """``eot`` costs four times as much per step, so it may use fewer clips and its own step count.
+
+    ``defence`` > 0 puts the input defence with that many passes in front of the model, with a cutoff
+    chosen again on validation clips. ``channels`` are tested after the attack.
+    """
     started = time.monotonic()
     run = resolve_path(run)
     model, cfg, calibration = load_checkpoint(run / "best.pt")
@@ -163,19 +189,30 @@ def attack(run: str | Path, per_class: int = 500, steps: int = 20, snrs=SNRS,
     rate = cfg["data"]["sample_rate"]
     size = cfg["eval"]["batch_size"]
     out = out or resolve_path(cfg["output"]["results_dir"]) / run.name
+    judge = Defended(model, defence, rate, seed=cfg["seed"]).eval() if defence else model
 
     @torch.no_grad()
+    def scores_of(x):
+        return np.concatenate([logits_to_score(judge(x[i:i + size].to(device))).cpu().numpy()
+                               for i in range(0, len(x), size)])
+
+    if defence:
+        dev = subsample(load_sources(cfg, cfg["data"]["dev"]), 300, cfg["seed"])
+        check_held_out(run, cfg, dev, parts=("train",))
+        dev_waves = torch.cat([w for w, _, _ in build_loader(cfg, dev, size)])
+        calibration = fit_calibration(np.array([u.label for u in dev]), scores_of(dev_waves),
+                                      np.array([u.metadata["dataset"] for u in dev]), **cfg.get("calibration", {}))
+        log.info("Cutoff behind the defence, from %d validation clips: %s", len(dev), calibration)
+
     def verdicts(x):
-        scores = np.concatenate([logits_to_score(model(x[i:i + size].to(device))).cpu().numpy()
-                                 for i in range(0, len(x), size)])
-        return np.array([calibration.verdict(float(s)) for s in scores])
+        return np.array([calibration.verdict(float(s)) for s in scores_of(x)])
 
     rows, used = [], {}
 
     def report(method, level, changed, waves, labels, right):
         heard = quantize(changed)
         loudness = snr(waves, heard).numpy() if level is not None else None
-        for codec in (None, *CODECS):
+        for codec in (None, *channels):
             now = verdicts(heard if codec is None else encode(heard, codec, rate))
             for label, name in DIRECTIONS.items():
                 here = labels.numpy() == label
@@ -194,14 +231,17 @@ def attack(run: str | Path, per_class: int = 500, steps: int = 20, snrs=SNRS,
 
     def save():
         write_results({"run": run.name, "steps": plan, "calibration": calibration.to_dict(),
-                       "clips": used, "rows": rows}, out, bool(cfg["is_dummy"]))
+                       "clips": used, "clip_ids": ids, "defence_passes": defence,
+                       "fast": fast, "rows": rows}, out, bool(cfg["is_dummy"]))
 
     plan = {m: (eot_steps or steps) if m == "eot" else steps for m in methods}
+    ids = {}
     for method in methods:
         items = choose_clips(cfg, (eot_per_class or per_class) if method == "eot" else per_class)
         check_held_out(run, cfg, items)
         used[method] = {name: {"real": n["real"], "fake": n["fake"]}
                         for name, n in describe_items(items).items()}
+        ids[method] = [u.metadata["utt_id"] for u in items]
         waves = torch.cat([w for w, _, _ in build_loader(cfg, items, size)]).clamp(-1, 1)
         labels = torch.tensor([u.label for u in items])
         log.info("%s, %s: %d real and %d fake clips, %d steps", run.name, method,
@@ -216,14 +256,26 @@ def attack(run: str | Path, per_class: int = 500, steps: int = 20, snrs=SNRS,
             if max_hours and begin - started + slowest > max_hours * 3600:
                 log.warning("Out of time, skipping %s at %s dB", method, level)
                 continue
-            transforms = eot_transforms(rate, cfg["seed"]) if method == "eot" else None
-            changed = torch.cat([
-                pgd(model, waves[i:i + size].to(device), labels[i:i + size].to(device), level,
-                    plan[method], transforms=transforms).cpu() for i in range(0, len(waves), size)])
-            report(method, level, changed, waves, labels, right)
+            transforms = eot_transforms(rate, cfg["seed"]) if method == "eot" else [lambda x: x]
+            if defence:  # the channel first, then the defence at the receiving end
+                transforms = [lambda x, t=t, r=Randomise(rate, cfg["seed"] + 1 + i): r(t(x))
+                              for i, t in enumerate(transforms)]
+            parts = []
+            for i in range(0, len(waves), size):
+                batch, batch_labels = waves[i:i + size].to(device), labels[i:i + size].to(device)
+                if fast:
+                    # Done once firmly on the other side of the unsure band, by one logit.
+                    stop = torch.where(batch_labels == FAKE, calibration.unsure_high + 1.0,
+                                       -calibration.unsure_low + 1.0).to(batch)
+                    parts.append(adaptive_pgd(model, batch, batch_labels, level, plan[method], transforms,
+                                              stop_gain=stop).cpu())
+                else:
+                    parts.append(pgd(model, batch, batch_labels, level, plan[method],
+                                     transforms=None if method == "pgd" and not defence else transforms).cpu())
+            report(method, level, torch.cat(parts), waves, labels, right)
             save()
             slowest = max(slowest, time.monotonic() - begin)
-            plain = {r["direction"]: r for r in rows[-2 * (1 + len(CODECS)):] if r["after"] == "none"}
+            plain = {r["direction"]: r for r in rows[-2 * (1 + len(channels)):] if r["after"] == "none"}
             log.info("%s at %d dB: %s (%.0f s)", method, level, ", ".join(
                 f"{name} {100 * r['fooled_rate']:.1f}%" for name, r in plain.items()),
                 time.monotonic() - begin)
@@ -242,10 +294,14 @@ def main() -> None:
     parser.add_argument("--eot-steps", type=int)
     parser.add_argument("--max-hours", type=float)
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--fast", action="store_true", help="one transform per step, stop when fooled")
+    parser.add_argument("--defence", type=int, default=0, help="passes of the input defence; 0 = none")
+    parser.add_argument("--channels", nargs="+", choices=CHANNELS, default=list(CODECS))
     add_common_args(parser)
     args = parser.parse_args()
     attack(args.run, args.per_class, args.steps, [int(s) for s in args.snr], args.method,
-           args.overrides, args.max_hours, args.out, args.eot_per_class, args.eot_steps)
+           args.overrides, args.max_hours, args.out, args.eot_per_class, args.eot_steps, args.fast,
+           args.defence, args.channels)
 
 
 if __name__ == "__main__":

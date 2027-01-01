@@ -89,6 +89,18 @@ def test_train_from_earlier_run_then_attack(make_cfg, tmp_path):
     assert sum(n["real"] for n in saved["clips"]["eot"].values()) == 2
     assert saved["rows"][0]["method"] == "no attack" and saved["rows"][0]["fooled"] == 0
 
+    out = tmp_path / "defended"
+    rows = attack(second, per_class=3, steps=2, snrs=(30,), methods=("eot",), out=out, fast=True,
+                  defence=2, channels=("opus", "gsm"))
+    assert len(rows) == 2 * 2 * 3  # none, eot x directions x (as is, opus, gsm)
+    saved = json.loads((out / "attack.json").read_text())
+    assert saved["defence_passes"] == 2 and saved["fast"] and len(saved["clip_ids"]["eot"]) == 6
+    assert saved["calibration"] != json.loads((tmp_path / "results" / "second" / "attack.json").read_text())["calibration"]
+
+    from eval.defence import measure
+    result = measure(second, passes=2, per_class=3, out=out)
+    assert result["tests"] and {"plain", "defended"} <= set(result["tests"][0])
+
 
 def test_wilson_interval():
     low, high = wilson(5, 10)
@@ -143,3 +155,37 @@ def test_join_takes_each_attack_from_its_own_file(tmp_path):
     assert joined["steps"] == {"pgd": 20, "eot": 2} and (tmp_path / "attack.md").exists()
     with pytest.raises(ValueError, match="same model"):
         join(a, c, tmp_path)
+
+
+def test_fast_attack_respects_budget_range_and_stops(model, clips):
+    from models.adversarial import adaptive_pgd
+    waves, labels = clips
+    waves = waves * 3  # some samples beyond [-1, 1]
+    done = adaptive_pgd(model, waves, labels, 30, 6, [lambda x: x, lambda x: x * 0.5], check_every=2,
+                        stop_gain=torch.full((len(waves),), -1e9))
+    assert done.abs().max() <= 1
+    assert (snr(waves.clamp(-1, 1), done) >= 30 - 1e-3).all()
+    # Every clip counts as done at the first check, so nothing changes.
+    assert torch.equal(done, waves.clamp(-1, 1))
+
+
+def test_fast_attack_moves_scores_the_right_way(model, clips):
+    from models.adversarial import adaptive_pgd
+    from models.detector import logits_to_score
+    waves, labels = clips
+    with torch.no_grad():
+        before = logits_to_score(model(waves))
+        after = logits_to_score(model(adaptive_pgd(model, waves, labels, 20, 8, [lambda x: x])))
+    push = torch.where(labels == FAKE, 1.0, -1.0)
+    assert ((after - before) * push >= -1e-6).all() and ((after - before) * push).sum() > 0
+
+
+def test_defence_is_random_but_repeatable_and_keeps_the_gradient(model, clips):
+    from models.defence import Defended, Randomise
+    waves, _ = clips
+    first, again = Randomise(16000, seed=1), Randomise(16000, seed=1)
+    a, b = first(waves), again(waves)
+    assert torch.equal(a, b) and not torch.equal(a, first(waves)) and a.shape == waves.shape
+    x = waves.clone().requires_grad_(True)
+    Defended(model, passes=2)(x).sum().backward()
+    assert x.grad is not None and x.grad.abs().sum() > 0

@@ -88,7 +88,7 @@ def link_wild(meta: Path, target: Path) -> None:
         if path:
             if not (target / name).exists():
                 (target / name).symlink_to(path)
-            kept.append(row)
+            kept.append({**row, "file": name})
     if len(kept) < 0.98 * len(rows):
         raise SystemExit(f"Only {len(kept)} of {len(rows)} In-the-Wild clips found")
     with open(target / "meta.csv", "w", newline="") as f:
