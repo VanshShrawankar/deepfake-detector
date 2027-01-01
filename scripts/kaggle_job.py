@@ -71,6 +71,17 @@ JOBS = {
         LINK, "python -m eval.outside download --out /tmp/outside {only}",
         f"python -m eval.outside score --run runs/main_wav2vec2_{v} --data /tmp/outside "
         f"--out /kaggle/working/outside/{v} {{only}} --set device=cpu data.num_workers=3"]} for v in ("v2", "v3")},
+    # Packs the clips of the three jobs above into the set, then scores both versions on it and on the first set.
+    "indian": {"hours": 4, "kernels": ["{user}/job-voices{q}", "{user}/job-xtts{q}", "{user}/job-chatterbox{q}", *RUNS],
+               "data": ["{user}/indian-voices"], "commands": [
+        "mkdir -p /tmp/work && for d in $(find /kaggle/input -maxdepth 6 -type d -name work); do cp -rsf $d/. /tmp/work/; done",
+        "python -m fakes.indian_more package --work /tmp/work --out /kaggle/working/indian_more",
+        LINK, "mkdir -p /tmp/sets && ln -s /kaggle/working/indian_more /tmp/sets/indian_more && "
+              "ln -s $(readlink -f data/raw/indian_voices) /tmp/sets/indian_voices",
+        *[f"python -m eval.outside score --run runs/main_wav2vec2_{v} --data /tmp/sets --out /kaggle/working/scores/{v} "
+          "--set device=cpu data.num_workers=3" for v in ("v2", "v3")],
+        "cp /kaggle/working/indian_more/meta.csv /kaggle/working/scores/indian_more_meta.csv && "
+        "cp /kaggle/working/indian_more/splits.csv /kaggle/working/scores/indian_more_splits.csv"]},
     "xtts": {"data": VOICES, "hours": 9, "commands": [
         PREPARE, VENV.format("'coqui-tts==0.27.2' 'transformers<4.56' 'torch==2.6.0' 'torchaudio==2.6.0' "
                              "--extra-index-url https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match"),
@@ -125,6 +136,7 @@ def main() -> None:
     parser.add_argument("action", choices=("push", "status", "download"))
     parser.add_argument("job", choices=tuple(JOBS))
     parser.add_argument("--quick", action="store_true")
+    parser.add_argument("--pattern", help="download only the files that match this regex")
     args = parser.parse_args()
     user, job = username(), JOBS[args.job]
     slug = f"job-{args.job}" + ("-quick" if args.quick else "")
@@ -134,7 +146,8 @@ def main() -> None:
     if args.action == "download":
         out = resolve_path(f"build/kaggle/output/{slug}")
         out.mkdir(parents=True, exist_ok=True)
-        kaggle("kernels", "output", f"{user}/{slug}", "-p", out)
+        kaggle("kernels", "output", f"{user}/{slug}", "-p", out, "-o",
+               *(("--file-pattern", args.pattern) if args.pattern else ()))
         return
     git = lambda *a: subprocess.run(["git", *a], check=True, text=True, capture_output=True).stdout.strip()  # noqa: E731
     commit = git("rev-parse", "HEAD")
@@ -148,7 +161,7 @@ def main() -> None:
         "id": f"{user}/{slug}", "title": slug, "code_file": "job.py", "language": "python", "kernel_type": "script",
         "is_private": True, "enable_gpu": bool(job.get("gpu")), "enable_internet": True,
         "dataset_sources": [d.format(user=user) for d in job.get("data", [])],
-        "kernel_sources": [k.format(user=user) for k in job.get("kernels", [])], "competition_sources": []}, indent=2))
+        "kernel_sources": [k.format(user=user, q="-quick" if args.quick else "") for k in job.get("kernels", [])], "competition_sources": []}, indent=2))
     hours = job.get("quick_hours", 1) if args.quick else job["hours"]
     kaggle("kernels", "push", "-p", folder, *(("--accelerator", T4) if job.get("gpu") else ()), "--timeout", int(3600 * hours))
 
