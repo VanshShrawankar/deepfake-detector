@@ -126,6 +126,8 @@ def download(out: Path, names: list[str] | None = None) -> None:
 
         with ThreadPoolExecutor(8) as pool:
             list(pool.map(fetch, rows))
+        for kind in ("real", "fake"):  # a set of real voices only still needs both folders
+            (folder / kind).mkdir(parents=True, exist_ok=True)
         with open(folder / "meta.csv", "w", newline="") as f:
             writer = csv.DictWriter(f, ["file", "speaker", "label", "generator", "language"])
             writer.writeheader()
