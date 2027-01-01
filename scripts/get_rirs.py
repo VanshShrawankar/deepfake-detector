@@ -25,7 +25,7 @@ def main() -> None:
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(io.BufferedReader(RemoteFile(URL), 1 << 20)) as z:
-        names = [n for n in z.namelist() if n.startswith(FOLDER) and n.endswith(".wav") and "noise" not in n.lower()]
+        names = [n for n in z.namelist() if n.startswith(FOLDER) and n.endswith(".wav") and "noise" not in Path(n).name.lower()]
         for name in names:
             target = args.out / Path(name).name
             if not target.exists():
