@@ -35,6 +35,8 @@ LINK = "python -m scripts.kaggle_inputs link"
 DATA = ("--set data.datasets.generated_fakes.split_file=runs/main_wav2vec2_v2/splits/generated_fakes.csv "
         "data.datasets.indian_voices.split_file=splits/indian_voices.csv data.datasets.indian_voices.adapter=real_fake_folder "
         "data.datasets.indian_voices.root=data/raw/indian_voices data.num_workers=4 seed=42")
+V31 = ("--set data.datasets.generated_fakes.split_file=runs/main_wav2vec2_v2/splits/generated_fakes.csv "
+       "data.datasets.indian_voices.split_file=splits/indian_voices.csv data.num_workers=4")
 CHANNELS = "--channels mp3 opus gsm g711_alaw"
 # The full adaptive attack: 500 real and 500 fake clips in all, shared out over the four test sets
 # (--per-class counts all sets together). Version 3.1 is attacked with exactly these settings, on the same
@@ -96,6 +98,16 @@ JOBS = {
                  "kernels": [*RUNS, "{user}/make-indian-voices", "{user}/job-voices{q}", "{user}/job-xtts{q}",
                              "{user}/job-chatterbox{q}"],
                  "data": ATTACK_DATA, "commands": ["PIPELINE"]},
+    # What the pipeline ran out of time for: the noise and phone conditions of v2 against v3.1 (GPU 0),
+    # and v3's attack at 30 dB (GPU 1). About an hour.
+    "finish": {"gpu": True, "hours": 1.6, "quick_hours": 0.3,
+               "kernels": [*RUNS, "{user}/make-indian-voices", "{user}/job-pipeline"], "data": ATTACK_DATA,
+               "commands": [LINK, "python -m scripts.get_rirs --out data/raw/rirs", [
+                   "CUDA_VISIBLE_DEVICES=0 python -m eval.compare --before runs/main_wav2vec2_v2 "
+                   "--after runs/main_wav2vec2_v3_1 --max-hours 1.35 " + V31 + " output.results_dir=/kaggle/working/robustness "
+                   "'eval.comparison=[{\"dataset\": \"asvspoof2019_la\", \"split\": \"eval\", \"max_items\": 20}]'",
+                   "CUDA_VISIBLE_DEVICES=1 python -m eval.attack --run runs/main_wav2vec2_v3 --method eot --fast "
+                   "{FULL} --snr 30 " + CHANNELS + " --max-hours 1.35 --out /kaggle/working/results/v3/eot_30 " + DATA]]},
     # Day 2. Trains v3.1 on GPU 0, then tests it against v2 there and attacks it on GPU 1.
     "train-v3-1": {"gpu": True, "hours": 9, "quick_hours": 0.75,
                    "kernels": [*RUNS, "{user}/make-indian-voices", "{user}/job-indian{q}"], "data": ATTACK_DATA,
@@ -145,9 +157,6 @@ for command in {commands!r}:
 print(f"ALL DONE in {{(time.time() - start) / 3600:.2f}} hours")
 '''
 
-
-V31 = ("--set data.datasets.generated_fakes.split_file=runs/main_wav2vec2_v2/splits/generated_fakes.csv "
-       "data.datasets.indian_voices.split_file=splits/indian_voices.csv data.num_workers=4")
 
 
 def training(quick: bool) -> list:
@@ -257,7 +266,8 @@ def script(job: dict, quick: bool, commit: str, repo: str) -> str:
             return attacks(int(gpu), version, quick)
         return command.replace("{only}", "--only indian_lectures" if quick else "").replace(
             "{quick}", "--quick" if quick else "").replace(
-            "{hours}", "0.3" if quick else str(job["hours"] - 1))
+            "{hours}", "0.3" if quick else str(job["hours"] - 1)).replace(
+            "{FULL}", "--per-class 8 --eot-steps 4" if quick else FULL_ATTACK)
 
     commands = []
     for c in job["commands"]:
