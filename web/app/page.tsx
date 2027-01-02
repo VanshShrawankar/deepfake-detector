@@ -10,8 +10,8 @@ import { AllNumbers, RobustnessExplorer, TestSets } from "@/components/results-c
 import { Section } from "@/components/section";
 import { Caveats, CloningTools } from "@/components/tools-and-caveats";
 import { BySource, ReleaseRule } from "@/components/version-three";
-import { AttackTable, DefenceCost, IndianBreakdown, OutsideBenchmarks } from "@/components/weak-spots";
-import { hasWeakSpots } from "@/lib/weakspots";
+import { AttackTable, DefenceCost, IndianBreakdown, OutsideBenchmarks, V31Comparison, V31Rule } from "@/components/weak-spots";
+import { hasWeakSpots, weak } from "@/lib/weakspots";
 import { v2Done } from "@/lib/results";
 import { site } from "@/lib/site";
 
@@ -21,8 +21,8 @@ const limits = [
     text: "No detector is perfect. Never use a result here as your only evidence, and don't accuse anyone because of one score. “Real” doesn't prove that a recording is genuine.",
   },
   {
-    title: "It ages",
-    text: "New voice-cloning tools appear all the time. Like antivirus software, a detector has to be retrained to keep up, and it is weakest against tools it hasn't trained on.",
+    title: "It ages, and new sources can break it",
+    text: "New voice-cloning tools appear all the time. Like antivirus software, a detector has to be retrained to keep up. On MLAAD, a public test set from other people, every version here is close to guessing.",
   },
   {
     title: "Bad audio confuses it",
@@ -204,30 +204,35 @@ export default function Home() {
         <Section
           id="weak-spots"
           title="Weak spots, tested again"
-          intro="Bigger tests for the four weak spots above: more speakers, data no version has seen, text-to-speech fakes, and a larger attack. Version 2 is live; version 3 is the experiment."
+          intro="Bigger tests for four weak spots: more speakers, test sets no version has seen, text-to-speech fakes, and a larger attack. Version 2 is live. Versions 3 and 3.1 are experiments."
         >
           <Reveal>
-            <h3 className="text-heading font-bold">Tests no version has seen</h3>
+            <h3 className="text-heading font-bold">Tests no version has seen: close to guessing</h3>
             <p className="mt-3 mb-8 max-w-3xl text-muted">
-              Public sets from other people, fixed before any version was scored. Nothing here was used for training or
-              for choosing a cutoff.
+              Public sets from other people, fixed before any version was scored and never used for training or a
+              cutoff. On MLAAD, 64 text-to-speech tools reading audiobook text, every version scores close to a coin
+              flip (about 45% EER, where 50% is guessing). That is the clearest limit of this project: a detector
+              trained on a few sources can fail completely on a new one.
             </p>
             <OutsideBenchmarks />
           </Reveal>
           <Reveal className="mt-20 md:mt-24">
             <h3 className="text-heading font-bold">Indian voices, with more speakers and text-to-speech fakes</h3>
             <p className="mt-3 mb-8 max-w-3xl text-muted">
-              The first Indian set had two Indian English speakers and mostly voice-conversion fakes. The second adds
-              dozens of Indian English speakers and fakes read out by text-to-speech tools. FLEURS is held out
-              completely, to see if a version handles recordings it has never heard.
+              Now 63 test speakers (36 of them Indian English instead of 2) and fakes from text-to-speech tools as well
+              as voice conversion. Text-to-speech fakes are harder to catch than converted voices for every version.
+              FLEURS is held out completely. Version 3.1 is a little better there (21.9% to 19.0% EER), but calls many
+              more real voices fake, because its cutoff is stricter.
             </p>
             <IndianBreakdown />
           </Reveal>
           <Reveal className="mt-20 md:mt-24">
             <h3 className="text-heading font-bold">Attacks: reduced, not solved</h3>
             <p className="mt-3 mb-8 max-w-3xl text-muted">
-              An adaptive attack that plans for MP3, Opus and noise, on 500 real and 500 fake clips, and the same
-              clips sent on through phone channels. Below it, what a random input defence costs on clean audio.
+              An adaptive attack that plans for MP3, Opus and noise, on 500 real and 500 fake clips, then sent on
+              through MP3, a voice note or a phone line. Phone lines and compression wash out many attacks, but not
+              all, and version 3.1 is easier to push the other way: to make a real voice look fake. A random input
+              defence blocks most quiet attacks, but it roughly doubles the error rate on clean In-the-Wild clips and my 2026 fakes, so it stays off here.
             </p>
             <AttackTable />
             <div className="mt-8">
@@ -237,10 +242,37 @@ export default function Home() {
         </Section>
       )}
 
+      {weak.gate && (
+        <Section
+          id="v3-1"
+          title="Version 3.1: better on most tests, not released"
+          intro="Its rule was fixed before it was trained: it replaces version 2 only if it passes all eight checks. It passed six."
+        >
+          <Reveal>
+            <V31Rule />
+          </Reveal>
+          <p className="mt-6 max-w-3xl text-muted">
+            It failed two. An attacker can make a real voice look fake more easily (94% of the time against 83%,
+            averaged over four loudness levels), and on MLAAD it is 0.7 points worse, more than the 0.5 allowed. Both
+            versions are near guessing there anyway. I didn&apos;t change the rule afterwards, so version 2 stays on this
+            site.
+          </p>
+          <Reveal className="mt-20 md:mt-24">
+            <h3 className="text-heading font-bold">Version 2 against version 3.1, on the same clips</h3>
+            <p className="mt-3 mb-8 max-w-3xl text-muted">
+              Version 3.1 has a lower error rate on every test set but one: the second Indian set, where it went from
+              22.5% to 26.2%. And its cutoff, chosen to miss at most 2% of fakes on validation clips, calls far more
+              real voices fake, for example 17.7% on In-the-Wild against 1.6%.
+            </p>
+            <V31Comparison />
+          </Reveal>
+        </Section>
+      )}
+
       <Section
         id="findings"
         title="What I found"
-        intro="Six things I would tell anyone who wants to rely on a deepfake detector, including this one."
+        intro="Nine things I would tell anyone who wants to rely on a deepfake detector, including this one."
       >
         <Findings />
       </Section>

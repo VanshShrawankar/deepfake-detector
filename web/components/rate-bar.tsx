@@ -3,7 +3,8 @@
 import { m } from "framer-motion";
 import { percent, type VersionId } from "@/lib/results";
 
-const FILL = { v1: "bg-v1", v2: "bg-accent", v3: "bg-v3" };
+const FILL = { v1: "bg-v1", v2: "bg-accent", v3: "bg-v3", v3_1: "bg-v31" };
+const LABEL = { v1: "v1", v2: "v2", v3: "v3", v3_1: "v3.1" };
 
 /** One version's rate as a labelled bar. `max` is the rate that fills the whole width. */
 export function RateBar({
@@ -13,7 +14,7 @@ export function RateBar({
   range,
   training = false,
 }: {
-  version: VersionId | "v3";
+  version: VersionId | "v3" | "v3_1";
   value: number | null;
   max: number;
   range?: [number, number] | null;
@@ -21,14 +22,14 @@ export function RateBar({
 }) {
   const at = (share: number) => `${Math.min(100, (share / max) * 100)}%`;
   return (
-    <div className="group/bar relative grid grid-cols-[1.75rem_1fr_4.5rem] items-center gap-3">
+    <div className="group/bar relative grid grid-cols-[2.25rem_1fr_4.5rem] items-center gap-3">
       {value !== null && (
         <span className="tip" aria-hidden="true">
-          Version {version.slice(1)}: {percent(value, 2)}
+          Version {LABEL[version].slice(1)}: {percent(value, 2)}
           {range && <span className="block text-muted">95% range {percent(range[0])} to {percent(range[1])}</span>}
         </span>
       )}
-      <span className="font-mono text-sm text-muted">{version}</span>
+      <span className="font-mono text-sm text-muted">{LABEL[version]}</span>
       <div className={`relative h-3 rounded-r-sm ${value === null ? "border border-dashed border-edge" : "bg-raised"}`}>
         {value !== null && (
           <m.span

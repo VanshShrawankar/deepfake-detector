@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { lab } from "@/lib/lab";
 import { find, outOf100, percent } from "@/lib/results";
+import { attack, indian as indianRow, outside } from "@/lib/weakspots";
 import { Reveal } from "./motion";
 
 const eer = (id: string, v: "v1" | "v2") => percent(find(id)[v]?.eer ?? 0);
@@ -22,6 +23,11 @@ const openslr = (v: "v2" | "v3") =>
 /** The honest summary. Every number comes from the results files. */
 export function Findings() {
   const indian = lab.versions.v2!.indian.groups.all;
+  const mp3 = attack("v2", false, "fakeToReal", "mp3");
+  const mlaad = outside("mlaad_tiny_en", "tools no version trained on", "v2");
+  const [vc, tts] = [indianRow("Fakes by voice conversion", "v2"), indianRow("Fakes by text-to-speech", "v2")];
+  const [vcNew, ttsNew] = [indianRow("Fakes by voice conversion", "v3_1"), indianRow("Fakes by text-to-speech", "v3_1")];
+  const [lecturers, lecturersNew] = [outside("indian_lectures", "all", "v2"), outside("indian_lectures", "all", "v3_1")];
   const findings = [
     {
       title: "A good benchmark score says little",
@@ -45,8 +51,26 @@ export function Findings() {
     },
     {
       title: "Compression is not a shield",
-      text: `An attack made for MP3 and Opus still flips ${between(compressed("v2"))} of 100 verdicts after them, and ${between(compressed("v3"))} for version 3. That was a small test, about 30 clips of each kind.`,
+      text: mp3
+        ? `An attack made for MP3 and Opus still flips ${outOf100(mp3.mean)} of 100 correct verdicts of version 2 after MP3, averaged over four loudness levels, on 500 fakes. It helps, but it is no defence.`
+        : `An attack made for MP3 and Opus still flips ${between(compressed("v2"))} of 100 verdicts after them, and ${between(compressed("v3"))} for version 3. That was a small test, about 30 clips of each kind.`,
     },
+    ...(mlaad && tts && lecturers
+      ? [
+          {
+            title: "On someone else's test set, it is guessing",
+            text: `On MLAAD, 64 text-to-speech tools that no version trained on, version 2's error rate is ${percent(mlaad.eer!)} (50% is a coin flip). Scores on my own tests don't carry over to a new source.`,
+          },
+          {
+            title: "Text-to-speech is harder than voice conversion",
+            text: `On Indian voices, version 2 has ${percent(vc!.eer!)} error on converted voices and ${percent(tts.eer!)} on text-to-speech. Version 3.1 cut the first to ${percent(vcNew!.eer!)} but the second only to ${percent(ttsNew!.eer!)}.`,
+          },
+          {
+            title: "A stricter cutoff moves the mistakes",
+            text: `Version 3.1 misses far fewer fakes, but its cutoff calls ${outOf100(lecturersNew!.falseAlarms!)} of 100 real Indian lecturers fake, against ${outOf100(lecturers.falseAlarms!)} for version 2. That is one reason version 2 stays live.`,
+          },
+        ]
+      : []),
   ];
   return (
     <>

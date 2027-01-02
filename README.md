@@ -18,6 +18,8 @@ and an honest look at where such detectors break.
 > **Status:** version 2 is live. Version 3 is trained and tested, but it failed one check of the release rule, so it stays an experiment. All versions were tested on exactly the same clips.
 <!-- status:end -->
 
+> **Update, 2 January 2027:** version 3.1 was trained and tested on bigger, fairer tests. It passed six of the eight checks of its release rule, fixed before training, and failed two, so **version 2 stays live**. [The weak-spot tests](#weak-spots-and-version-31).
+
 ## What it does
 
 - **Checks a clip second by second.** Drop in a file or record your voice, and get REAL, FAKE or UNSURE
@@ -53,6 +55,14 @@ and an honest look at where such detectors break.
 8. **Version 3 is better in most tests, and I did not release it.** It failed one check of a rule fixed before training.
    Its gain on Indian voices comes from collections it had trained on. On a Hindi collection it never saw, it is no better.
    [Why it stays an experiment](#version-3-an-experiment-not-released).
+9. **On someone else's test set, every version is guessing.** On MLAAD (64 text-to-speech tools reading audiobooks),
+   versions 2, 3 and 3.1 all have about 45% EER. Good results on my own tests don't carry over to a new source.
+10. **Text-to-speech fakes are harder than converted voices.** On Indian voices, version 2 has 27.0% EER on
+    voice-conversion fakes and 36.2% on text-to-speech; version 3.1 gets the first to 10.6% but the second only to 28.5%.
+11. **Attacks are reduced, not solved.** On 500 + 500 clips, the adaptive attack flips 87% of version 2's correct fake
+    verdicts. After a 2G call only 28% stay flipped, and a random input defence brings it to 20% (on a smaller sample), at the
+    cost of about twice the error rate on clean In-the-Wild clips and my 2026 fakes. Version 3.1 resists fake-to-real attacks better (63%) but is easier to push
+    the other way (94% of real voices made to look fake).
 
 ## Results
 
@@ -272,6 +282,123 @@ stays live.
   it does not.**
 - **It misses more Chatterbox clones on the Indian set:** 38% instead of 20%. No version trained on that tool.
 - **It misses 57% of the Indian English fakes.** That test has only two speakers, so take it as a warning, not a measurement.
+
+## Weak spots and version 3.1
+
+Four weak spots were measured again on 1 and 2 January 2027, and version 3.1 was trained to fix them. Its release
+rule, [RELEASE_RULE_V3_1.md](RELEASE_RULE_V3_1.md), was committed before any new score existed and was not changed.
+
+1. **Small test sets.** Indian English went from 2 to 36 test speakers, the attack from about 166 clips to 500 real
+   and 500 fake, and four outside benchmarks were added that no version trained on. In-the-Wild's held-out speakers
+   can't grow (versions 2 and 3 used 38 of its 54 for training or the cutoff), so those results rely on speaker-level ranges.
+2. **Unseen recordings.** FLEURS is held out completely (the leave-one-collection-out test).
+3. **Voice conversion only.** The second Indian set adds text-to-speech fakes from XTTS-v2, MMS-TTS, Chatterbox and
+   Piper; Chatterbox and Piper are never trained on.
+4. **Attacks.** An adaptive attack that plans for MP3, Opus and noise, then sent on through phone channels, plus a
+   random input defence attacked through its own randomness.
+
+### All versions
+
+<!-- final-table:start (scripts/weakspots_docs.py) -->
+| Test (EER unless said, 95% range) | Real / fake | v1 | v2 (live) | v3 | v3.1 |
+|---|---|---|---|---|---|
+| ASVspoof 2019 LA eval | 7,355 / 63,882 | 3.2% [2.9, 3.4] | 3.0% [2.7, 3.2] | 1.4% [1.2, 1.6] | 1.7% [1.5, 1.9] |
+| In-the-Wild, 16 held-out speakers | 6,618 / 2,408 | 20.8% [19.8, 22.0] | 4.9% [4.4, 5.4] | 5.9% [5.2, 6.6] | 4.0% [3.5, 4.7] |
+| My 2026 fakes (8 speakers) | 360 / 360 | 48.1% [44.2, 51.4] | 5.6% [4.2, 7.5] | 4.4% [2.9, 5.8] | 4.2% [3.1, 6.4] |
+| Chatterbox only, never trained on | 360 / 120 | 50.8% [45.8, 54.9] | 3.3% [1.7, 5.8] | 3.3% [1.4, 5.0] | 3.3% [0.8, 5.0] |
+| Indian voices, both sets (63 speakers) | 1,180 / 1,419 | not tested | 30.1% [27.3, 33.1] | 19.9% [18.1, 21.9] | 18.1% [16.2, 20.1] |
+| FLEURS, never trained on (7 languages) | 479 / 278 | not tested | 21.9% [18.8, 24.9] | 21.9% [18.6, 25.6] | 19.0% [16.1, 22.3] |
+| MLAAD English (64 tools) | 6,070 / 6,400 | not tested | 44.8% [38.4, 54.7] | 45.5% [38.8, 56.0] | 45.6% [39.2, 54.4] |
+| Commercial voices (6 services) | 933 / 933 | not tested | 17.3% [11.1, 23.8] | 25.0% [16.8, 35.6] | 22.8% [16.0, 29.8] |
+| Indian lecturers, real only: called fake | 331 / 0 | not tested | 7.3% [4.9, 10.6] | 11.5% [8.5, 15.4] | 52.3% [46.9, 57.6] |
+| Adaptive attack: fake passes as real | 500 / 500 chosen | not tested | 87.0% | 45.3% (60-40 dB) | 62.7% |
+| Adaptive attack: real looks fake | 500 / 500 chosen | not tested | 82.9% | 35.9% (60-40 dB) | 94.2% |
+
+EER is the error rate where missed fakes and false alarms are equal; lower is better, 50% is guessing. Ranges redraw whole speakers (FLEURS and MLAAD: see the notes below). Attack rows: share of correctly judged clips whose verdict flipped, averaged over 60, 50, 40 and 30 dB.
+<!-- final-table:end -->
+
+### The release rule for version 3.1
+
+<!-- v31-gate:start (scripts/weakspots_docs.py) -->
+| Check (RELEASE_RULE_V3_1.md) | v2 | v3.1 | Result |
+|---|---|---|---|
+| a1 Indian Voices overall: lower EER | 30.09% | 18.12% | passed |
+| a2 FLEURS, the held-out collection: lower EER | 21.93% | 19.03% | passed |
+| b1 Adaptive attack, fake to real: succeeds less often | 86.99% | 62.73% | passed |
+| b2 Adaptive attack, real to fake: succeeds less often | 82.91% | 94.21% | **failed** |
+| c1 asvspoof2019_la_eval: at most 0.5 EER points worse | 2.95% | 1.71% | passed |
+| c2 in_the_wild_test: at most 0.5 EER points worse | 4.85% | 3.99% | passed |
+| c3 generated_fakes_test: at most 0.5 EER points worse | 5.56% | 4.17% | passed |
+| c4 MLAAD-tiny English: at most 0.5 EER points worse | 44.84% | 45.58% | **failed** |
+
+Version 3.1 fails two of eight checks, so version 2 stays live. The rule was fixed before v3.1 was trained and was not changed.
+<!-- v31-gate:end -->
+
+Why it failed: version 3.1's cutoff, chosen to miss at most 2% of fakes on validation clips, sits much higher than
+version 2's. It misses fewer fakes but calls many more real voices fake (17.7% on In-the-Wild against 1.6%), and a
+real voice needs a smaller push to cross it. On MLAAD both versions are near guessing, and 3.1 is 0.7 points worse.
+
+### Indian voices, both sets
+
+<!-- weak-indian:start (scripts/weakspots_docs.py) -->
+| Indian test clips | Speakers | Real / fake | v2: EER; missed / false alarms | v3 | v3.1 |
+|---|---|---|---|---|---|
+| Both sets | 63 | 1,180 / 1,419 | 30.1% [27.3, 33.1]; 28.1% / 33.8% | 19.9% [18.1, 21.9]; 33.3% / 3.7% | 18.1% [16.2, 20.1]; 8.8% / 45.2% |
+| Indian English | 36 | 244 / 422 | 29.1% [20.6, 35.8]; 58.5% / 11.1% | 23.0% [18.8, 29.4]; 46.2% / 6.6% | 19.7% [16.1, 23.9]; 13.5% / 28.3% |
+| Indian languages | 27 | 936 / 997 | 26.7% [22.7, 29.6]; 15.2% / 39.7% | 17.8% [15.9, 19.8]; 27.9% / 3.0% | 16.2% [14.4, 18.8]; 6.8% / 49.6% |
+| Voice-conversion fakes | 60 | 1,180 / 879 | 27.0% [24.0, 29.8]; 21.5% / 33.8% | 12.3% [9.9, 15.0]; 18.8% / 3.7% | 10.6% [8.1, 13.1]; 2.8% / 45.2% |
+| Text-to-speech fakes | 63 | 1,180 / 540 | 36.1% [31.4, 40.0]; 38.9% / 33.8% | 30.0% [26.1, 34.0]; 57.0% / 3.7% | 28.5% [24.7, 33.3]; 18.5% / 45.2% |
+| FLEURS (held out) | 7 | 479 / 278 | 21.9% [18.8, 24.9]; 43.2% / 7.9% | 21.9% [18.6, 25.6]; 35.3% / 3.5% | 19.0% [16.1, 22.3]; 6.5% / 65.3% |
+| Speech Accent Archive | 30 | 90 / 240 | 34.5% [27.6, 43.3]; 55.0% / 22.2% | 31.2% [26.7, 36.5]; 42.9% / 16.7% | 25.5% [19.4, 29.2]; 12.1% / 51.1% |
+| L2-ARCTIC (test only) | 4 | 100 / 128 | 22.8% [17.1, 31.6]; 71.1% / 0.0% | 18.9% [15.7, 23.2]; 47.7% / 1.0% | 17.1% [11.0, 22.4]; 14.1% / 21.0% |
+| Chatterbox (never trained on) | 60 | 1,180 / 302 | 32.1% [27.3, 35.8]; 31.5% / 33.8% | 23.2% [18.7, 28.3]; 42.1% / 3.7% | 21.2% [16.9, 26.4]; 11.9% / 45.2% |
+| Piper (never trained on) | 60 | 1,180 / 136 | 16.3% [11.0, 21.7]; 3.7% / 33.8% | 36.8% [30.9, 44.4]; 77.9% / 3.7% | 40.3% [33.5, 47.8]; 33.8% / 45.2% |
+| XTTS-v2 | 60 | 1,180 / 165 | 43.5% [37.6, 48.3]; 58.8% / 33.8% | 26.6% [22.2, 32.4]; 52.7% / 3.7% | 21.2% [16.7, 26.1]; 12.1% / 45.2% |
+| MMS-TTS | 63 | 1,180 / 90 | 24.6% [16.6, 36.4]; 15.6% / 33.8% | 12.2% [9.0, 14.6]; 23.3% / 3.7% | 9.0% [4.0, 13.3]; 0.0% / 45.2% |
+
+A tool's row compares its fakes with every real clip. FLEURS names no speakers: its 7 'speakers' are languages, and its ranges treat each clip alone, so they are too narrow.
+<!-- weak-indian:end -->
+
+### Outside benchmarks
+
+<!-- weak-outside:start (scripts/weakspots_docs.py) -->
+| Outside benchmark | Real / fake | v2: EER; missed / false alarms | v3 | v3.1 |
+|---|---|---|---|---|
+| MLAAD English, all 64 tools | 6,070 / 6,400 | 44.8% [38.4, 54.7]; 56.8% / 33.0% | 45.5% [38.8, 56.0]; 57.7% / 34.4% | 45.6% [39.2, 54.4]; 29.7% / 61.4% |
+| MLAAD English, tools no version trained on | 6,070 / 6,000 | 45.1% [38.7, 54.4]; 57.2% / 33.0% | 46.2% [39.4, 55.3]; 58.8% / 34.4% | 46.2% [39.8, 54.3]; 30.9% / 61.4% |
+| MLAAD German | 1,320 / 1,500 | 46.2% [37.0, 54.9]; 41.4% / 52.3% | 47.0% [40.3, 53.0]; 54.1% / 37.6% | 46.5% [39.6, 52.8]; 11.5% / 88.5% |
+| Commercial voices | 933 / 933 | 17.3% [11.1, 23.8]; 38.2% / 4.0% | 25.0% [16.8, 35.6]; 36.8% / 5.1% | 22.8% [16.0, 29.8]; 20.5% / 26.5% |
+
+MLAAD's real clips come from few audiobook readers (M-AILABS), so its ranges are wide. None of these clips was used for training or for a cutoff.
+<!-- weak-outside:end -->
+
+### Attacks: reduced, not solved
+
+<!-- weak-attack:start (scripts/weakspots_docs.py) -->
+| Attacked clip arrives | Fake to real: v2 | v3 | v3.1 | Real to fake: v2 | v3 | v3.1 |
+|---|---|---|---|---|---|---|
+| As the attacker made it | 87.0% | 45.3% | 62.7% | 82.9% | 35.9% | 94.2% |
+| After MP3 | 40.4% | 13.6% | 9.8% | 19.7% | 15.2% | 72.0% |
+| After Opus (voice note) | 38.2% | 15.3% | 10.7% | 15.6% | 12.3% | 55.1% |
+| After GSM (2G call) | 27.5% | 7.9% | 7.3% | 16.5% | 10.7% | 52.1% |
+| After G.711 (landline) | 53.0% | 23.9% | 27.4% | 22.9% | 9.3% | 46.1% |
+| Through the input defence (v2, 112 + 78 clips) | 19.9% |  |  | 26.6% |  |  |
+
+Out of 500 fake and 500 real clips, counting those each version judged right first (v2 (live) 419 fakes and 417 real, v3 413 fakes and 450 real, v3.1 483 fakes and 397 real). Averaged over 60, 50, 40 and 30 dB; v3 over 60, 50 and 40 dB only, as its 30 dB run ran out of time. The attack uses a faster schedule (one transform per step, with momentum), which was slightly weaker than the full attack in a check on 24 clips.
+<!-- weak-attack:end -->
+
+The input defence, on 500 + 500 clean clips per test set:
+
+<!-- weak-defence:start (scripts/weakspots_docs.py) -->
+| v2 on clean audio | Real / fake | EER plain | EER defended | False alarms plain | defended |
+|---|---|---|---|---|---|
+| in the wild test | 500 / 500 | 5.2% | 11.0% | 1.2% | 4.0% |
+| generated fakes test | 360 / 360 | 5.6% | 10.6% | 5.0% | 19.2% |
+| asvspoof2019 la eval | 500 / 500 | 3.0% | 4.4% | 1.6% | 13.0% |
+| indian voices test | 500 / 500 | 29.0% | 30.0% | 55.2% | 76.8% |
+<!-- weak-defence:end -->
+
+It blocks most quiet attacks, but doubles the error rate on two of four tests, so the website doesn't use it.
 
 ## How it works
 

@@ -23,6 +23,53 @@ find out whether a detector trained mostly on English also works there.
 
 The test part has 630 real and 632 fake clips.
 
+## Second set (January 2027)
+
+Made to fix three weak spots of the first set: only 2 Indian English test speakers, fakes that were mostly voice
+conversion, and no test on a collection that training never saw. Built by `fakes/indian_more.py` on Kaggle (private
+output), split by speaker with `splits/indian_more.csv`, committed before training. Speakers shared with the first set
+keep their split.
+
+<!-- indian-more:start (scripts/weakspots_docs.py) -->
+| Collection | Split | Speakers | Real | Fake |
+|---|---|---|---|---|
+| Speech Accent Archive (Indian English) | train | 22 | 66 | 88 |
+| Speech Accent Archive (Indian English) | val | 6 | 18 | 24 |
+| Speech Accent Archive (Indian English) | test | 30 | 90 | 240 |
+| L2-ARCTIC (Indian English) | test | 4 | 100 | 128 |
+| FLEURS (6 languages) | test | languages: 6 | 360 | 159 |
+| OpenSLR speakers of the first set | train | 36 | 0 | 72 |
+| OpenSLR speakers of the first set | test | 17 | 0 | 170 |
+| MMS stock voices | train | 3 | 0 | 180 |
+| MMS stock voices | test | 3 | 0 | 90 |
+
+| Tool | Train | Val | Test |
+|---|---|---|---|
+| knnvc | 22 | 6 | 152 |
+| openvoice | 22 | 6 | 152 |
+| xtts | 116 | 12 | 165 |
+| mms | 180 | 0 | 90 |
+| chatterbox | 0 | 0 | 92 |
+| piper | 0 | 0 | 136 |
+
+1,785 clips from 127 speakers or voices. Chatterbox and Piper fakes, FLEURS and L2-ARCTIC are test only.
+<!-- indian-more:end -->
+
+| Source | Use | Licence |
+|---|---|---|
+| [Speech Accent Archive](https://www.kaggle.com/datasets/rtatman/speech-accent-archive), speakers born in India | real Indian English; each reading cut into 4 parts, the longest is the voice sample | CC BY-NC-SA 4.0 |
+| [L2-ARCTIC](https://psi.engr.tamu.edu/l2-arctic-corpus/), 4 Hindi-speaking speakers | real Indian English, test only | CC BY-NC 4.0 |
+| [FLEURS](https://huggingface.co/datasets/google/fleurs) dev, mr ta te gu bn hi | real, held out completely | CC BY 4.0 |
+| [XTTS-v2](https://huggingface.co/coqui/XTTS-v2) | cloned English and Hindi | Coqui Public Model Licence (non-commercial) |
+| [MMS-TTS](https://huggingface.co/facebook/mms-tts-hin) | text-to-speech in its own voices | CC BY-NC 4.0 |
+| [kNN-VC](https://github.com/bshall/knn-vc), [OpenVoice V2](https://github.com/myshell-ai/OpenVoice) | voice conversion | MIT |
+| [Chatterbox Multilingual](https://huggingface.co/ResembleAI/chatterbox) | cloned, test only (watermarked) | MIT |
+| [Piper](https://github.com/rhasspy/piper) Indian voices | text-to-speech, test only | MIT code; voices from OpenSLR, CC BY-SA 4.0 |
+
+Known problems: FLEURS names no speakers, so its clips can't be grouped by person; the Speech Accent Archive has one
+short reading per speaker, so each speaker gives only 3 real clips; some corpus sentences name public figures (only
+dataset speakers' voices were cloned); the audio, like the first set's, is not redistributed.
+
 ## Sources and licences
 
 | What | Source | Licence |

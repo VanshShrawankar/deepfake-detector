@@ -33,7 +33,7 @@ log = get_logger()
 VC, TTS = "voice conversion", "text-to-speech"
 SPOKEN_BY_CHATTERBOX = ("hi", "en")
 # Which versions saw clips of a collection in training: the leave-one-collection-out baseline.
-SEEN = {"v2": set(), "v3": {"openslr", "arctic"}}
+SEEN = {"v2": set(), "v3": {"openslr", "arctic"}, "v3_1": {"openslr", "arctic", "saa"}}
 BOOTSTRAP, SEED = 1000, 42
 
 
@@ -83,9 +83,11 @@ def indian_clips(scores: Path, versions=("v2", "v3"), first_meta: Path | None = 
     return clips
 
 
-def metrics(label, score, cluster, rule: Calibration) -> dict:
+def metrics(label, score, cluster, rule: Calibration, speakers=None) -> dict:
+    """``speakers`` names the people (FLEURS names none, so there each clip is its own cluster)."""
     real, fake = score[label == REAL], score[label == FAKE]
-    row = {"n_real": int(len(real)), "n_fake": int(len(fake)), "speakers": int(len(set(cluster)))}
+    row = {"n_real": int(len(real)), "n_fake": int(len(fake)),
+           "speakers": int(len(set(cluster if speakers is None else speakers)))}
     if len(real) and len(fake):
         row["eer"] = compute_eer(real, fake)[0]
         row["eer_ci_low"], row["eer_ci_high"] = cluster_interval(label, score, cluster, BOOTSTRAP, SEED)
@@ -121,7 +123,8 @@ def indian_table(clips: list[dict], rules: dict[str, Calibration]) -> list[dict]
             if not here:
                 continue
             label, score = np.array([c["label"] for c in here]), np.array([c["score"] for c in here])
-            row = {"group": name, "version": version, **metrics(label, score, np.array([c["cluster"] for c in here]), rule)}
+            row = {"group": name, "version": version,
+                   **metrics(label, score, np.array([c["cluster"] for c in here]), rule, [c["speaker"] for c in here])}
             if name.startswith("Collection"):
                 row["trained_on_it"] = name.split(": ")[1] in SEEN.get(version, set())
             rows.append(row)
@@ -169,7 +172,7 @@ def attack_table(folder: Path) -> list[dict]:
 
 
 def number(r: dict, key: str) -> str:
-    if key not in r:
+    if key not in r and f"{key}_rate" not in r:
         return "n/a"
     low, high = (r.get(f"{key}_low"), r.get(f"{key}_high")) if key != "eer" else (r.get("eer_ci_low"), r.get("eer_ci_high"))
     return pct(r[key] if key == "eer" else r[f"{key}_rate"] if f"{key}_rate" in r else r[key]) + (
@@ -184,9 +187,9 @@ def main() -> None:
     parser.add_argument("--runs", nargs="+", required=True)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    rules = {resolve_path(r).name.rsplit("_", 1)[-1]: calibration_of(resolve_path(r)) for r in args.runs}
+    rules = {resolve_path(r).name.removeprefix("main_wav2vec2_"): calibration_of(resolve_path(r)) for r in args.runs}
     result = {"cutoffs": {v: r.to_dict() for v, r in rules.items()}}
-    result["indian"] = indian_table(indian_clips(args.scores), rules)
+    result["indian"] = indian_table(indian_clips(args.scores, tuple(rules)), rules)
     if args.outside:
         result["outside"] = outside_table(args.outside, rules)
     if args.attacks:
@@ -206,7 +209,7 @@ def main() -> None:
     if result.get("outside"):
         rows = [[r["benchmark"], r["part"], r["version"], str(r["speakers"]), f"{r['n_real']} / {r['n_fake']}",
                  number(r, "eer"), number(r, "missed_fake"), number(r, "false_alarm"), pct(r["unsure_rate"])]
-                for r in result["outside"] if not r["part"].startswith("tool")]
+                for r in result["outside"] if not r["part"].startswith("tool:")]
         write_markdown("Outside benchmarks", ["Benchmark", "Part", "Version", "Speakers / tools", "Real / fake",
                                               "EER %", "Missed fakes %", "False alarms %", "Unsure %"],
                        rows, args.out / "outside.md", "Nothing here was used for training or for any cutoff.")

@@ -127,3 +127,17 @@ test("nothing is wider than the screen, and search engines are kept out until la
     await context.close();
   }
 });
+
+test("the weak-spots and version 3.1 sections show v2, v3 and v3.1, and v2 stays the live model", async () => {
+  const { page, context } = await open({ width: 375 });
+  for (const id of ["weak-spots", "v3-1"]) assert.ok(await page.locator(`#${id}`).count(), `#${id} is missing`);
+  const rule = page.getByRole("region", { name: "The release rule for version 3.1" });
+  assert.equal(await rule.locator("tbody tr").count(), 8);
+  assert.equal(await rule.getByText("failed").count(), 2);
+  assert.ok(await page.locator("#weak-spots").getByText("v3.1").first().isVisible());
+  const chip = page.locator("#weak-spots label.chip", { hasText: "Fakes missed" }).first();
+  await chip.click();
+  assert.ok(await chip.locator("input").isChecked());
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+  await context.close();
+});

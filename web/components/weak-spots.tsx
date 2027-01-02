@@ -4,11 +4,14 @@ import { useState } from "react";
 import { count, percent } from "@/lib/results";
 import {
   attack,
+  compared,
   indian,
+  LABEL,
   type Numbers,
   outside,
   WEAK_VERSIONS,
   weak,
+  type WeakVersion,
 } from "@/lib/weakspots";
 import { RateBar } from "./rate-bar";
 
@@ -65,7 +68,7 @@ export function OutsideBenchmarks() {
   if (!parts.length) return null;
   return (
     <div className="card p-6 md:p-8">
-      <MetricPicker value={key} onChange={setKey} name="outside-metric" />
+      <MetricPicker value={key} onChange={setKey} name="weak-outside-metric" />
       <div className="mt-8 grid gap-10 md:grid-cols-2">
         {parts.map((p) => {
           const rows = WEAK_VERSIONS.map((v) => outside(p.benchmark, p.part, v));
@@ -110,7 +113,7 @@ export function IndianBreakdown() {
   const metric = METRICS.find((m) => m.key === key)!;
   return (
     <div className="card p-6 md:p-8">
-      <MetricPicker value={key} onChange={setKey} name="indian-metric" />
+      <MetricPicker value={key} onChange={setKey} name="weak-indian-metric" />
       <div className="mt-8 space-y-12">
         {INDIAN_GROUPS.map(([heading, names]) => {
           const present = names.filter((n) => indian(n, "v2"));
@@ -159,26 +162,34 @@ const CHANNELS = [
 export function AttackTable() {
   const rows = CHANNELS.filter(([after]) => attack("v2", false, "fakeToReal", after));
   if (!rows.length) return null;
-  const cell = (v: "v2" | "v3", defended: boolean, direction: "fakeToReal" | "realToFake", after: string) => {
+  const cell = (v: WeakVersion, defended: boolean, direction: "fakeToReal" | "realToFake", after: string) => {
     const found = attack(v, defended, direction, after);
     return found ? percent(found.mean, 0) : "n/a";
   };
-  const clips = (direction: "fakeToReal" | "realToFake") => attack("v2", false, direction, "none")?.clips ?? 0;
+  const clips = (direction: "fakeToReal" | "realToFake") =>
+    WEAK_VERSIONS.map((v) => `${count(attack(v, false, direction, "none")?.clips ?? 0)} (${LABEL[v]})`).join(", ");
   const defendedClips = attack("v2", true, "fakeToReal", "none")?.clips;
+  const defendedReal = attack("v2", true, "realToFake", "none")?.clips;
   return (
     <div className="card overflow-x-auto p-2 sm:p-4" tabIndex={0} role="region" aria-label="Attack results">
-      <table className="w-full min-w-[36rem] text-left">
+      <table className="w-full min-w-[44rem] text-left">
         <caption className="px-3 pb-3 text-left text-sm text-muted sm:px-4">
-          Share of clips whose correct verdict flipped, averaged over 60, 50, 40 and 30 dB. Out of {count(clips("fakeToReal"))} fakes and{" "}
-          {count(clips("realToFake"))} real clips that each version judged right before the attack.
+          Share of clips whose correct verdict flipped, averaged over 60, 50, 40 and 30 dB (version 3: 60, 50 and
+          40 dB only). Out of 500 fakes and 500 real clips, counting those each version got right before the attack:
+          fakes {clips("fakeToReal")}; real clips {clips("realToFake")}.
         </caption>
         <thead className="text-sm text-muted">
           <tr className="border-b border-line">
-            <th scope="col" className="px-3 py-3 font-medium sm:px-4">The attacked clip arrives</th>
-            <th scope="col" className="px-3 py-3 text-right font-medium sm:px-4">Fake passes, v2</th>
-            <th scope="col" className="px-3 py-3 text-right font-medium sm:px-4">v3</th>
-            <th scope="col" className="px-3 py-3 text-right font-medium sm:px-4">Real looks fake, v2</th>
-            <th scope="col" className="px-3 py-3 text-right font-medium sm:px-4">v3</th>
+            <th scope="col" rowSpan={2} className="px-3 py-3 align-bottom font-medium sm:px-4">The attacked clip arrives</th>
+            <th scope="colgroup" colSpan={3} className="px-3 pt-3 text-center font-medium sm:px-4">A fake passes as real</th>
+            <th scope="colgroup" colSpan={3} className="px-3 pt-3 text-center font-medium sm:px-4">A real voice looks fake</th>
+          </tr>
+          <tr className="border-b border-line">
+            {["fakeToReal", "realToFake"].flatMap((d) =>
+              WEAK_VERSIONS.map((v) => (
+                <th key={`${d}-${v}`} scope="col" className="px-3 py-2 text-right font-mono font-medium sm:px-4">{LABEL[v]}</th>
+              )),
+            )}
           </tr>
         </thead>
         <tbody>
@@ -196,11 +207,15 @@ export function AttackTable() {
             <tr className="bg-raised/60">
               <th scope="row" className="px-3 py-3 font-normal sm:px-4">
                 With the input defence, attacked through it
-                <span className="block text-xs text-muted">{count(defendedClips)} fakes, a smaller test</span>
+                <span className="block text-xs text-muted">
+                  v2 only: {count(defendedClips)} fakes and {count(defendedReal ?? 0)} real clips, a smaller test
+                </span>
               </th>
               {(["fakeToReal", "realToFake"] as const).flatMap((d) =>
                 WEAK_VERSIONS.map((v) => (
-                  <td key={`def-${d}-${v}`} className="px-3 py-3 text-right font-mono text-sm sm:px-4">{cell(v, true, d, "none")}</td>
+                  <td key={`def-${d}-${v}`} className="px-3 py-3 text-right font-mono text-sm sm:px-4">
+                    {v === "v2" ? cell(v, true, d, "none") : ""}
+                  </td>
                 )),
               )}
             </tr>
@@ -251,6 +266,101 @@ export function DefenceCost() {
               <td className="px-3 py-3 text-right font-mono text-sm sm:px-4">{percent(r.defended.eer)}</td>
               <td className="px-3 py-3 text-right font-mono text-sm sm:px-4">{percent(r.plain.falseAlarms)}</td>
               <td className="px-3 py-3 text-right font-mono text-sm sm:px-4">{percent(r.defended.falseAlarms)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+const TEST_NAMES: Record<string, string> = {
+  asvspoof2019_la_eval: "ASVspoof 2019 (eval)",
+  in_the_wild_test: "In-the-Wild, 16 held-out speakers",
+  generated_fakes_test: "My 2026 fakes",
+  indian_voices_test: "Indian voices, first set",
+  indian_more_test: "Indian voices, second set",
+  robustness_clean: "ASVspoof sample, undamaged",
+};
+const damaged = (test: string) => test.replace("robustness_", "").replaceAll("_", " ");
+
+/** Version 2 against version 3.1, on exactly the same clips. */
+export function V31Comparison() {
+  const tests = [...new Set((weak.comparison ?? []).map((r) => r.test))];
+  if (!tests.length) return null;
+  return (
+    <div className="card overflow-x-auto p-2 sm:p-4" tabIndex={0} role="region" aria-label="Version 2 against version 3.1">
+      <table className="w-full min-w-[46rem] text-left">
+        <caption className="px-3 pb-3 text-left text-sm text-muted sm:px-4">
+          Error rate (EER) with its 95% range, then missed fakes and real voices called fake at each version&apos;s own
+          cutoff. Both versions saw the same clips.
+        </caption>
+        <thead className="text-sm text-muted">
+          <tr className="border-b border-line">
+            <th scope="col" className="px-3 py-3 font-medium sm:px-4">Test</th>
+            <th scope="col" className="px-3 py-3 text-right font-medium sm:px-4">EER v2</th>
+            <th scope="col" className="px-3 py-3 text-right font-medium sm:px-4">EER v3.1</th>
+            <th scope="col" className="px-3 py-3 text-right font-medium sm:px-4">Missed fakes v2 / v3.1</th>
+            <th scope="col" className="px-3 py-3 text-right font-medium sm:px-4">Real called fake v2 / v3.1</th>
+          </tr>
+        </thead>
+        <tbody>
+          {tests.map((test) => {
+            const [a, b] = [compared(test, "v2"), compared(test, "v3_1")];
+            if (!a || !b) return null;
+            const range = (r: typeof a) =>
+              r.eerLow != null && r.eerHigh != null ? ` [${percent(r.eerLow)}, ${percent(r.eerHigh)}]` : "";
+            return (
+              <tr key={test} className="border-b border-line last:border-0">
+                <th scope="row" className="px-3 py-3 font-normal sm:px-4">
+                  {TEST_NAMES[test] ?? `ASVspoof sample, ${damaged(test)}`}
+                  <span className="block font-mono text-xs text-muted">{count(a.real)} real, {count(a.fake)} fake</span>
+                </th>
+                <td className="px-3 py-3 text-right font-mono text-sm sm:px-4">{percent(a.eer)}<span className="block text-xs text-muted">{range(a)}</span></td>
+                <td className="px-3 py-3 text-right font-mono text-sm sm:px-4">{percent(b.eer)}<span className="block text-xs text-muted">{range(b)}</span></td>
+                <td className="px-3 py-3 text-right font-mono text-sm sm:px-4">{percent(a.missedFakes)} / {percent(b.missedFakes)}</td>
+                <td className="px-3 py-3 text-right font-mono text-sm sm:px-4">{percent(a.falseAlarms)} / {percent(b.falseAlarms)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+const RULE_NAMES: Record<string, string> = {
+  a1: "Indian voices, both sets: lower error rate",
+  a2: "FLEURS, never trained on: lower error rate",
+  b1: "Adaptive attack passes a fake as real less often",
+  b2: "Adaptive attack makes a real voice look fake less often",
+  c1: "ASVspoof 2019: at most 0.5 points worse",
+  c2: "In-the-Wild held-out speakers: at most 0.5 points worse",
+  c3: "My 2026 fakes: at most 0.5 points worse",
+  c4: "MLAAD English (outside benchmark): at most 0.5 points worse",
+};
+
+/** RELEASE_RULE_V3_1.md, check by check. */
+export function V31Rule() {
+  if (!weak.gate) return null;
+  return (
+    <div className="card overflow-x-auto p-2 sm:p-4" tabIndex={0} role="region" aria-label="The release rule for version 3.1">
+      <table className="w-full text-left">
+        <thead className="text-sm text-muted">
+          <tr className="border-b border-line">
+            <th scope="col" className="px-3 py-3 font-medium sm:px-4">Version 3.1 must have</th>
+            <th scope="col" className="px-3 py-3 text-right font-medium sm:px-4">v2</th>
+            <th scope="col" className="px-3 py-3 text-right font-medium sm:px-4">v3.1</th>
+            <th scope="col" className="px-3 py-3 font-medium sm:px-4">Result</th>
+          </tr>
+        </thead>
+        <tbody>
+          {weak.gate.checks.map((c) => (
+            <tr key={c.check} className={`border-b border-line last:border-0 ${c.passed ? "" : "bg-fake/10"}`}>
+              <th scope="row" className="px-3 py-3 font-normal sm:px-4">{RULE_NAMES[c.check] ?? c.name}</th>
+              <td className="px-3 py-3 text-right font-mono text-sm sm:px-4">{c.old == null ? "n/a" : percent(c.old)}</td>
+              <td className="px-3 py-3 text-right font-mono text-sm sm:px-4">{c.new == null ? "n/a" : percent(c.new)}</td>
+              <td className={`px-3 py-3 font-medium sm:px-4 ${c.passed ? "text-real" : "text-fake"}`}>{c.passed ? "passed" : "failed"}</td>
             </tr>
           ))}
         </tbody>

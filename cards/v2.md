@@ -77,8 +77,39 @@ training as a fairer check.
 - **Noise as loud as the voice (0 dB) is still hard.** EER 22.4% to 18.1%, and version 2 is unsure about 78.5% of those clips.
 - **The 2% goal for missed fakes was not met on the tests.** The cutoff misses under 2% on validation clips, but 6 to 7% on the three test sets. I did not move it afterwards, because that would be tuning on test data.
 
+## Later tests (January 2027)
+
+Four outside benchmarks that no version trained on, and a larger attack, measured after release. This file is
+unchanged; version 3.1 is shown for comparison and was not released (it failed its release rule).
+
+<!-- weak-outside:start (scripts/weakspots_docs.py) -->
+| Outside benchmark | Real / fake | v2: EER; missed / false alarms | v3 | v3.1 |
+|---|---|---|---|---|
+| MLAAD English, all 64 tools | 6,070 / 6,400 | 44.8% [38.4, 54.7]; 56.8% / 33.0% | 45.5% [38.8, 56.0]; 57.7% / 34.4% | 45.6% [39.2, 54.4]; 29.7% / 61.4% |
+| MLAAD English, tools no version trained on | 6,070 / 6,000 | 45.1% [38.7, 54.4]; 57.2% / 33.0% | 46.2% [39.4, 55.3]; 58.8% / 34.4% | 46.2% [39.8, 54.3]; 30.9% / 61.4% |
+| MLAAD German | 1,320 / 1,500 | 46.2% [37.0, 54.9]; 41.4% / 52.3% | 47.0% [40.3, 53.0]; 54.1% / 37.6% | 46.5% [39.6, 52.8]; 11.5% / 88.5% |
+| Commercial voices | 933 / 933 | 17.3% [11.1, 23.8]; 38.2% / 4.0% | 25.0% [16.8, 35.6]; 36.8% / 5.1% | 22.8% [16.0, 29.8]; 20.5% / 26.5% |
+
+MLAAD's real clips come from few audiobook readers (M-AILABS), so its ranges are wide. None of these clips was used for training or for a cutoff.
+<!-- weak-outside:end -->
+
+<!-- weak-attack:start (scripts/weakspots_docs.py) -->
+| Attacked clip arrives | Fake to real: v2 | v3 | v3.1 | Real to fake: v2 | v3 | v3.1 |
+|---|---|---|---|---|---|---|
+| As the attacker made it | 87.0% | 45.3% | 62.7% | 82.9% | 35.9% | 94.2% |
+| After MP3 | 40.4% | 13.6% | 9.8% | 19.7% | 15.2% | 72.0% |
+| After Opus (voice note) | 38.2% | 15.3% | 10.7% | 15.6% | 12.3% | 55.1% |
+| After GSM (2G call) | 27.5% | 7.9% | 7.3% | 16.5% | 10.7% | 52.1% |
+| After G.711 (landline) | 53.0% | 23.9% | 27.4% | 22.9% | 9.3% | 46.1% |
+| Through the input defence (v2, 112 + 78 clips) | 19.9% |  |  | 26.6% |  |  |
+
+Out of 500 fake and 500 real clips, counting those each version judged right first (v2 (live) 419 fakes and 417 real, v3 413 fakes and 450 real, v3.1 483 fakes and 397 real). Averaged over 60, 50, 40 and 30 dB; v3 over 60, 50 and 40 dB only, as its 30 dB run ran out of time. The attack uses a faster schedule (one transform per step, with momentum), which was slightly weaker than the full attack in a check on 24 clips.
+<!-- weak-attack:end -->
+
 ## Limitations
 
+- **Near chance on an outside benchmark.** On MLAAD (64 text-to-speech tools, 6,070 real and 6,400 fake clips) its
+  EER is 44.8%. Do not rely on it for audio unlike its training data.
 - **New voice-cloning tools appear all the time.** Expect it to miss more fakes from tools it hasn't
   trained on.
 - **The set of 2026 fakes is small:** 24 test speakers and three cloning tools.
