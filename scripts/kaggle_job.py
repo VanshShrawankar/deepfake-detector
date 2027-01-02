@@ -36,9 +36,10 @@ DATA = ("--set data.datasets.generated_fakes.split_file=runs/main_wav2vec2_v2/sp
         "data.datasets.indian_voices.split_file=splits/indian_voices.csv data.datasets.indian_voices.adapter=real_fake_folder "
         "data.datasets.indian_voices.root=data/raw/indian_voices data.num_workers=4 seed=42")
 CHANNELS = "--channels mp3 opus gsm g711_alaw"
-# The full adaptive attack: 125 real and 125 fake clips from each of the four test sets, so 500 + 500.
-# Version 3.1 is attacked with exactly these settings, on the same clips, for the release rule.
-FULL_ATTACK = "--per-class 125 --eot-steps 30"
+# The full adaptive attack: 500 real and 500 fake clips in all, shared out over the four test sets
+# (--per-class counts all sets together). Version 3.1 is attacked with exactly these settings, on the same
+# clips, for the release rule.
+FULL_ATTACK = "--per-class 500 --eot-steps 30"
 
 
 def attacks(gpu: int, version: str, quick: bool) -> str:
@@ -90,6 +91,11 @@ JOBS = {
           "--set device=cpu data.num_workers=3" for v in ("v2", "v3")],
         "cp /kaggle/working/indian_more/meta.csv /kaggle/working/scores/indian_more_meta.csv && "
         "cp /kaggle/working/indian_more/splits.csv /kaggle/working/scores/indian_more_splits.csv"]},
+    # Day 2, everything left in one GPU session: see pipeline().
+    "pipeline": {"gpu": True, "hours": 11, "quick_hours": 0.34,
+                 "kernels": [*RUNS, "{user}/make-indian-voices", "{user}/job-voices{q}", "{user}/job-xtts{q}",
+                             "{user}/job-chatterbox{q}"],
+                 "data": ATTACK_DATA, "commands": ["PIPELINE"]},
     # Day 2. Trains v3.1 on GPU 0, then tests it against v2 there and attacks it on GPU 1.
     "train-v3-1": {"gpu": True, "hours": 9, "quick_hours": 0.75,
                    "kernels": [*RUNS, "{user}/make-indian-voices", "{user}/job-indian{q}"], "data": ATTACK_DATA,
@@ -169,6 +175,81 @@ def training(quick: bool) -> list:
          f"--out {out}/eot {DATA}"]]
 
 
+def pipeline(quick: bool) -> list:
+    """Everything left, in one T4 x2 session of at most 11 hours. Every stage writes to /kaggle/working.
+
+    Before the split: pack the second Indian set, check its held-out parts, fetch room echoes.
+    Then at the same time:
+      GPU 0: train v3.1 from v2 (cut short by time, never the tests), compare it with v2, score it on both
+             Indian sets and the outside benchmarks, then the adaptive attack on it.
+      GPU 1: v2 and v3 on both Indian sets, then the adaptive attack on v2 (the rule needs it on the same
+             clips as v3.1's), on v3, and the attack through the input defence on v2.
+      CPU:   download the outside benchmarks for v3.1's scoring.
+    """
+    run, out = "/kaggle/working/runs/main_wav2vec2_v3_1", "/kaggle/working/results/v3_1"
+    few = []
+    if quick:
+        def sources(parts, n):
+            return json.dumps([{"dataset": d, "split": s, "max_items": n, "optional": d != "asvspoof2019_la"}
+                               for d, s in parts])
+        sets = ("asvspoof2019_la", "in_the_wild", "generated_fakes", "indian_voices", "indian_more")
+        few = ["train.epochs=1", "eval.robustness.source.max_items=60",
+               "'data.train=" + sources(zip(sets, ("train",) * 5), 300) + "'",
+               "'data.dev=" + sources(zip(sets, ("dev", "val", "val", "val", "val")), 100) + "'",
+               "'eval.comparison=" + sources(zip(sets[::-1], ("test", "test", "test", "test", "eval")), 60) + "'"]
+    settings = f"{V31} output.runs_dir=/kaggle/working/runs output.results_dir={out} " + " ".join(few)
+    hours = (lambda q, f: q if quick else f)
+    size = "--per-class 8 --eot-steps 4 --snr 50" if quick else FULL_ATTACK
+    attack = (lambda gpu, version, where, extra, limit:
+              f"CUDA_VISIBLE_DEVICES={gpu} python -m eval.attack --run {where} --method eot --fast {extra} {CHANNELS} "
+              f"--max-hours {limit} --out /kaggle/working/results/{version}/eot {DATA}")
+    score = (lambda gpu, where, version, data, only="":
+             f"CUDA_VISIBLE_DEVICES={gpu} python -m eval.outside score --run {where} --data {data} {only} "
+             f"--out /kaggle/working/{'scores' if data == '/tmp/sets' else 'outside'}/{version} --set data.num_workers=3")
+    wait = ("while [ ! -f /tmp/outside.done ] && [ ! -f /tmp/outside.failed ]; do sleep 30; done; "
+            "test -f /tmp/outside.done")
+    only = "--only indian_lectures" if quick else ""
+    check = ("python - <<'X'\nimport csv\nrows = list(csv.DictReader(open('splits/indian_more.csv')))\n"
+             "meta = list(csv.DictReader(open('data/raw/indian_more/meta.csv')))\n"
+             "split = {r['speaker']: r['split'] for r in rows}\n"
+             "bad = [m['file'] for m in meta if split.get(m['speaker']) != 'test' and "
+             "(m['collection'] in ('fleurs', 'l2arctic') or m['generator'] in ('piper', 'chatterbox'))]\n"
+             "assert not bad, f'held-out clips outside the test split: {bad[:5]}'\n"
+             "print('Held out: FLEURS, L2-ARCTIC, Piper and Chatterbox are only in the test split,', len(meta), 'clips')\nX")
+    gpu0 = [f"CUDA_VISIBLE_DEVICES=0 timeout {hours('0.15h', '4.3h')} python -m train.train --config configs/main_wav2vec2_v3_1.yaml "
+            f"--resume {settings} || echo 'Stopped at the time limit: the best epoch so far is kept.'",
+            f"test -f {run}/best.pt",
+            f"CUDA_VISIBLE_DEVICES=0 python -m eval.compare --before runs/main_wav2vec2_v2 --after {run} "
+            f"--max-hours {hours(0.1, 1.6)} {settings}",
+            score(0, run, "v3_1", "/tmp/sets"),
+            f"{wait} && {score(0, run, 'v3_1', '/tmp/outside', only)}",
+            attack(0, "v3_1", run, size, hours(0.1, 4.3))]
+    gpu1 = [score(1, "runs/main_wav2vec2_v2", "v2", "/tmp/sets"), score(1, "runs/main_wav2vec2_v3", "v3", "/tmp/sets"),
+            attack(1, "v2", "runs/main_wav2vec2_v2", size, hours(0.1, 4.3)),
+            attack(1, "v3", "runs/main_wav2vec2_v3", size, hours(0.05, 3.3)),
+            f"CUDA_VISIBLE_DEVICES=1 python -m eval.attack --run runs/main_wav2vec2_v2 --method eot --fast --defence 8 "
+            f"{'--per-class 4 --eot-steps 3 --snr 50' if quick else '--per-class 120 --eot-steps 30'} "
+            f"--max-hours {hours(0.05, 1.1)} --out /kaggle/working/results/v2/eot_defended {DATA}"]
+    cpu = [f"python -m eval.outside download --out /tmp/outside {only} && touch /tmp/outside.done "
+           "|| touch /tmp/outside.failed"]
+    # A failed step does not stop the ones after it on the same GPU, so one failure loses as little as possible.
+    chain = lambda steps: " ; ".join(f"({c})" for c in steps)  # noqa: E731
+    return [
+        LINK,
+        "mkdir -p /tmp/work && for d in $(find /kaggle/input -maxdepth 6 -type d -name work); do cp -rsf $d/. /tmp/work/; done",
+        "python -m fakes.indian_more package --work /tmp/work --out /kaggle/working/indian_more",
+        "cp /kaggle/working/indian_more/splits.csv splits/indian_more.csv && "
+        "ln -sfn /kaggle/working/indian_more data/raw/indian_more && mkdir -p /kaggle/working/scores && "
+        "cp /kaggle/working/indian_more/meta.csv /kaggle/working/scores/indian_more_meta.csv && "
+        "cp /kaggle/working/indian_more/splits.csv /kaggle/working/scores/indian_more_splits.csv",
+        check,
+        "mkdir -p /tmp/sets && ln -s /kaggle/working/indian_more /tmp/sets/indian_more && "
+        "ln -s $(readlink -f data/raw/indian_voices) /tmp/sets/indian_voices",
+        "python -m scripts.get_rirs --out data/raw/rirs",
+        [chain(gpu0), chain(gpu1), chain(cpu)],
+    ]
+
+
 def script(job: dict, quick: bool, commit: str, repo: str) -> str:
     def fill(command: str) -> str:
         if command.startswith("ATTACK"):
@@ -180,6 +261,9 @@ def script(job: dict, quick: bool, commit: str, repo: str) -> str:
 
     commands = []
     for c in job["commands"]:
+        if c == "PIPELINE":
+            commands += pipeline(quick)
+            continue
         commands += training(quick) if c == "TRAIN" else [fill(c) if isinstance(c, str) else [fill(x) for x in c]]
     return BOOT.format(gpu=bool(job.get("gpu")), repo=repo, commit=commit, commands=commands)
 
